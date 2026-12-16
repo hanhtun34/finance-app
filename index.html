@@ -200,6 +200,19 @@
         <button type="button" data-pin-key="0" class="pin-key h-16 rounded-full bg-[#1E1F20] hover:bg-[#282A2C] active:bg-[#0842A0] text-2xl transition">0</button>
         <button type="button" id="pin-back-btn" class="h-16 rounded-full hover:bg-[#282A2C] flex items-center justify-center text-[#C4C7C5] transition" aria-label="ဖျက်ရန်">⌫</button>
       </div>
+      <button type="button" id="pin-forgot-btn" class="mt-6 text-sm font-medium text-[#A8C7FA] underline underline-offset-4 px-4 py-2">PIN မေ့နေပါသလား?</button>
+      <div id="pin-recovery" class="hidden w-full mt-3 p-4 rounded-3xl bg-[#1E1F20] border border-[#3C4043] text-left space-y-3">
+        <p id="pin-recovery-text" class="text-xs leading-relaxed text-[#C4C7C5]"></p>
+        <div id="pin-recovery-cloud" class="hidden space-y-2.5">
+          <input type="password" id="pin-recovery-pass" autocomplete="current-password" placeholder="အကောင့် Password" class="w-full px-4 py-2.5 rounded-2xl bg-[#131314] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
+          <button type="button" id="pin-recovery-verify-btn" class="w-full py-2.5 rounded-full bg-[#A8C7FA] text-[#062E6F] text-sm font-semibold">Password အတည်ပြုပြီး PIN ပြန်သတ်မှတ်မည်</button>
+          <button type="button" id="pin-recovery-reset-email-btn" class="w-full py-2 rounded-full bg-[#282A2C] text-[#C4C7C5] text-xs font-medium">Password လည်း မေ့နေလျှင် Reset Email ပို့မည်</button>
+        </div>
+        <div id="pin-recovery-wipe" class="hidden space-y-2.5">
+          <button type="button" id="pin-recovery-wipe-btn" class="w-full py-2.5 rounded-full bg-[#5C1A16] text-[#F2B8B5] text-sm font-semibold">ဒေတာအကုန်ရှင်းပြီး အသစ်စမည်</button>
+        </div>
+        <p id="pin-recovery-msg" class="text-xs text-[#F2B8B5] min-h-[1rem]"></p>
+      </div>
     </div>
   </div>
 
@@ -389,6 +402,7 @@
       const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
       const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
       const fmtMMK = (n, mask = false) => mask ? '•••••• ကျပ်' : `${fmtNum(n)} ကျပ်`;
+      const fmtPct = (pct, mask = false) => mask ? '••%' : `${pct}%`;
       const fmtCompact = (n) => {
         const a = Math.abs(Number(n) || 0);
         if (a >= 1e6) return (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
@@ -421,8 +435,11 @@
 
       /* Money/field validation: kyat amounts are whole numbers, capped sanely */
       const MAX_AMOUNT = 999999999999;
+      const normalizeDigits = (v) => String(v ?? '')
+        .replace(/[၀-၉]/g, d => String('၀၁၂၃၄၅၆၇၈၉'.indexOf(d)))
+        .replace(/[,\s_]/g, '');
       const cleanAmount = (v, { allowZero = false, allowNegative = false } = {}) => {
-        let n = Math.round(Number(v));
+        let n = Math.round(Number(normalizeDigits(v)));
         if (!Number.isFinite(n)) return null;
         if (!allowNegative && n < 0) return null;
         if (!allowZero && n === 0) return null;
@@ -577,6 +594,71 @@
         return map;
       }
 
+      const mmHolidayCache = {};
+      function getMyanmarHolidaysForYear(year) {
+        if (mmHolidayCache[year]) return mmHolidayCache[year];
+        const map = {};
+        const add = (m, d, name) => {
+          const key = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          map[key] = map[key] ? `${map[key]} / ${name}` : name;
+        };
+        add(1, 1, 'နှစ်သစ်ကူးနေ့');
+        add(1, 4, 'လွတ်လပ်ရေးနေ့');
+        add(2, 12, 'ပြည်ထောင်စုနေ့');
+        add(3, 2, 'တောင်သူလယ်သမားနေ့');
+        add(3, 27, 'တပ်မတော်နေ့');
+        add(4, 13, 'သင်္ကြန်အကြိုနေ့');
+        add(4, 14, 'သင်္ကြန်အကျနေ့');
+        add(4, 15, 'သင်္ကြန်အကြတ်နေ့');
+        add(4, 16, 'သင်္ကြန်အတက်နေ့');
+        add(4, 17, 'မြန်မာနှစ်ဆန်း ၁ ရက်နေ့');
+        add(5, 1, 'အလုပ်သမားနေ့');
+        add(7, 19, 'အာဇာနည်နေ့');
+        add(12, 25, 'ခရစ္စမတ်နေ့');
+        // Lunar full-moon festivals (approximate, from the Myanmar lunar calc above)
+        const fullMoonFestivals = {
+          'ကဆုန်': 'ကဆုန်လပြည့် (ဗုဒ္ဓနေ့)',
+          'ဝါဆို': 'ဝါဆိုလပြည့် (ဓမ္မစကြာနေ့)',
+          'သီတင်းကျွတ်': 'သီတင်းကျွတ်လပြည့် (အဘိဓမ္မာနေ့)',
+          'တန်ဆောင်မုန်း': 'တန်ဆောင်မုန်းလပြည့်'
+        };
+        let tazaungmoneFull = null;
+        for (let m = 1; m <= 12; m++) {
+          const dim = new Date(year, m, 0).getDate();
+          for (let d = 1; d <= dim; d++) {
+            const iso = `${year}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const info = getMyanmarDateInfo(iso);
+            if (info.isFull && fullMoonFestivals[info.monthName]) {
+              if (!Object.values(map).includes(fullMoonFestivals[info.monthName])) {
+                map[iso] = map[iso] ? `${map[iso]} / ${fullMoonFestivals[info.monthName]}` : fullMoonFestivals[info.monthName];
+                if (info.monthName === 'သီတင်းကျွတ်') {
+                  // Thadingyut festival: day before and after full moon are also holidays
+                  const prev = new Date(year, m - 1, d - 1), next = new Date(year, m - 1, d + 1);
+                  [prev, next].forEach(dt => {
+                    const k = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                    if (!map[k]) map[k] = 'သီတင်းကျွတ်ပွဲတော်';
+                  });
+                }
+                if (info.monthName === 'တန်ဆောင်မုန်း') tazaungmoneFull = new Date(year, m - 1, d);
+              }
+            }
+          }
+        }
+        if (tazaungmoneFull) {
+          const nat = new Date(tazaungmoneFull); nat.setDate(nat.getDate() + 10); // 10th waning of Tazaungmone
+          const k = `${nat.getFullYear()}-${String(nat.getMonth() + 1).padStart(2, '0')}-${String(nat.getDate()).padStart(2, '0')}`;
+          if (!map[k]) map[k] = 'အမျိုးသားနေ့';
+        }
+        mmHolidayCache[year] = map;
+        return map;
+      }
+      function upcomingMyanmarHolidays(fromISO, count = 5) {
+        const y = Number(fromISO.slice(0, 4));
+        const all = { ...getMyanmarHolidaysForYear(y), ...getMyanmarHolidaysForYear(y + 1) };
+        return Object.entries(all).filter(([iso]) => iso >= fromISO).sort().slice(0, count)
+          .map(([iso, name]) => ({ iso, name }));
+      }
+
       /* ==================== DEFAULT STATE ==================== */
       function createDefaultState(emptyDemo = false) {
         const today = todayISO();
@@ -604,7 +686,7 @@
             repayments: []
           }
         ];
-        const templates = [
+        const templates = emptyDemo ? [] : [
           { id: 'tpl_1', name: 'Wi-Fi ဘေလ်', type: 'expense', amount: 45000, walletId: 'w_kpay', categoryId: 'bills' },
           { id: 'tpl_2', name: 'လစဉ်လစာ', type: 'income', amount: 850000, walletId: 'w_bank', categoryId: 'salary' }
         ];
@@ -1051,12 +1133,43 @@
         }
         return copy;
       }
+      const DEMO_TX_IDS = new Set(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
+      const DEMO_DEBT_IDS = new Set(['d_1', 'd_2']);
       function isPristineDemo(s) {
-        const demoIds = new Set(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
         return !s.settings.onboardingDone &&
           s.transactions.length > 0 &&
-          s.transactions.every(t => demoIds.has(t.id)) &&
-          s.debts.every(d => d.id === 'd_1' || d.id === 'd_2');
+          s.transactions.every(t => DEMO_TX_IDS.has(t.id)) &&
+          s.debts.every(d => DEMO_DEBT_IDS.has(d.id));
+      }
+      function hasDemoData(s = state) {
+        return s.transactions.some(t => DEMO_TX_IDS.has(t.id)) || s.debts.some(d => DEMO_DEBT_IDS.has(d.id));
+      }
+      function hasRealData(s = state) {
+        return s.transactions.some(t => !DEMO_TX_IDS.has(t.id)) || s.debts.some(d => !DEMO_DEBT_IDS.has(d.id));
+      }
+      /* Clear everything and start from 0 kyat (settings + PIN kept) */
+      function startFresh() {
+        const keep = { ...state.settings, onboardingDone: true, demoBannerDismissed: true };
+        state = createDefaultState(true);
+        state.settings = keep;
+        saveState(true);
+        document.getElementById('onboarding-modal')?.classList.add('hidden');
+        renderApp();
+        showToast('နမူနာဒေတာများ ရှင်းလင်းပြီး ၀ ကျပ်မှ စတင်လိုက်ပါပြီ');
+      }
+      function confirmStartFresh() {
+        if (hasRealData()) {
+          confirmModal('နမူနာဒေတာသာမက သင်ထည့်ထားသော စာရင်းအစစ်များပါ အကုန်ပျောက်သွားပါမည်။ ဆက်ရှင်းမည်လား?', 'အကုန်ရှင်းမည်', startFresh);
+        } else startFresh();
+      }
+      function computeNetWorth(dataObj = state) {
+        const balance = computeTotalBalance(dataObj);
+        let lent = 0, borrowed = 0;
+        for (const d of dataObj.debts) {
+          const rem = computeDebtSummary(d).remaining;
+          if (d.type === 'lent') lent += rem; else borrowed += rem;
+        }
+        return { balance, lent, borrowed, netWorth: balance + lent - borrowed };
       }
 
       /* ---- Supabase REST (auth + PostgREST), no SDK needed ---- */
@@ -1210,6 +1323,9 @@
         const data = await sbRequest('/auth/v1/token?grant_type=password', { method: 'POST', auth: false, body: { email, password } }, false);
         if (!data?.access_token) throw new Error('Sign in မအောင်မြင်ပါ');
         saveSession(data);
+      }
+      async function sbRecoverPassword(email) {
+        await sbRequest('/auth/v1/recover', { method: 'POST', auth: false, body: { email } }, false);
       }
       async function sbSignOut() {
         try { await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch (_) {}
@@ -1412,6 +1528,9 @@
         ui.pinInput = '';
         updatePinDots();
         document.getElementById('pin-error-msg').textContent = '';
+        document.getElementById('pin-recovery')?.classList.add('hidden');
+        const rp = document.getElementById('pin-recovery-pass');
+        if (rp) rp.value = '';
         document.getElementById('pin-lock-screen').classList.remove('hidden');
       }
       function updatePinDots() {
@@ -1424,6 +1543,14 @@
       }
       let pinFailCount = 0;
       let pinLockUntil = 0;
+      try {
+        const lockMeta = JSON.parse(window.localStorage.getItem('ngwe_sayin_pin_lock_v1') || '{}');
+        pinFailCount = Number(lockMeta.fails) || 0;
+        pinLockUntil = Number(lockMeta.until) || 0;
+      } catch (_) {}
+      const savePinLockMeta = () => {
+        try { window.localStorage.setItem('ngwe_sayin_pin_lock_v1', JSON.stringify({ fails: pinFailCount, until: pinLockUntil })); } catch (_) {}
+      };
       async function handlePinKey(k) {
         if (Date.now() < pinLockUntil) return;
         if (ui.pinInput.length >= 4) return;
@@ -1432,7 +1559,7 @@
         if (ui.pinInput.length === 4) {
           const entered = ui.pinInput;
           if (await verifyPin(entered)) {
-            pinFailCount = 0;
+            pinFailCount = 0; pinLockUntil = 0; savePinLockMeta();
             document.getElementById('pin-lock-screen').classList.add('hidden');
             ui.pinInput = '';
           } else {
@@ -1440,6 +1567,7 @@
             const dots = document.getElementById('pin-dots');
             const waitSec = pinFailCount >= 5 ? Math.min(60, 5 * (pinFailCount - 4)) : 0;
             if (waitSec) pinLockUntil = Date.now() + waitSec * 1000;
+            savePinLockMeta();
             document.getElementById('pin-error-msg').textContent = waitSec
               ? `PIN မှားနေပါသည် — ${toMMDigits(waitSec)} စက္ကန့် စောင့်ပါ`
               : 'PIN မှားယွင်းနေပါသည်';
@@ -1482,9 +1610,11 @@
           <div class="w-16 h-16 mx-auto rounded-3xl bg-m3-primaryCont dark:bg-m3-darkPrimaryCont flex items-center justify-center text-3xl mb-4">${s.icon}</div>
           <h2 class="text-xl font-semibold mb-2">${s.title}</h2>
           <p class="text-sm text-[#444746] dark:text-[#C4C7C5] leading-relaxed">${s.desc}</p>
-          ${ui.onbStep === 2 ? `
-            <div class="mt-4 pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar">
-              <button type="button" id="onb-fresh-btn" class="text-xs font-medium text-[#C5221F] dark:text-[#F28B82] underline">နမူနာဒေတာများရှင်းပြီး ၀ ကျပ်မှ အသစ်စတင်မည်</button>
+          ${hasDemoData() ? `
+            <div class="mt-4 pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar space-y-2.5">
+              <p class="text-xs font-semibold text-[#8D5B00] dark:text-[#FDD663]">🧪 အခုပြထားသော ပမာဏများသည် နမူနာဒေတာများဖြစ်ပြီး သင့်ငွေအစစ် မဟုတ်ပါ။</p>
+              <button type="button" id="onb-fresh-btn" class="w-full py-2.5 px-4 rounded-full bg-[#B3261E] text-white text-sm font-semibold">နမူနာရှင်းပြီး ၀ ကျပ်မှ အသစ်စမည်</button>
+              <p class="text-[11px] text-[#747775]">သို့မဟုတ် အောက်က “ရှေ့ဆက်မည်” နှိပ်ပြီး နမူနာဖြင့် အရင်စမ်းသုံးနိုင်ပါသည် (နောက်မှ ပင်မမျက်နှာမှာ ရှင်းနိုင်ပါသည်)။</p>
             </div>` : ''}
         `;
         document.getElementById('onb-dots').innerHTML = ONB_STEPS.map((_, i) =>
@@ -1493,15 +1623,7 @@
         document.getElementById('onb-prev-btn').classList.toggle('hidden', ui.onbStep === 0);
         document.getElementById('onb-next-btn').textContent = ui.onbStep === 2 ? 'စတင်အသုံးပြုမည်' : 'ရှေ့ဆက်မည်';
         const freshBtn = document.getElementById('onb-fresh-btn');
-        if (freshBtn) freshBtn.onclick = () => {
-          const keep = { ...state.settings, onboardingDone: true };
-          state = createDefaultState(true);
-          state.settings = keep;
-          saveState();
-          document.getElementById('onboarding-modal').classList.add('hidden');
-          renderApp();
-          showToast('နမူနာဒေတာများ ရှင်းလင်းပြီး ၀ ကျပ်မှ စတင်လိုက်ပါပြီ');
-        };
+        if (freshBtn) freshBtn.onclick = confirmStartFresh;
       }
       function finishOnboarding() {
         state.settings.onboardingDone = true;
@@ -1582,7 +1704,16 @@
         const overBudgets = budgetEntries.filter(([catId, limit]) => (mCatExp[catId] || 0) > limit);
         const nearBudgets = budgetEntries.filter(([catId, limit]) => { const s = mCatExp[catId] || 0; return s <= limit && s >= limit * 0.8; });
 
+        const nw = computeNetWorth();
         container.innerHTML = `
+          ${hasDemoData() && !state.settings.demoBannerDismissed ? `
+          <div class="p-4 rounded-2xl bg-[#FEF7E0] dark:bg-[#41331C] border border-[#F9AB00]/50 text-[#5F4100] dark:text-[#FDD663] space-y-2.5">
+            <p class="text-sm font-semibold">🧪 အောက်ပါ ပမာဏများသည် နမူနာဒေတာ (Sample) များဖြစ်ပြီး သင့်ငွေအစစ် မဟုတ်ပါ။</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="demo-fresh-btn" class="px-4 py-2 rounded-full bg-[#B3261E] text-white text-xs font-semibold">နမူနာရှင်းပြီး ၀ ကျပ်မှ စမည်</button>
+              <button type="button" id="demo-keep-btn" class="px-4 py-2 rounded-full bg-white/70 dark:bg-white/10 text-xs font-medium">နမူနာဖြင့် အရင်စမ်းသုံးမည်</button>
+            </div>
+          </div>` : ''}
           <!-- Total Balance Card -->
           <section class="rounded-[28px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-6">
             <div class="flex items-start justify-between gap-3">
@@ -1603,6 +1734,13 @@
                 <p class="text-xs opacity-85">ယခုလ အသုံးစရိတ်</p>
                 <p class="text-base sm:text-lg font-bold num-tabular mt-0.5">-${fmtMMK(mExp, hide)}</p>
               </div>
+            </div>
+            <div class="mt-4 p-3.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <p class="text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">🏦 အသားတင်ပိုင်ဆိုင်မှု (Net Worth)</p>
+                <p class="text-lg font-bold num-tabular">${fmtMMK(nw.netWorth, hide)}</p>
+              </div>
+              <p class="text-[11px] text-[#747775] dark:text-[#C4C7C5] num-tabular mt-1">လက်ကျန် ${fmtMMK(nw.balance, hide)} + ရရန်ရှိ ${fmtMMK(nw.lent, hide)} − ပေးရန်ရှိ ${fmtMMK(nw.borrowed, hide)}</p>
             </div>
             <div class="flex flex-wrap gap-2 mt-4">
               <button type="button" id="dash-transfer-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD] text-xs font-medium transition">🔁 ငွေလွှဲမည်</button>
@@ -1662,7 +1800,7 @@
                   <div>
                     <div class="flex items-center justify-between text-xs mb-1">
                       <span class="font-medium">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</span>
-                      <span class="num-tabular ${over ? 'text-[#C5221F] font-semibold' : ''}">${fmtMMK(spent, hide)} / ${fmtMMK(limit, hide)} (${pct}%)</span>
+                      <span class="num-tabular ${over ? 'text-[#C5221F] font-semibold' : ''}">${fmtMMK(spent, hide)} / ${fmtMMK(limit, hide)} (${fmtPct(pct, hide)})</span>
                     </div>
                     <div class="h-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh overflow-hidden">
                       <div class="h-full rounded-full ${barColor} transition-all" style="width:${pct}%"></div>
@@ -1674,20 +1812,20 @@
           </section>` : ''}
 
           <!-- Quick Templates -->
-          ${(state.templates || []).length ? `
           <section class="space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold">⚡ အမြန်စာရင်းသွင်း (Templates)</h2>
-              <button type="button" id="manage-tpl-btn" class="text-xs text-m3-primary dark:text-m3-darkPrimary font-medium">စီမံမည်</button>
+              <button type="button" id="manage-tpl-btn" class="text-xs text-m3-primary dark:text-m3-darkPrimary font-medium">${(state.templates || []).length ? 'စီမံမည်' : '+ Template ထည့်မည်'}</button>
             </div>
-            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${(state.templates || []).length ? `
+            <div class="flex flex-wrap gap-2 pb-1">
               ${state.templates.map(t => `
                 <button type="button" data-use-tpl="${t.id}" class="use-tpl-btn shrink-0 px-3.5 py-2 rounded-full bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar text-xs font-medium hover:bg-m3-surfaceLow transition">
-                  ⚡ ${escapeHtml(t.name)} (${t.type === 'income' ? '+' : '-'}${fmtNum(t.amount)})
+                  ⚡ ${escapeHtml(t.name)} (${t.type === 'income' ? '+' : '-'}${hide ? '••••••' : fmtNum(t.amount)})
                 </button>
               `).join('')}
-            </div>
-          </section>` : ''}
+            </div>` : '<p class="text-xs text-[#747775]">နေ့တိုင်းသွင်းနေကျ စာရင်း (အိမ်လခ၊ Wi-Fi ဘေလ် စသည်) ကို Template လုပ်ထားလျှင် တစ်ချက်နှိပ်ရုံဖြင့် သွင်းနိုင်ပြီး မှားနှိပ်မိရင်လည်း Undo ပြန်ဖျက်နိုင်ပါသည်။</p>'}
+          </section>
 
           ${(overBudgets.length || nearBudgets.length) ? `
           <div class="p-4 rounded-2xl ${overBudgets.length ? 'bg-[#FCE8E6] dark:bg-[#5C1A16]/50 border border-[#C5221F]/30 text-[#C5221F] dark:text-[#F28B82]' : 'bg-[#FEF7E0] dark:bg-[#41331C] border border-[#F9AB00]/40 text-[#5F4100] dark:text-[#FDD663]'} text-sm font-medium">
@@ -1705,7 +1843,7 @@
               </div>
               <div class="p-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
                 <p class="text-[11px] text-[#747775]">စုဆောင်းနှုန်း</p>
-                <p class="text-sm font-bold num-tabular mt-0.5">${monthSavingsRate === null ? '—' : monthSavingsRate + '%'}</p>
+                <p class="text-sm font-bold num-tabular mt-0.5">${monthSavingsRate === null ? '—' : fmtPct(monthSavingsRate, hide)}</p>
               </div>
               <div class="p-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
                 <p class="text-[11px] text-[#747775]">အသုံးအများဆုံး</p>
@@ -1713,7 +1851,7 @@
               </div>
               <div class="p-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
                 <p class="text-[11px] text-[#747775]">ပြီးခဲ့သည့်လနှင့် နှိုင်းယှဉ်</p>
-                <p class="text-sm font-bold num-tabular mt-0.5 ${expChangePct === null ? '' : (expChangePct > 0 ? 'text-[#C5221F] dark:text-[#F28B82]' : 'text-[#137333] dark:text-[#81C995]')}">${expChangePct === null ? '—' : (expChangePct > 0 ? '▲ +' : '▼ ') + expChangePct + '%'}</p>
+                <p class="text-sm font-bold num-tabular mt-0.5 ${expChangePct === null ? '' : (expChangePct > 0 ? 'text-[#C5221F] dark:text-[#F28B82]' : 'text-[#137333] dark:text-[#81C995]')}">${expChangePct === null ? '—' : (hide ? '••%' : (expChangePct > 0 ? '▲ +' : '▼ ') + expChangePct + '%')}</p>
               </div>
             </div>
           </section>
@@ -1746,6 +1884,10 @@
           </section>
         `;
 
+        const demoFresh = document.getElementById('demo-fresh-btn');
+        if (demoFresh) demoFresh.onclick = confirmStartFresh;
+        const demoKeep = document.getElementById('demo-keep-btn');
+        if (demoKeep) demoKeep.onclick = () => { state.settings.demoBannerDismissed = true; saveState(); renderApp(); };
         document.getElementById('toggle-hide-bal-btn').onclick = () => {
           state.settings.hideBalances = !state.settings.hideBalances;
           saveState();
@@ -1766,13 +1908,18 @@
         container.querySelectorAll('.use-tpl-btn').forEach(b => b.onclick = () => {
           const tpl = state.templates.find(x => x.id === b.dataset.useTpl);
           if (!tpl) return;
-          state.transactions.unshift({
+          const newTx = {
             id: uid('tx'), type: tpl.type, amount: Number(tpl.amount), walletId: tpl.walletId,
             categoryId: tpl.categoryId, date: todayISO(), note: tpl.name
-          });
+          };
+          state.transactions.unshift(newTx);
           saveState();
           renderApp();
-          showToast(`⚡ ${tpl.name} စာရင်းသွင်းပြီးပါပြီ`);
+          showToast(`⚡ ${tpl.name} (${tpl.type === 'income' ? '+' : '-'}${fmtMMK(tpl.amount, hide)}) သွင်းပြီးပါပြီ`, false, '↩ Undo ပြန်ဖျက်မည်', () => {
+            state.transactions = state.transactions.filter(t => t.id !== newTx.id);
+            saveState(); renderApp();
+            showToast('Template စာရင်း ပြန်ဖျက်လိုက်ပါပြီ');
+          });
         });
         document.getElementById('manage-rec-btn').onclick = () => openRecurringModal();
         bindTxRowActions(container);
@@ -1790,7 +1937,7 @@
             <div class="flex items-center gap-3 min-w-0">
               <span class="w-10 h-10 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh flex items-center justify-center text-lg shrink-0">${escapeHtml(cat.icon)}</span>
               <div class="min-w-0">
-                <p class="text-sm font-medium truncate">${escapeHtml(tx.note || cat.name)}</p>
+                <p class="text-sm font-medium truncate">${escapeHtml(tx.note || cat.name)}${DEMO_TX_IDS.has(tx.id) ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D5B00] font-semibold align-middle">နမူနာ</span>' : ''}</p>
                 <p class="text-xs text-[#747775] dark:text-[#C4C7C5] truncate">${tx.date} • ${escapeHtml(walletLabel)} • ${escapeHtml(cat.name)}</p>
               </div>
             </div>
@@ -1840,7 +1987,7 @@
               const note = (tx.note || '').toLowerCase();
               const walletName = (state.wallets.find(w => w.id === tx.walletId)?.name || '').toLowerCase();
               if (!cat.includes(q) && !note.includes(q) && !walletName.includes(q) &&
-                  !(tx.date || '').includes(q) && !String(tx.amount).includes(q.replace(/,/g, ''))) return false;
+                  !(tx.date || '').includes(q) && (state.settings.hideBalances || !String(tx.amount).includes(normalizeDigits(q)))) return false;
             }
             return true;
           }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1868,6 +2015,8 @@
         const showJP = state.settings.showJapanCal !== false;
         const totals = computeCalendarTotals(y, m);
         const jpHolidays = showJP ? getJapanHolidaysForYear(y) : {};
+        const mmHolidays = showMM ? getMyanmarHolidaysForYear(y) : {};
+        const hide = !!state.settings.hideBalances;
         const firstDay = new Date(y, m, 1).getDay();
         const daysInMonth = new Date(y, m + 1, 0).getDate();
         const today = todayISO();
@@ -1879,21 +2028,25 @@
           const dow = (firstDay + d - 1) % 7;
           const t = totals[iso];
           const hol = jpHolidays[iso];
+          const mmHol = mmHolidays[iso];
           const mmInfo = showMM ? getMyanmarDateInfo(iso) : null;
           const isSel = ui.calSelectedDate === iso;
           const isToday = iso === today;
-          const numColor = (dow === 0 || hol) ? 'text-[#C5221F] dark:text-[#F28B82]' : (dow === 6 ? 'text-[#0B57D0] dark:text-[#A8C7FA]' : '');
+          const numColor = (dow === 0 || hol || mmHol) ? 'text-[#C5221F] dark:text-[#F28B82]' : (dow === 6 ? 'text-[#0B57D0] dark:text-[#A8C7FA]' : '');
 
           cells += `
             <button type="button" data-cal-day="${iso}" class="cal-day-btn min-h-[68px] sm:min-h-[82px] p-1.5 rounded-2xl border text-left flex flex-col justify-between transition ${isSel ? 'border-m3-primary bg-m3-primaryCont/50 dark:bg-m3-darkPrimaryCont/40 ring-2 ring-m3-primary/40' : 'border-m3-outlineVar/50 dark:border-m3-darkOutlineVar/50 hover:bg-m3-surfaceLow dark:hover:bg-m3-darkHigh'}">
               <div class="flex items-start justify-between gap-0.5">
                 <span class="text-xs font-bold ${numColor} ${isToday ? 'underline decoration-2' : ''}">${d}</span>
-                ${hol ? `<span class="w-1.5 h-1.5 rounded-full bg-[#C5221F] mt-1 shrink-0" title="${escapeHtml(hol.jp)}"></span>` : ''}
+                <span class="flex gap-0.5 mt-1 shrink-0">
+                  ${mmHol ? `<span class="w-1.5 h-1.5 rounded-full bg-[#F9AB00]" title="${escapeHtml(mmHol)}"></span>` : ''}
+                  ${hol ? `<span class="w-1.5 h-1.5 rounded-full bg-[#C5221F]" title="${escapeHtml(hol.jp)}"></span>` : ''}
+                </span>
               </div>
               ${mmInfo ? `<span class="text-[9px] leading-tight text-[#444746] dark:text-[#C4C7C5] truncate">${mmInfo.phaseShort}</span>` : ''}
               <div class="flex flex-col gap-0.5 mt-auto">
-                ${t?.income ? `<span class="text-[9px] font-semibold text-[#137333] dark:text-[#81C995] num-tabular truncate">+${fmtCompact(t.income)}</span>` : ''}
-                ${t?.expense ? `<span class="text-[9px] font-semibold text-[#C5221F] dark:text-[#F28B82] num-tabular truncate">-${fmtCompact(t.expense)}</span>` : ''}
+                ${t?.income ? `<span class="text-[9px] font-semibold text-[#137333] dark:text-[#81C995] num-tabular truncate">+${hide ? '•••' : fmtCompact(t.income)}</span>` : ''}
+                ${t?.expense ? `<span class="text-[9px] font-semibold text-[#C5221F] dark:text-[#F28B82] num-tabular truncate">-${hide ? '•••' : fmtCompact(t.expense)}</span>` : ''}
               </div>
             </button>
           `;
@@ -1903,6 +2056,8 @@
         const selTx = state.transactions.filter(t => t.date === selIso);
         const selMM = showMM ? getMyanmarDateInfo(selIso) : null;
         const selHol = showJP ? getJapanHolidaysForYear(Number(selIso.slice(0, 4)))[selIso] : null;
+        const selMmHol = showMM ? getMyanmarHolidaysForYear(Number(selIso.slice(0, 4)))[selIso] : null;
+        const upcoming = showMM ? upcomingMyanmarHolidays(todayISO(), 5) : [];
         const selDow = new Date(selIso + 'T00:00:00').getDay();
 
         container.innerHTML = `
@@ -1940,6 +2095,7 @@
               <div>
                 <h3 class="text-base font-semibold">${selIso} (${MM_DAYS[selDow]}${showJP ? `・${JP_DAYS[selDow]}` : ''})</h3>
                 ${selMM ? `<p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-0.5">🇲🇲 ${selMM.fullText} ${selMM.isUposatha ? '<span class="ml-1 px-2 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D5B00] font-medium">🙏 ဥပုသ်နေ့</span>' : ''}</p>` : ''}
+                ${selMmHol ? `<p class="text-xs text-[#B06000] dark:text-[#FDD663] font-semibold mt-0.5">🇲🇲 ရုံးပိတ်ရက်: ${escapeHtml(selMmHol)}</p>` : ''}
                 ${selHol ? `<p class="text-xs text-[#C5221F] dark:text-[#F28B82] font-medium mt-0.5">🇯🇵 祝日: ${selHol.jp} (${selHol.mm})</p>` : ''}
               </div>
               <button type="button" id="cal-add-tx-btn" class="px-3.5 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-medium">+ ဤနေ့တွင် သွင်းမည်</button>
@@ -1948,6 +2104,17 @@
               ${selTx.length ? selTx.map(tx => renderTxRow(tx, state.settings.hideBalances)).join('') : `<p class="text-sm text-[#747775] py-4 text-center">ဤနေ့တွင် စာရင်းမရှိပါ</p>`}
             </div>
           </section>
+
+          ${upcoming.length ? `
+          <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-5 space-y-2.5">
+            <h3 class="text-base font-semibold">🇲🇲 လာမည့် မြန်မာရုံးပိတ်ရက်များ</h3>
+            ${upcoming.map(h => `
+              <button type="button" data-cal-goto="${h.iso}" class="cal-goto-btn w-full flex items-center justify-between gap-3 p-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-left text-xs">
+                <span class="font-medium">🟡 ${escapeHtml(h.name)}</span>
+                <span class="num-tabular text-[#747775] dark:text-[#C4C7C5] shrink-0">${h.iso} (${MM_DAYS[new Date(h.iso + 'T00:00:00').getDay()]})</span>
+              </button>`).join('')}
+            <p class="text-[11px] text-[#747775]">လပြည့်ပွဲတော်ရက်များသည် မြန်မာပြက္ခဒိန် တွက်ချက်မှုအရ ခန့်မှန်းရက်ဖြစ်ပြီး တရားဝင်ကြေညာချက်နှင့် တစ်ရက်ခန့် ကွာနိုင်ပါသည်။ အီးဒ်/ဒီပါဝလီရက်များ မပါဝင်ပါ။</p>
+          </section>` : ''}
         `;
 
         document.getElementById('cal-prev').onclick = () => { ui.calMonth--; if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; } renderApp(); };
@@ -1957,6 +2124,12 @@
         document.getElementById('toggle-jp-cal').onclick = () => { state.settings.showJapanCal = !showJP; saveState(); renderApp(); };
         document.getElementById('cal-add-tx-btn').onclick = () => openTransactionModal({ defaultDate: selIso });
         container.querySelectorAll('.cal-day-btn').forEach(b => b.onclick = () => { ui.calSelectedDate = b.dataset.calDay; renderApp(); });
+        container.querySelectorAll('.cal-goto-btn').forEach(b => b.onclick = () => {
+          ui.calSelectedDate = b.dataset.calGoto;
+          ui.calYear = Number(b.dataset.calGoto.slice(0, 4));
+          ui.calMonth = Number(b.dataset.calGoto.slice(5, 7)) - 1;
+          renderApp();
+        });
         bindTxRowActions(container);
       }
 
@@ -2012,7 +2185,7 @@
                     <div>
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-xs px-2.5 py-0.5 rounded-full font-medium ${d.type === 'lent' ? 'bg-[#E6F4EA] text-[#137333]' : 'bg-[#FCE8E6] text-[#C5221F]'}">${d.type === 'lent' ? 'ရရန်ရှိ' : 'ပေးရန်ရှိ'}</span>
-                        <h3 class="font-semibold text-base">${escapeHtml(d.person)}</h3>
+                        <h3 class="font-semibold text-base">${escapeHtml(d.person)}${DEMO_DEBT_IDS.has(d.id) ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D5B00] font-semibold align-middle">နမူနာ</span>' : ''}</h3>
                         ${s.settled ? '<span class="text-xs px-2 py-0.5 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont font-medium">✓ ကျေပြီး</span>' : ''}
                         ${s.overdue ? '<span class="text-xs px-2 py-0.5 rounded-full bg-[#C5221F] text-white font-medium">⚠️ ရက်လွန်</span>' : ''}
                       </div>
@@ -2027,12 +2200,24 @@
                     <div class="h-full rounded-full ${s.settled ? 'bg-[#10B981]' : 'bg-m3-primary'}" style="width:${pct}%"></div>
                   </div>
                   <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span class="text-xs text-[#747775]">ဆပ်ပြီး: ${fmtMMK(s.paid, hide)} (${pct}%)</span>
-                    <div class="flex gap-2">
+                    <span class="text-xs text-[#747775]">ဆပ်ပြီး: ${fmtMMK(s.paid, hide)} (${fmtPct(pct, hide)})</span>
+                    <div class="flex flex-wrap gap-2">
                       ${!s.settled ? `<button type="button" data-repay="${d.id}" class="repay-debt-btn px-3.5 py-1.5 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">💵 ပြန်ဆပ်ငွေထည့်</button>` : ''}
+                      <button type="button" data-edit-debt="${d.id}" class="edit-debt-btn px-3 py-1.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">✏️ ပြင်</button>
                       <button type="button" data-del-debt="${d.id}" class="del-debt-btn px-3 py-1.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs text-[#C5221F]">ဖျက်</button>
                     </div>
                   </div>
+                  ${(d.repayments || []).length ? `
+                  <details class="text-xs">
+                    <summary class="cursor-pointer text-[#747775] dark:text-[#C4C7C5] py-1">ပြန်ဆပ်မှတ်တမ်း ${toMMDigits(d.repayments.length)} ကြိမ် ကြည့်မည်</summary>
+                    <div class="space-y-1.5 mt-1.5">
+                      ${[...d.repayments].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(r => `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
+                          <span class="num-tabular">${escapeHtml(r.date || '')} • ${fmtMMK(r.amount, hide)}${r.note ? ` • ${escapeHtml(r.note)}` : ''}</span>
+                          <button type="button" data-del-repay="${d.id}:${r.id}" class="del-repay-btn text-[#C5221F] font-medium shrink-0 px-2 py-1">ဖျက်</button>
+                        </div>`).join('')}
+                    </div>
+                  </details>` : ''}
                 </section>
               `;
             }).join('') : `<div class="rounded-[22px] bg-white dark:bg-m3-darkLow p-8 text-center text-sm text-[#747775]">အကြွေးစာရင်း မရှိပါ</div>`}
@@ -2043,6 +2228,14 @@
         document.getElementById('add-debt-btn').onclick = () => openDebtModal();
         document.getElementById('debt-split-btn').onclick = () => openSplitExpenseModal();
         container.querySelectorAll('.repay-debt-btn').forEach(b => b.onclick = () => openRepayModal(b.dataset.repay));
+        container.querySelectorAll('.edit-debt-btn').forEach(b => b.onclick = () => openDebtModal(b.dataset.editDebt));
+        container.querySelectorAll('.del-repay-btn').forEach(b => b.onclick = () => {
+          const [debtId, repayId] = b.dataset.delRepay.split(':');
+          deleteWithUndo(() => {
+            const d = state.debts.find(x => x.id === debtId);
+            if (d) d.repayments = (d.repayments || []).filter(r => r.id !== repayId);
+          }, 'ပြန်ဆပ်မှတ်တမ်း ဖျက်လိုက်ပါပြီ (ငွေအိတ်စာရင်း မပြောင်းပါ)');
+        });
         container.querySelectorAll('.del-debt-btn').forEach(b => b.onclick = () => {
           deleteWithUndo(() => { state.debts = state.debts.filter(x => x.id !== b.dataset.delDebt); }, 'အကြွေးစာရင်း ဖျက်လိုက်ပါပြီ');
         });
@@ -2097,7 +2290,7 @@
                 <p class="text-sm sm:text-base font-bold num-tabular mt-0.5">${fmtMMK(rep.totalExpense, hide)}</p>
               </div>
               <div class="p-3 rounded-2xl bg-m3-primaryCont/70 dark:bg-m3-darkPrimaryCont/60 text-m3-onPrimaryCont dark:text-[#D3E3FD]">
-                <p class="text-[11px]">အသားတင် (${savingsRate}%)</p>
+                <p class="text-[11px]">အသားတင် (${fmtPct(savingsRate, hide)})</p>
                 <p class="text-sm sm:text-base font-bold num-tabular mt-0.5">${fmtMMK(rep.net, hide)}</p>
               </div>
             </div>
@@ -2128,7 +2321,7 @@
                 <div>
                   <div class="flex justify-between text-xs mb-1">
                     <span>${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</span>
-                    <span class="num-tabular font-medium">${fmtMMK(amt, hide)} (${pct}%)</span>
+                    <span class="num-tabular font-medium">${fmtMMK(amt, hide)} (${fmtPct(pct, hide)})</span>
                   </div>
                   <div class="h-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh overflow-hidden">
                     <div class="h-full rounded-full bg-m3-primary" style="width:${pct}%"></div>
@@ -2229,6 +2422,7 @@
                 <button type="submit" id="sb-signin-btn" class="px-5 py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-semibold">🔐 Sign in ဝင်မည်</button>
                 <button type="button" id="sb-signup-btn" class="px-5 py-2.5 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD] text-xs font-medium">အကောင့်အသစ် ဖွင့်မည်</button>
               </div>
+              <button type="button" id="sb-recover-btn" class="text-xs font-medium text-m3-primary dark:text-m3-darkPrimary underline underline-offset-4 px-1 py-1">Password မေ့သွားပါသလား? Reset Email ပို့မည်</button>
               <p id="sb-auth-msg" class="text-xs text-[#C5221F] dark:text-[#F28B82]"></p>
             </form>`}
 
@@ -2353,6 +2547,18 @@
             }
           };
         }
+        const sbRecoverBtn = document.getElementById('sb-recover-btn');
+        if (sbRecoverBtn) sbRecoverBtn.onclick = async () => {
+          const email = document.getElementById('sb-email').value.trim();
+          if (!email) return sbMsg('အရင်ဆုံး Email ထည့်ပါ — ထို Email သို့ Reset link ပို့ပါမည်');
+          sbMsg('Reset Email ပို့နေသည်...');
+          try {
+            await sbRecoverPassword(email);
+            sbMsg(`✅ ${email} သို့ Password Reset link ပို့ပြီးပါပြီ — Email ထဲက link ကို နှိပ်ပြီး Password အသစ် သတ်မှတ်ပါ`);
+          } catch (err) {
+            sbMsg(err.code === 'network' ? 'အင်တာနက် မချိတ်နိုင်ပါ' : 'Reset Email ပို့မရပါ: ' + err.message);
+          }
+        };
         const sbSyncBtn = document.getElementById('sb-sync-now-btn');
         if (sbSyncBtn) sbSyncBtn.onclick = () => syncNow(true);
         const sbOutBtn = document.getElementById('sb-signout-btn');
@@ -2409,12 +2615,7 @@
           });
         };
         document.getElementById('reset-fresh-btn').onclick = () => {
-          confirmModal('စာရင်းအားလုံးကို ရှင်းလင်းပြီး ၀ ကျပ်မှ အသစ်စတင်မည်လား? Cloud Sync ဖွင့်ထားရင် ရှင်းထားတာပါ Sync ဖြစ်ပါမည်။', 'အကုန်ရှင်းမည်', () => {
-            const keep = { ...state.settings, onboardingDone: true };
-            state = createDefaultState(true);
-            state.settings = keep;
-            saveState(true); renderApp(); showToast('ဒေတာအားလုံး ရှင်းလင်းပြီးပါပြီ');
-          });
+          confirmModal('စာရင်းအားလုံးကို ရှင်းလင်းပြီး ၀ ကျပ်မှ အသစ်စတင်မည်လား? Cloud Sync ဖွင့်ထားရင် ရှင်းထားတာပါ Sync ဖြစ်ပါမည်။', 'အကုန်ရှင်းမည်', startFresh);
         };
         document.getElementById('run-selftest-btn').onclick = runSelfTests;
       }
@@ -2497,7 +2698,7 @@
               ${list.length ? list.map(r => `
                 <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
                   <span class="min-w-0"><span class="font-medium">${escapeHtml(r.name)}</span>
-                    <span class="text-[#747775]">${r.freq === 'weekly' ? 'အပတ်စဉ်' : 'လစဉ်'} • ${r.type === 'income' ? '+' : '-'}${fmtNum(r.amount)} • နောက်: ${escapeHtml(r.nextDue || '—')}${r.active ? '' : ' • ပိတ်ထား'}</span></span>
+                    <span class="text-[#747775]">${r.freq === 'weekly' ? 'အပတ်စဉ်' : 'လစဉ်'} • ${r.type === 'income' ? '+' : '-'}${state.settings.hideBalances ? '••••••' : fmtNum(r.amount)} • နောက်: ${escapeHtml(r.nextDue || '—')}${r.active ? '' : ' • ပိတ်ထား'}</span></span>
                   <span class="flex gap-1 shrink-0">
                     <button type="button" data-toggle-rec="${r.id}" class="toggle-rec px-2.5 py-1.5 rounded-full bg-white dark:bg-m3-darkLow font-medium">${r.active ? 'ပိတ်' : 'ဖွင့်'}</button>
                     <button type="button" data-del-rec="${r.id}" class="del-rec px-2.5 py-1.5 rounded-full bg-[#FCE8E6] text-[#C5221F] font-medium">ဖျက်</button>
@@ -2508,7 +2709,7 @@
               <input type="text" id="rec-name" required maxlength="80" placeholder="အမည် (ဥပမာ - အိမ်လခ / လစာ)" class="w-full px-3.5 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               <div class="grid grid-cols-2 gap-2">
                 <select id="rec-type" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
-                <input type="number" id="rec-amt" required min="1" step="1" inputmode="numeric" placeholder="ပမာဏ (ကျပ်)" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
+                <input type="text" id="rec-amt" required inputmode="numeric" placeholder="ပမာဏ (ကျပ်)" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
               </div>
               <div class="grid grid-cols-2 gap-2">
                 <select id="rec-wallet" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
@@ -2574,6 +2775,22 @@
         const existing = editId ? state.transactions.find(t => t.id === editId) : null;
         let curType = existing ? existing.type : defaultType;
         let curCat = existing ? existing.categoryId : (curType === 'income' ? 'salary' : 'food');
+        // Draft: everything typed so far survives type/category re-renders
+        const draft = {
+          amount: existing ? String(existing.amount) : '',
+          walletId: existing ? existing.walletId : (state.wallets[0]?.id || ''),
+          toWalletId: existing?.toWalletId || (state.wallets[Math.min(1, state.wallets.length - 1)]?.id || ''),
+          date: existing ? existing.date : defaultDate,
+          note: existing ? (existing.note || '') : ''
+        };
+        const captureDraft = () => {
+          const g = (id) => document.getElementById(id);
+          if (g('tx-amt')) draft.amount = g('tx-amt').value;
+          if (g('tx-wallet')) draft.walletId = g('tx-wallet').value;
+          if (g('tx-to-wallet')) draft.toWalletId = g('tx-to-wallet').value;
+          if (g('tx-date')) draft.date = g('tx-date').value;
+          if (g('tx-note')) draft.note = g('tx-note').value;
+        };
         const renderForm = () => {
           const cats = getAllCategories(curType === 'income' ? 'income' : 'expense');
           if (curType !== 'transfer' && !cats.some(c => c.id === curCat)) curCat = cats[0].id;
@@ -2590,7 +2807,8 @@
               </div>
               <div>
                 <label class="text-xs font-medium">ငွေပမာဏ (ကျပ်)</label>
-                <input type="number" id="tx-amt" required min="1" step="1" inputmode="numeric" max="999999999999" value="${existing ? existing.amount : ''}" placeholder="0" class="w-full mt-1 px-4 py-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xl font-bold num-tabular outline-none" />
+                <input type="text" id="tx-amt" required inputmode="numeric" autocomplete="off" value="${escapeHtml(draft.amount)}" placeholder="0 (မြန်မာဂဏန်း ၁၅၀၀၀ လည်း ရသည်)" class="w-full mt-1 px-4 py-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xl font-bold num-tabular outline-none" />
+                <p id="tx-amt-hint" class="text-[11px] text-[#747775] mt-1 num-tabular"></p>
                 <div class="flex flex-wrap gap-1.5 mt-2">
                   ${[1000, 5000, 10000, 50000].map(v => `<button type="button" data-qamt="${v}" class="qamt-btn px-2.5 py-1 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">+${fmtNum(v)}</button>`).join('')}
                 </div>
@@ -2599,25 +2817,25 @@
                 <div>
                   <label class="text-xs font-medium">${curType === 'transfer' ? 'မှ (ငွေထွက်မည့်အိတ်)' : 'ငွေအိတ်'}</label>
                   <select id="tx-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
-                    ${state.wallets.map(w => `<option value="${w.id}" ${(existing ? existing.walletId : state.wallets[0]?.id) === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
+                    ${state.wallets.map(w => `<option value="${w.id}" ${draft.walletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                   </select>
                 </div>
                 ${curType === 'transfer' ? `
                 <div>
                   <label class="text-xs font-medium">သို့ (ငွေဝင်မည့်အိတ်)</label>
                   <select id="tx-to-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
-                    ${state.wallets.map((w, idx) => `<option value="${w.id}" ${(existing ? existing.toWalletId : state.wallets[Math.min(1, state.wallets.length - 1)]?.id) === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
+                    ${state.wallets.map(w => `<option value="${w.id}" ${draft.toWalletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                   </select>
                 </div>` : `
                 <div>
                   <label class="text-xs font-medium">နေ့စွဲ</label>
-                  <input type="date" id="tx-date" value="${existing ? existing.date : defaultDate}" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+                  <input type="date" id="tx-date" value="${escapeHtml(draft.date)}" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
                 </div>`}
               </div>
               ${curType === 'transfer' ? `
                 <div>
                   <label class="text-xs font-medium">နေ့စွဲ</label>
-                  <input type="date" id="tx-date" value="${existing ? existing.date : defaultDate}" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+                  <input type="date" id="tx-date" value="${escapeHtml(draft.date)}" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
                 </div>` : `
                 <div>
                   <label class="text-xs font-medium">အမျိုးအစား</label>
@@ -2631,7 +2849,7 @@
                 </div>`}
               <div>
                 <label class="text-xs font-medium">မှတ်ချက်</label>
-                <input type="text" id="tx-note" value="${existing ? escapeHtml(existing.note || '') : ''}" placeholder="ဥပမာ - နေ့လယ်စာ..." class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+                <input type="text" id="tx-note" value="${escapeHtml(draft.note)}" placeholder="ဥပမာ - နေ့လယ်စာ..." class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               </div>
               <div class="flex gap-2 pt-2">
                 ${existing ? `<button type="button" id="tx-del-btn" class="px-4 py-3 rounded-full bg-[#FCE8E6] text-[#C5221F] text-sm font-medium">ဖျက်မည်</button>` : ''}
@@ -2640,11 +2858,23 @@
             </form>
           `);
           document.getElementById('m-close').onclick = closeModal;
-          document.querySelectorAll('.tx-type-tab').forEach(b => b.onclick = () => { curType = b.dataset.txT; renderForm(); });
-          document.querySelectorAll('.cat-pick-btn').forEach(b => b.onclick = () => { curCat = b.dataset.cat; renderForm(); });
+          const amtHint = () => {
+            const v = cleanAmount(document.getElementById('tx-amt').value, { allowZero: true });
+            const h = document.getElementById('tx-amt-hint');
+            if (h) h.textContent = v ? `= ${fmtMMK(v)} (${toMMDigits(fmtNum(v))} ကျပ်)` : '';
+          };
+          document.getElementById('tx-amt').oninput = () => { captureDraft(); amtHint(); };
+          amtHint();
+          ['tx-wallet', 'tx-to-wallet', 'tx-date', 'tx-note'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.oninput = captureDraft;
+          });
+          document.querySelectorAll('.tx-type-tab').forEach(b => b.onclick = () => { captureDraft(); curType = b.dataset.txT; renderForm(); });
+          document.querySelectorAll('.cat-pick-btn').forEach(b => b.onclick = () => { captureDraft(); curCat = b.dataset.cat; renderForm(); });
           document.querySelectorAll('.qamt-btn').forEach(b => b.onclick = () => {
             const inp = document.getElementById('tx-amt');
-            inp.value = (Number(inp.value) || 0) + Number(b.dataset.qamt);
+            inp.value = String((cleanAmount(inp.value, { allowZero: true }) || 0) + Number(b.dataset.qamt));
+            captureDraft(); amtHint(); inp.focus();
           });
           const delBtn = document.getElementById('tx-del-btn');
           if (delBtn) delBtn.onclick = () => {
@@ -2693,7 +2923,7 @@
               </div>
               <div>
                 <label class="text-xs font-medium">စဖွင့်လက်ကျန် (ကျပ်)</label>
-                <input type="number" id="w-open" required value="${w ? w.openingBalance : 0}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
+                <input type="text" id="w-open" required inputmode="numeric" value="${w ? w.openingBalance : 0}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
               </div>
             </div>
             <div class="flex gap-2 pt-2">
@@ -2727,34 +2957,37 @@
         };
       }
 
-      function openDebtModal() {
+      function openDebtModal(editId = null) {
+        const existing = editId ? state.debts.find(d => d.id === editId) : null;
+        const paidSoFar = existing ? computeDebtSummary(existing).paid : 0;
         openModal(`
           <form id="debt-form" class="p-6 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-lg font-semibold">အကြွေးစာရင်းအသစ်</h3>
+              <h3 class="text-lg font-semibold">${existing ? 'အကြွေးစာရင်း ပြင်ဆင်ရန်' : 'အကြွေးစာရင်းအသစ်'}</h3>
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <label class="p-3 rounded-2xl border flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="radio" name="dtype" value="lent" checked /> ရရန်ရှိ (ချေးပေး)</label>
-              <label class="p-3 rounded-2xl border flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="radio" name="dtype" value="borrowed" /> ပေးရန်ရှိ (ချေးယူ)</label>
+              <label class="p-3 rounded-2xl border flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="radio" name="dtype" value="lent" ${!existing || existing.type === 'lent' ? 'checked' : ''} /> ရရန်ရှိ (ချေးပေး)</label>
+              <label class="p-3 rounded-2xl border flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="radio" name="dtype" value="borrowed" ${existing?.type === 'borrowed' ? 'checked' : ''} /> ပေးရန်ရှိ (ချေးယူ)</label>
             </div>
             <div>
               <label class="text-xs font-medium">လူအမည်</label>
-              <input type="text" id="d-person" required placeholder="ဥပမာ - ကိုမင်း" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+              <input type="text" id="d-person" required value="${existing ? escapeHtml(existing.person) : ''}" placeholder="ဥပမာ - ကိုမင်း" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="text-xs font-medium">ငွေပမာဏ (ကျပ်)</label>
-                <input type="number" id="d-amt" required min="1" step="1" inputmode="numeric" max="999999999999" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
+                <input type="text" id="d-amt" required inputmode="numeric" value="${existing ? existing.amount : ''}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
+                ${paidSoFar ? `<p class="text-[11px] text-[#747775] mt-1">ဆပ်ပြီး ${fmtMMK(paidSoFar)} ရှိသဖြင့် ပမာဏကို ထိုထက် လျှော့၍ မရပါ</p>` : ''}
               </div>
               <div>
                 <label class="text-xs font-medium">ပြန်ဆပ်ရမည့်ရက်</label>
-                <input type="date" id="d-due" value="${shiftDateISO(7)}" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+                <input type="date" id="d-due" value="${existing ? escapeHtml(existing.dueDate || '') : shiftDateISO(7)}" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               </div>
             </div>
             <div>
               <label class="text-xs font-medium">မှတ်ချက်</label>
-              <input type="text" id="d-note" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+              <input type="text" id="d-note" value="${existing ? escapeHtml(existing.note || '') : ''}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">သိမ်းဆည်းမည်</button>
           </form>
@@ -2766,12 +2999,16 @@
           const person = document.getElementById('d-person').value.trim();
           const amount = cleanAmount(document.getElementById('d-amt').value);
           if (!person || !amount) return showToast('လူအမည်နှင့် ပမာဏ မှန်ကန်စွာ ထည့်ပါ', true);
-          state.debts.unshift({
-            id: uid('d'), type, person, amount,
+          if (amount < paidSoFar) return showToast(`ဆပ်ပြီး ${fmtMMK(paidSoFar)} ထက် ပမာဏ လျှော့၍ မရပါ`, true);
+          const fields = {
+            type, person, amount,
             dueDate: cleanDate(document.getElementById('d-due').value, ''),
-            note: document.getElementById('d-note').value.trim(), repayments: []
-          });
-          saveState(); closeModal(); renderApp(); showToast('အကြွေးစာရင်း ထည့်သွင်းပြီးပါပြီ');
+            note: document.getElementById('d-note').value.trim()
+          };
+          if (existing) Object.assign(existing, fields);
+          else state.debts.unshift({ id: uid('d'), ...fields, repayments: [] });
+          saveState(); closeModal(); renderApp();
+          showToast(existing ? 'အကြွေးစာရင်း ပြင်ဆင်ပြီးပါပြီ' : 'အကြွေးစာရင်း ထည့်သွင်းပြီးပါပြီ');
         };
       }
 
@@ -2788,7 +3025,7 @@
             <p class="text-xs text-[#747775]">ကျန်ရှိငွေ: <strong class="num-tabular">${fmtMMK(s.remaining)}</strong></p>
             <div>
               <label class="text-xs font-medium">ပြန်ဆပ်ငွေပမာဏ</label>
-              <input type="number" id="r-amt" required min="1" step="1" inputmode="numeric" max="${s.remaining}" value="${s.remaining}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-base font-bold num-tabular" />
+              <input type="text" id="r-amt" required inputmode="numeric" value="${s.remaining}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-base font-bold num-tabular" />
             </div>
             <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
               <input type="checkbox" id="r-link-wallet" checked />
@@ -2833,7 +3070,7 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="text-xs font-medium">စုစုပေါင်း ရှင်းငွေ</label>
-                <input type="number" id="sp-total" required min="1" step="1" inputmode="numeric" max="999999999999" placeholder="60000" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
+                <input type="text" id="sp-total" required inputmode="numeric" placeholder="60000" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
               </div>
               <div>
                 <label class="text-xs font-medium">ရှင်းလိုက်သည့် ငွေအိတ်</label>
@@ -2859,6 +3096,7 @@
           const people = document.getElementById('sp-people').value.split(',').map(s => s.trim()).filter(Boolean);
           if (!people.length || !total) return showToast('အချက်အလက် ပြည့်စုံစွာ ထည့်ပါ', true);
           const each = Math.floor(total / (people.length + 1));
+          if (each < 1) return showToast('ပမာဏ နည်းလွန်းသဖြင့် ခွဲဝေ၍ မရပါ', true);
           state.transactions.unshift({ id: uid('tx'), type: 'expense', amount: total, walletId, categoryId: 'food', date: todayISO(), note: `[Split] ${note}` });
           people.forEach(p => {
             state.debts.unshift({ id: uid('d'), type: 'lent', person: p, amount: each, dueDate: shiftDateISO(7), note: `${note} (ခွဲဝေငွေ)`, repayments: [] });
@@ -2879,7 +3117,7 @@
               ${cats.map(c => `
                 <div class="flex items-center justify-between gap-3">
                   <span class="text-xs font-medium">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</span>
-                  <input type="number" inputmode="numeric" step="1" min="0" data-bcat="${c.id}" value="${state.budgets?.[c.id] || ''}" placeholder="မသတ်မှတ်" class="bcat-inp w-36 px-3 py-1.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular text-right" />
+                  <input type="text" inputmode="numeric" data-bcat="${c.id}" value="${state.budgets?.[c.id] || ''}" placeholder="မသတ်မှတ်" class="bcat-inp w-36 px-3 py-1.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular text-right" />
                 </div>
               `).join('')}
             </div>
@@ -2909,7 +3147,7 @@
             <div class="space-y-2 max-h-44 overflow-y-auto">
               ${(state.templates || []).map(t => `
                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
-                  <span>${escapeHtml(t.name)} (${fmtNum(t.amount)} ကျပ်)</span>
+                  <span>${escapeHtml(t.name)} (${t.type === 'income' ? '+' : '-'}${state.settings.hideBalances ? '••••••' : fmtNum(t.amount)} ကျပ်) <span class="text-[#747775]">${escapeHtml(state.wallets.find(w => w.id === t.walletId)?.name || '')} • ${escapeHtml(getCategoryById(t.categoryId, t.type).name)}</span></span>
                   <button type="button" data-del-tpl="${t.id}" class="del-tpl text-[#C5221F] font-medium">ဖျက်</button>
                 </div>
               `).join('')}
@@ -2918,7 +3156,15 @@
               <input type="text" id="tpl-name" required placeholder="အမည် (ဥပမာ - အိမ်လခ)" class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
               <div class="grid grid-cols-2 gap-2">
                 <select id="tpl-type" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
-                <input type="number" id="tpl-amt" required min="1" step="1" inputmode="numeric" max="999999999999" placeholder="ပမာဏ" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
+                <input type="text" id="tpl-amt" required inputmode="numeric" placeholder="ပမာဏ" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <select id="tpl-wallet" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
+                  ${state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
+                </select>
+                <select id="tpl-cat" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
+                  ${getAllCategories('expense').map(c => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('')}
+                </select>
               </div>
               <button type="submit" class="w-full py-2.5 rounded-full bg-m3-primary text-white text-xs font-semibold">+ Template အသစ်ထည့်မည်</button>
             </form>
@@ -2929,6 +3175,10 @@
           closeModal();
           deleteWithUndo(() => { state.templates = state.templates.filter(x => x.id !== b.dataset.delTpl); }, 'Template ဖျက်လိုက်ပါပြီ');
         });
+        document.getElementById('tpl-type').onchange = (e) => {
+          document.getElementById('tpl-cat').innerHTML = getAllCategories(e.target.value)
+            .map(c => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('');
+        };
         document.getElementById('tpl-add-form').onsubmit = (e) => {
           e.preventDefault();
           const type = document.getElementById('tpl-type').value;
@@ -2937,8 +3187,8 @@
           if (!tplName || !tplAmt) return showToast('အမည်နှင့် ပမာဏ မှန်ကန်စွာ ထည့်ပါ', true);
           state.templates.push({
             id: uid('tpl'), name: tplName, type,
-            amount: tplAmt, walletId: state.wallets[0]?.id,
-            categoryId: type === 'income' ? 'salary' : 'bills'
+            amount: tplAmt, walletId: document.getElementById('tpl-wallet').value,
+            categoryId: document.getElementById('tpl-cat').value
           });
           saveState(); openTemplateModal(); renderApp(); showToast('Template ထည့်ပြီးပါပြီ');
         };
@@ -2995,21 +3245,30 @@
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             ${mode !== 'enable' ? `<div><label class="text-xs">လက်ရှိ PIN (၄ လုံး)</label><input type="password" inputmode="numeric" maxlength="4" id="pin-old" required class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>` : ''}
-            ${mode !== 'disable' ? `<div><label class="text-xs">PIN အသစ် (ဂဏန်း ၄ လုံး)</label><input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" id="pin-new" required class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>` : ''}
+            ${mode !== 'disable' ? `
+            <div><label class="text-xs">PIN အသစ် (ဂဏန်း ၄ လုံး)</label><input type="password" inputmode="numeric" maxlength="4" id="pin-new" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
+            <div><label class="text-xs">PIN အသစ်ကို ထပ်ရိုက်ပြီး အတည်ပြုပါ</label><input type="password" inputmode="numeric" maxlength="4" id="pin-confirm" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
+            <p class="text-[11px] text-[#747775] leading-relaxed">⚠️ PIN မေ့သွားလျှင် Cloud အကောင့် Password ဖြင့် ပြန်ဖွင့်နိုင်ပါသည်။ အကောင့်မရှိဘဲ မေ့သွားလျှင် ဒေတာရှင်းပြီး အသစ်စမှသာ ရပါမည် — PIN ကို မှတ်မိအောင် သိမ်းထားပါ။</p>` : ''}
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">အတည်ပြုမည်</button>
           </form>
         `);
         document.getElementById('m-close').onclick = closeModal;
         document.getElementById('pin-setup-form').onsubmit = async (e) => {
           e.preventDefault();
-          if (mode !== 'enable' && !(await verifyPin(document.getElementById('pin-old').value))) {
+          const digitsOnly = (id) => normalizeDigits(document.getElementById(id)?.value || '');
+          if (mode !== 'enable' && !(await verifyPin(digitsOnly('pin-old')))) {
             return showToast('လက်ရှိ PIN မှားယွင်းနေပါသည်', true);
           }
           if (mode === 'disable') {
             state.settings.pinEnabled = false; state.settings.pinCode = ''; state.settings.pinHash = '';
           } else {
-            const np = document.getElementById('pin-new').value;
+            const np = digitsOnly('pin-new');
+            const cf = digitsOnly('pin-confirm');
             if (!/^\d{4}$/.test(np)) return showToast('ဂဏန်း ၄ လုံးသာ ရိုက်ထည့်ပါ', true);
+            if (np !== cf) return showToast('PIN နှစ်ခု မတူပါ — ထပ်ရိုက်ပြီး အတည်ပြုပါ', true);
+            if (/^(\d)\1{3}$/.test(np) || ['1234', '4321', '0123', '3210'].includes(np)) {
+              return showToast('ဤ PIN သည် ခန့်မှန်းရလွယ်လွန်းပါသည် — အခြား PIN ရွေးပါ', true);
+            }
             state.settings.pinEnabled = true;
             state.settings.pinHash = await hashPin(np);
             state.settings.pinCode = '';
@@ -3199,7 +3458,48 @@
             detail: `tx=${dirty.transactions.length}, color=${dirty.wallets[0].color}`
           });
 
-          // 14. PWA wiring: manifest link, theme-color, apple icon, install detection
+          // 14. Myanmar digits / commas in amounts
+          results.push({
+            name: 'မြန်မာဂဏန်း ပမာဏ (၁၅,၀၀၀)',
+            pass: cleanAmount('၁၅,၀၀၀') === 15000 && cleanAmount(' 2,500 ') === 2500 && normalizeDigits('၄၅၆') === '456',
+            detail: `၁၅,၀၀၀=${cleanAmount('၁၅,၀၀၀')}`
+          });
+
+          // 15. Net worth = balance + lent remaining - borrowed remaining
+          const nwState = createDefaultState(true);
+          nwState.wallets[0].openingBalance = 100000;
+          nwState.debts = [
+            { id: 'x1', type: 'lent', person: 'A', amount: 60000, dueDate: '', note: '', repayments: [{ id: 'r', amount: 20000, date: '2026-01-01', note: '' }] },
+            { id: 'x2', type: 'borrowed', person: 'B', amount: 30000, dueDate: '', note: '', repayments: [] }
+          ];
+          const nwTest = computeNetWorth(nwState);
+          results.push({
+            name: 'Net Worth တွက်ချက်မှု',
+            pass: nwTest.netWorth === 110000 && nwTest.lent === 40000 && nwTest.borrowed === 30000,
+            detail: `NW=${fmtNum(nwTest.netWorth)}`
+          });
+
+          // 16. Myanmar public holidays (fixed + Thingyan)
+          const mmHol = getMyanmarHolidaysForYear(2026);
+          results.push({
+            name: 'မြန်မာရုံးပိတ်ရက်များ',
+            pass: mmHol['2026-01-04'] === 'လွတ်လပ်ရေးနေ့' && !!mmHol['2026-04-14'] && !!mmHol['2026-07-19'] &&
+              upcomingMyanmarHolidays('2026-12-16', 3).length === 3,
+            detail: `Jan4=${mmHol['2026-01-04']}, Apr14=${mmHol['2026-04-14']}`
+          });
+
+          // 17. Demo detection + fresh start has no sample templates
+          const demoState = createDefaultState(false);
+          const freshState = createDefaultState(true);
+          results.push({
+            name: 'နမူနာဒေတာ ခွဲခြားမှု & ၀ မှ စတင်မှု',
+            pass: hasDemoData(demoState) && !hasRealData(demoState) && !hasDemoData(freshState) &&
+              freshState.templates.length === 0 && freshState.transactions.length === 0 &&
+              fmtPct(42, true) === '••%' && fmtMMK(12345, true).includes('•'),
+            detail: `demo=${hasDemoData(demoState)}, freshTpl=${freshState.templates.length}`
+          });
+
+          // 18. PWA wiring: manifest link, theme-color, apple icon, install detection
           const manifestLink = document.querySelector('link[rel="manifest"]');
           const themeMeta = document.querySelector('meta[name="theme-color"]');
           const appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
@@ -3240,6 +3540,69 @@
       document.querySelectorAll('.pin-key').forEach(b => b.onclick = () => handlePinKey(b.dataset.pinKey));
       document.getElementById('pin-clear-btn').onclick = () => { ui.pinInput = ''; updatePinDots(); };
       document.getElementById('pin-back-btn').onclick = () => { ui.pinInput = ui.pinInput.slice(0, -1); updatePinDots(); };
+      document.getElementById('pin-forgot-btn').onclick = () => {
+        const panel = document.getElementById('pin-recovery');
+        panel.classList.toggle('hidden');
+        const email = cloud.session?.user?.email || cloud.userEmail;
+        const txt = document.getElementById('pin-recovery-text');
+        const cloudBox = document.getElementById('pin-recovery-cloud');
+        const wipeBox = document.getElementById('pin-recovery-wipe');
+        document.getElementById('pin-recovery-msg').textContent = '';
+        if (email) {
+          txt.textContent = `Cloud အကောင့် (${email}) ၏ Password ကို အတည်ပြုလျှင် PIN ကို ဖျက်ပေးပြီး ဆက်တင်မှာ PIN အသစ် ပြန်သတ်မှတ်နိုင်ပါသည်။ စာရင်းဒေတာများ မပျောက်ပါ။`;
+          cloudBox.classList.remove('hidden');
+          wipeBox.classList.add('hidden');
+        } else {
+          txt.textContent = 'Cloud အကောင့် ဝင်မထားသဖြင့် PIN ကို ပြန်ဖွင့်ရန် အခြားနည်းမရှိပါ။ ဆက်သုံးလိုလျှင် ဒေတာအကုန်ရှင်းပြီး ၀ ကျပ်မှ အသစ်စရပါမည် (စာရင်းအားလုံး ပျောက်သွားပါမည်)။';
+          cloudBox.classList.add('hidden');
+          wipeBox.classList.remove('hidden');
+        }
+      };
+      document.getElementById('pin-recovery-verify-btn').onclick = async () => {
+        const email = cloud.session?.user?.email || cloud.userEmail;
+        const pass = document.getElementById('pin-recovery-pass').value;
+        const msg = document.getElementById('pin-recovery-msg');
+        if (!email || !pass) { msg.textContent = 'Password ထည့်ပါ'; return; }
+        msg.textContent = 'အတည်ပြုနေသည်...';
+        try {
+          await sbSignIn(email, pass);
+          state.settings.pinEnabled = false; state.settings.pinCode = ''; state.settings.pinHash = '';
+          pinFailCount = 0; pinLockUntil = 0; savePinLockMeta();
+          saveState();
+          document.getElementById('pin-lock-screen').classList.add('hidden');
+          renderApp();
+          showToast('✅ PIN ဖျက်ပြီးပါပြီ — ဆက်တင်မှာ PIN အသစ် ပြန်သတ်မှတ်ပါ');
+          syncNow(false);
+        } catch (err) {
+          msg.textContent = err.code === 'network' ? 'အင်တာနက် မချိတ်နိုင်ပါ' : 'Password မှားနေပါသည်';
+        }
+      };
+      document.getElementById('pin-recovery-reset-email-btn').onclick = async () => {
+        const email = cloud.session?.user?.email || cloud.userEmail;
+        const msg = document.getElementById('pin-recovery-msg');
+        if (!email) return;
+        msg.textContent = 'Reset Email ပို့နေသည်...';
+        try {
+          await sbRecoverPassword(email);
+          msg.textContent = `✅ ${email} သို့ Password Reset link ပို့ပြီးပါပြီ`;
+        } catch (err) {
+          msg.textContent = err.code === 'network' ? 'အင်တာနက် မချိတ်နိုင်ပါ' : 'ပို့မရပါ: ' + err.message;
+        }
+      };
+      let pinWipeArmed = false;
+      document.getElementById('pin-recovery-wipe-btn').onclick = (e) => {
+        if (!pinWipeArmed) {
+          pinWipeArmed = true;
+          e.target.textContent = 'တကယ်ရှင်းမည်လား? ထပ်နှိပ်ပါ (ဒေတာအကုန် ပျောက်မည်)';
+          setTimeout(() => { pinWipeArmed = false; e.target.textContent = 'ဒေတာအကုန်ရှင်းပြီး အသစ်စမည်'; }, 5000);
+          return;
+        }
+        pinWipeArmed = false;
+        state.settings.pinEnabled = false; state.settings.pinCode = ''; state.settings.pinHash = '';
+        pinFailCount = 0; pinLockUntil = 0; savePinLockMeta();
+        document.getElementById('pin-lock-screen').classList.add('hidden');
+        startFresh();
+      };
 
       // Onboarding controls
       document.getElementById('onb-skip-btn').onclick = finishOnboarding;
