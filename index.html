@@ -62,6 +62,26 @@
     .dark :focus-visible { outline-color: #A8C7FA; }
     .chart-bar-group { cursor: pointer; transition: opacity 150ms ease; }
     .chart-bar-group:hover { opacity: 0.85; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    .legend-swatch { width: 12px; height: 12px; border-radius: 4px; display: inline-block; flex-shrink: 0; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; flex-shrink: 0; }
+    .cal-amt { font-size: 11px; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
+    .cal-phase { font-size: 10px; line-height: 1.3; }
+    @media (max-width: 380px) { .cal-amt { font-size: 10px; } .cal-phase { font-size: 9px; } }
+    .chart-month-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 1px 4px; border-radius: 12px; min-width: 0; }
+    .chart-month-btn[aria-pressed="true"] { background: rgba(11,87,208,.10); box-shadow: inset 0 0 0 1.5px rgba(11,87,208,.45); }
+    .dark .chart-month-btn[aria-pressed="true"] { background: rgba(168,199,250,.14); box-shadow: inset 0 0 0 1.5px rgba(168,199,250,.55); }
+    .chart-bars { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 118px; width: 100%; }
+    .chart-bar { width: 38%; max-width: 14px; min-height: 2px; border-radius: 4px 4px 2px 2px; }
+    .chart-month-label { font-size: 10px; line-height: 1.2; white-space: nowrap; }
+    @media (max-width: 380px) { .chart-month-label { font-size: 9px; } .chart-bars { height: 104px; } }
+    #header-sync-status { text-align: left; min-height: 0; }
+    #modal-card:focus { outline: none; }
+    .grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-y-1\.5 { row-gap: 0.375rem; }
+    .max-w-full { max-width: 100%; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
 
     /* ==================== THEME 1: CLASSIC EMERALD FINTECH ==================== */
     html.ui-classic body {
@@ -296,7 +316,7 @@
       </div>
       <p id="pin-error-msg" class="text-sm text-[#F2B8B5] min-h-[1.5rem] mb-4 font-medium"></p>
       <div id="pin-passphrase-box" class="hidden w-full space-y-3 mb-2">
-        <input type="password" id="pin-passphrase-input" autocomplete="current-password" placeholder="Local Passphrase" class="w-full px-4 py-3 rounded-2xl bg-[#1E1F20] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
+        <input type="password" id="pin-passphrase-input" aria-label="Local Passphrase" autocomplete="current-password" placeholder="Local Passphrase" class="w-full px-4 py-3 rounded-2xl bg-[#1E1F20] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
         <button type="button" id="pin-passphrase-unlock-btn" class="w-full py-3 rounded-full bg-[#A8C7FA] text-[#062E6F] text-sm font-semibold">🔓 ဖွင့်မည်</button>
       </div>
       <button type="button" id="pin-biometric-btn" class="hidden mb-4 px-5 py-2.5 rounded-full bg-[#1E1F20] border border-[#3C4043] text-sm font-medium text-[#A8C7FA]">👆 Fingerprint / Face ID ဖြင့် ဖွင့်မည်</button>
@@ -318,8 +338,8 @@
       <div id="pin-recovery" class="hidden w-full mt-3 p-4 rounded-3xl bg-[#1E1F20] border border-[#3C4043] text-left space-y-3">
         <p id="pin-recovery-text" class="text-xs leading-relaxed text-[#C4C7C5]"></p>
         <div id="pin-recovery-cloud" class="hidden space-y-2.5">
-          <input type="email" id="pin-recovery-email" autocomplete="email" placeholder="Cloud အကောင့် Email" class="w-full px-4 py-2.5 rounded-2xl bg-[#131314] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
-          <input type="password" id="pin-recovery-pass" autocomplete="current-password" placeholder="အကောင့် Password" class="w-full px-4 py-2.5 rounded-2xl bg-[#131314] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
+          <input type="email" id="pin-recovery-email" aria-label="Cloud အကောင့် Email" autocomplete="email" placeholder="Cloud အကောင့် Email" class="w-full px-4 py-2.5 rounded-2xl bg-[#131314] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
+          <input type="password" id="pin-recovery-pass" aria-label="အကောင့် Password" autocomplete="current-password" placeholder="အကောင့် Password" class="w-full px-4 py-2.5 rounded-2xl bg-[#131314] border border-[#3C4043] text-sm text-[#E3E3E3] outline-none" />
           <button type="button" id="pin-recovery-verify-btn" class="w-full py-2.5 rounded-full bg-[#A8C7FA] text-[#062E6F] text-sm font-semibold">Password အတည်ပြုပြီး PIN ပြန်သတ်မှတ်မည်</button>
           <button type="button" id="pin-recovery-reset-email-btn" class="w-full py-2 rounded-full bg-[#282A2C] text-[#C4C7C5] text-xs font-medium">Password လည်း မေ့နေလျှင် Reset Email ပို့မည်</button>
         </div>
@@ -332,7 +352,7 @@
   </div>
 
   <!-- ==================== ONBOARDING MODAL ==================== -->
-  <div id="onboarding-modal" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true">
+  <div id="onboarding-modal" class="hidden fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="မိတ်ဆက်လမ်းညွှန်နှင့် နမူနာဒေတာ ရွေးချယ်ရန်">
     <div class="w-full max-w-md bg-white dark:bg-m3-darkLow rounded-[28px] shadow-2xl border border-m3-outlineVar/60 dark:border-m3-darkOutlineVar overflow-hidden animate-m3-sheet">
       <div class="px-6 pt-5 pb-2 flex items-center justify-between">
         <span id="onb-step-badge" class="text-xs font-medium px-3 py-1 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD]">အဆင့် ၁ / ၃</span>
@@ -358,7 +378,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-lg font-semibold tracking-tight truncate leading-tight">ငွေစာရင်း</h1>
-          <p id="header-sync-status" class="text-[11px] text-[#444746] dark:text-[#C4C7C5] truncate">💾 စက်ထဲသိမ်းပြီး</p>
+          <button type="button" id="header-sync-status" class="text-[11px] leading-tight text-[#444746] dark:text-[#C4C7C5] max-w-full" title="Sync အခြေအနေ — နှိပ်ပြီး စစ်ဆေး/ပြန်ကြိုးစားနိုင်ပါသည်">💾 စက်ထဲမှာသိမ်းထားသည်</button>
         </div>
       </div>
 
@@ -439,7 +459,7 @@
 
   <!-- MODAL -->
   <div id="modal-backdrop" class="hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto" role="dialog" aria-modal="true">
-    <div id="modal-card" class="w-full sm:max-w-lg bg-white dark:bg-m3-darkLow rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-m3-outlineVar/60 dark:border-m3-darkOutlineVar max-h-[92vh] overflow-y-auto animate-m3-sheet"></div>
+    <div id="modal-card" tabindex="-1" class="w-full sm:max-w-lg bg-white dark:bg-m3-darkLow rounded-t-[28px] sm:rounded-[28px] shadow-2xl border border-m3-outlineVar/60 dark:border-m3-darkOutlineVar max-h-[92vh] overflow-y-auto animate-m3-sheet"></div>
   </div>
 
   <!-- TOAST -->
@@ -681,9 +701,13 @@
       const fmtCompact = (n) => {
         const a = Math.abs(Number(n) || 0);
         if (a >= 1e6) return (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
-        if (a >= 1e3) return (a / 1e3).toFixed(0) + 'k';
+        if (a >= 1e3) return (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
         return String(Math.round(a));
       };
+      /* Template amount, masked (incl. original currency) when balances hidden */
+      const fmtTemplateAmount = (tpl, hide) => hide
+        ? '•••••• ကျပ်'
+        : `${fmtNum(tpl.amount)} ကျပ်${fmtOriginal(tpl) ? ` • ${fmtOriginal(tpl)}` : ''}`;
       const toMMDigits = (str) => String(str).replace(/[0-9]/g, d => '၀၁၂၃၄၅၆၇၈၉'[Number(d)]);
 
       function showToast(msg, isErr = false, actionLabel = '', actionFn = null) {
@@ -705,7 +729,7 @@
           el.appendChild(btn);
         }
         box.appendChild(el);
-        timer = setTimeout(dismiss, actionFn ? 6000 : 2800);
+        timer = setTimeout(dismiss, actionFn ? 9000 : 2800);
       }
 
       /* Money/field validation: kyat amounts are whole numbers, capped sanely */
@@ -1580,6 +1604,8 @@
         reportYear: state.settings.reportYear || new Date().getFullYear(),
         selectedReportMonth: new Date().getMonth(),
         onbStep: 0,
+        onbChoicePending: false,
+        onbReturnFocus: null,
         lastTestResults: null,
         pinInput: ''
       };
@@ -1767,19 +1793,55 @@
           (cloud.enc.remoteEncrypted && !cloud.enc.key));
       }
 
+      function fmtSyncTime(d) {
+        if (!d) return 'မရှိသေးပါ';
+        const dt = d instanceof Date ? d : new Date(d);
+        if (isNaN(dt)) return 'မရှိသေးပါ';
+        const now = new Date();
+        const time = dt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        const sameDay = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+        return sameDay ? `ယနေ့ ${time}` : `${dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} ${time}`;
+      }
+      /* One clear sync state for header + settings:
+         local-only / cloud connected / sync failed (+ last sync time). */
+      function syncStatusLabel() {
+        const localPart = localStorageAvailable ? '💾 စက်ထဲမှာသိမ်းထားသည်' : '⚠️ ယာယီမှတ်ဉာဏ်တွင်သာ';
+        const encMark = isEncEnabled() ? '🔐 ' : '';
+        const last = fmtSyncTime(cloud.lastSyncedAt);
+        if (!cloud.session) return `${localPart} • Cloud မချိတ်ရသေး`;
+        if (cloud.status === 'enc-locked' || isEncLocked()) return `${localPart} • 🔐 Encrypted Sync လော့ခ်ကျနေ — နှိပ်ပြီး ဖွင့်ပါ`;
+        if (cloud.status === 'syncing') return `${localPart} • ${encMark}☁️ Cloud ချိတ်ပြီး — Sync လုပ်နေသည်...`;
+        if (cloud.status === 'connecting') return `${localPart} • ☁️ Cloud ချိတ်ဆက်နေသည်...`;
+        if (cloud.status === 'offline') return `${localPart} • ⚠️ Sync မအောင်မြင် (အော့ဖ်လိုင်း) — နောက်ဆုံး Sync: ${last} • နှိပ်ပြီး ပြန်ကြိုးစားပါ`;
+        if (cloud.status === 'conflict') return `${localPart} • ⚠️ Sync ပဋိပက္ခ — နှိပ်ပြီး ရွေးချယ်ပါ`;
+        if (cloud.status === 'error') return `${localPart} • ⚠️ Sync မအောင်မြင် — နောက်ဆုံး Sync: ${last} • နှိပ်ပြီး ပြန်ကြိုးစားပါ`;
+        if (cloud.status === 'synced' && !cloud.dirty) return `${localPart} • ${encMark}☁️ Cloud ချိတ်ပြီး • Sync ပြီး (${last})`;
+        return `${localPart} • ${encMark}☁️ Cloud ချိတ်ပြီး${cloud.dirty ? ' • Sync လုပ်ရန် ကျန်နေသည်' : ''} • နောက်ဆုံး Sync: ${last}`;
+      }
+      /* Short header form (full wording stays in aria-label + Settings) */
+      function syncStatusShortLabel() {
+        const last = fmtSyncTime(cloud.lastSyncedAt);
+        if (!cloud.session) return '💾 စက်ထဲမှာသိမ်းထားသည်';
+        if (cloud.status === 'enc-locked' || isEncLocked()) return '🔐 Encrypted Sync လော့ခ်ကျနေ';
+        if (cloud.status === 'syncing') return '☁️ Cloud ချိတ်ပြီး — Sync လုပ်နေသည်...';
+        if (cloud.status === 'connecting') return '☁️ Cloud ချိတ်ဆက်နေသည်...';
+        if (cloud.status === 'offline') return `⚠️ Sync မအောင်မြင် (အော့ဖ်လိုင်း) • ${last}`;
+        if (cloud.status === 'conflict') return '⚠️ Sync ပဋိပက္ခ — ရွေးချယ်ပါ';
+        if (cloud.status === 'error') return `⚠️ Sync မအောင်မြင် • နောက်ဆုံး ${last}`;
+        if (cloud.status === 'synced' && !cloud.dirty) return `☁️ Cloud ချိတ်ပြီး • Sync ပြီး ${last}`;
+        return `☁️ Cloud ချိတ်ပြီး${cloud.dirty ? ' • Sync ကျန်နေသည်' : ''} • ${last}`;
+      }
       function updateSyncStatusUI() {
         const el = document.getElementById('header-sync-status');
         if (!el) return;
-        const localPart = localStorageAvailable ? '💾 စက်ထဲသိမ်းပြီး' : '⚠️ ယာယီမှတ်ဉာဏ်';
-        const encMark = isEncEnabled() ? '🔐 ' : '';
-        if (cloud.status === 'enc-locked' || isEncLocked()) el.textContent = `${localPart} • 🔐 Encrypted Sync လော့ခ်ကျနေ`;
-        else if (cloud.status === 'synced') el.textContent = `${localPart} • ${encMark}☁️ ${cloud.userEmail || 'Sync ပြီး'}`;
-        else if (cloud.status === 'syncing') el.textContent = `${localPart} • ${encMark}☁️ Sync လုပ်နေသည်...`;
-        else if (cloud.status === 'connecting') el.textContent = `${localPart} • ☁️ ချိတ်ဆက်နေသည်...`;
-        else if (cloud.status === 'offline') el.textContent = `${localPart} • ${encMark}☁️ အော့ဖ်လိုင်း (ပြန်ချိတ်ရင် Sync မည်)`;
-        else if (cloud.status === 'conflict') el.textContent = `${localPart} • ⚠️ Sync ပဋိပက္ခ — ရွေးချယ်ရန် လိုပါသည်`;
-        else if (cloud.status === 'error') el.textContent = `${localPart} • ☁️ Sync အမှား`;
-        else el.textContent = cloud.userEmail ? `${localPart} • ${encMark}☁️ ${cloud.userEmail}` : `${localPart} • အော့ဖ်လိုင်းအဆင်သင့်`;
+        el.textContent = syncStatusShortLabel();
+        el.setAttribute('aria-label', `Sync အခြေအနေ: ${syncStatusLabel()}`);
+      }
+      function handleSyncStatusClick() {
+        if (!cloud.session) { ui.tab = 'settings'; renderApp(); return; }
+        if (cloud.syncConflict) { openSyncConflictModal(); return; }
+        if (isEncLocked()) { openEncModal('unlock'); return; }
+        syncNow(true);
       }
       function refreshSettingsIfVisible() {
         if (ui.tab === 'settings') renderApp();
@@ -2177,7 +2239,9 @@
         state.settings = keep;
         saveState(true);
         document.getElementById('onboarding-modal')?.classList.add('hidden');
+        ui.onbChoicePending = false;
         renderApp();
+        document.getElementById('open-add-tx-btn')?.focus({ preventScroll: true });
         showToast('နမူနာဒေတာများ ရှင်းလင်းပြီး ၀ ကျပ်မှ စတင်လိုက်ပါပြီ');
       }
       function confirmStartFresh() {
@@ -2664,13 +2728,13 @@
             <h3 class="text-lg font-semibold">${titles[mode]}</h3>
             <p class="text-sm leading-relaxed text-[#444746] dark:text-[#C4C7C5]">${descs[mode]}</p>
             <div style="position:relative">
-              <input type="password" id="enc-pass" required autocomplete="${mode === 'unlock' ? 'current-password' : 'new-password'}"
+              <input type="password" id="enc-pass" required aria-label="Encrypted Sync Passphrase" autocomplete="${mode === 'unlock' ? 'current-password' : 'new-password'}"
                 placeholder="Passphrase${needConfirm ? ' (အနည်းဆုံး ၈ လုံး၊ ရှည်လေ ကောင်းလေ)' : ''}"
                 style="padding-right:48px" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />
               <button type="button" id="enc-pass-toggle" style="position:absolute;right:4px;top:50%;transform:translateY(-50%)" class="w-10 h-10 rounded-full text-sm" aria-label="Passphrase ပြရန်/ဖုံးရန်">👁️</button>
             </div>
             ${needConfirm ? `
-            <input type="password" id="enc-pass2" required autocomplete="new-password" placeholder="Passphrase အတည်ပြုရန် ထပ်ရိုက်ပါ"
+            <input type="password" id="enc-pass2" required aria-label="Passphrase အတည်ပြုရန် ထပ်ရိုက်ပါ" autocomplete="new-password" placeholder="Passphrase အတည်ပြုရန် ထပ်ရိုက်ပါ"
               class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />` : ''}
             <p id="enc-msg" class="text-xs text-[#C5221F] dark:text-[#F28B82] min-h-[1rem]" aria-live="polite"></p>
             <div class="flex gap-2">
@@ -2793,18 +2857,26 @@
         if (document.visibilityState === 'visible' && cloud.session && cloud.dirty) syncNow(false);
       });
 
-      /* In-page confirm dialog (sandbox-safe) */
-      function confirmModal(message, confirmLabel, onConfirm) {
+      /* In-page confirm dialog (sandbox-safe). Shows what will happen
+         (title + preview lines) before anything destructive runs.
+         Cancel is the default focus so Enter cannot delete by accident. */
+      function confirmModal(message, confirmLabel, onConfirm, opts = {}) {
+        const lines = Array.isArray(opts.lines) ? opts.lines.filter(Boolean) : [];
         openModal(`
           <div class="p-6 space-y-4">
+            ${opts.title ? `<h3 class="text-lg font-semibold">${escapeHtml(opts.title)}</h3>` : ''}
             <p class="text-sm leading-relaxed">${escapeHtml(message)}</p>
+            ${lines.length ? `<ul class="text-xs leading-relaxed space-y-1.5 p-3.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul>` : ''}
             <div class="flex gap-2">
-              <button type="button" id="confirm-cancel" class="flex-1 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">မလုပ်တော့ပါ</button>
+              <button type="button" id="confirm-cancel" class="flex-1 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">${escapeHtml(opts.cancelLabel || 'မလုပ်တော့ပါ')}</button>
               <button type="button" id="confirm-ok" class="flex-1 py-2.5 rounded-full bg-[#B3261E] text-white text-sm font-semibold">${escapeHtml(confirmLabel)}</button>
             </div>
           </div>
-        `);
-        document.getElementById('confirm-cancel').onclick = closeModal;
+        `, { focus: '#confirm-cancel', focusForce: true });
+        document.getElementById('confirm-cancel').onclick = () => {
+          if (opts.onCancel) opts.onCancel();
+          else closeModal();
+        };
         document.getElementById('confirm-ok').onclick = () => { closeModal(); onConfirm(); };
       }
       /* Delete with undo: snapshot whole state, restore on undo (merge-safe via _ts restamp) */
@@ -3330,49 +3402,192 @@
 
       function showOnboarding() {
         ui.onbStep = 0;
+        /* First open with pristine sample data: ask before anything else
+           whether to try the labelled sample or start empty. */
+        ui.onbChoicePending = isPristineDemo(state);
+        ui.onbReturnFocus = captureFocusDescriptor(document.activeElement);
         renderOnboardingStep();
         document.getElementById('onboarding-modal').classList.remove('hidden');
+        setTimeout(() => {
+          const first = document.getElementById('onb-choice-sample') ||
+            document.getElementById('onb-next-btn');
+          if (first) first.focus({ preventScroll: true });
+        }, 60);
       }
       function renderOnboardingStep() {
+        const skipBtn = document.getElementById('onb-skip-btn');
+        const prevBtn = document.getElementById('onb-prev-btn');
+        const nextBtn = document.getElementById('onb-next-btn');
+        const dots = document.getElementById('onb-dots');
+        if (ui.onbChoicePending) {
+          document.getElementById('onb-step-badge').textContent = '🧪 နမူနာဒေတာ';
+          skipBtn.classList.add('hidden');
+          prevBtn.classList.add('hidden');
+          nextBtn.classList.add('hidden');
+          dots.innerHTML = '';
+          document.getElementById('onb-content').innerHTML = `
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-[#FEF7E0] dark:bg-[#41331C] flex items-center justify-center text-3xl mb-4">🧪</div>
+            <h2 class="text-xl font-semibold mb-2">နမူနာဒေတာဖြင့် စမလား၊ အလွတ်စာရင်းဖြင့် စမလား?</h2>
+            <p class="text-sm text-[#444746] dark:text-[#C4C7C5] leading-relaxed">အခုပါလာသော ငွေအိတ် ${toMMDigits(state.wallets.length)} ခု၊ စာရင်း ${toMMDigits(state.transactions.length)} ခုနှင့် အကြွေး ${toMMDigits(state.debts.length)} ခုသည် <b>နမူနာဒေတာ</b>များသာ ဖြစ်ပြီး သင့်ငွေအစစ် မဟုတ်ပါ။ ဘယ်လိုစတင်မည်ကို ရွေးပေးပါ။</p>
+            <div class="mt-5 space-y-2.5 text-left">
+              <button type="button" id="onb-choice-sample" class="w-full p-4 rounded-2xl border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar text-left">
+                <span class="block text-sm font-semibold">🧪 နမူနာဒေတာဖြင့် အရင်စမ်းသုံးမည်</span>
+                <span class="block text-xs text-[#747775] dark:text-[#C4C7C5] mt-1 leading-relaxed">နမူနာစာရင်းများဖြင့် လုပ်ဆောင်ချက်များကို စမ်းနိုင်ပါသည်။ နောက်မှ ပင်မမျက်နှာက သတိပေးချက်မှ နမူနာကို ရှင်းပြီး ၀ ကျပ်မှ စတင်နိုင်ပါသည်။</span>
+              </button>
+              <button type="button" id="onb-choice-empty" class="w-full p-4 rounded-2xl bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-left">
+                <span class="block text-sm font-semibold">✨ အလွတ်စာရင်းဖြင့် စမည် (၀ ကျပ်)</span>
+                <span class="block text-xs mt-1 leading-relaxed opacity-90">နမူနာများ မပါဘဲ ငွေအိတ်လက်ကျန် ၀ ကျပ်မှ ကိုယ့်စာရင်းအစစ်ဖြင့် စတင်ပါမည်။</span>
+              </button>
+            </div>`;
+          document.getElementById('onb-choice-sample').onclick = () => {
+            ui.onbChoicePending = false;
+            renderOnboardingStep();
+            document.getElementById('onb-next-btn').focus({ preventScroll: true });
+          };
+          document.getElementById('onb-choice-empty').onclick = () => {
+            ui.onbChoicePending = false;
+            startFresh();
+          };
+          return;
+        }
+        skipBtn.classList.remove('hidden');
+        nextBtn.classList.remove('hidden');
         const s = ONB_STEPS[ui.onbStep];
         document.getElementById('onb-step-badge').textContent = `အဆင့် ${toMMDigits(ui.onbStep + 1)} / ၃`;
         document.getElementById('onb-content').innerHTML = `
           <div class="w-16 h-16 mx-auto rounded-3xl bg-m3-primaryCont dark:bg-m3-darkPrimaryCont flex items-center justify-center text-3xl mb-4">${s.icon}</div>
           <h2 class="text-xl font-semibold mb-2">${s.title}</h2>
           <p class="text-sm text-[#444746] dark:text-[#C4C7C5] leading-relaxed">${s.desc}</p>
-          ${hasDemoData() ? `
+          ${hasDemoData() && !isPristineDemo(state) ? `
             <div class="mt-4 pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar space-y-2.5">
-              <p class="text-xs font-semibold text-[#8D5B00] dark:text-[#FDD663]">🧪 အခုပြထားသော ပမာဏများသည် နမူနာဒေတာများဖြစ်ပြီး သင့်ငွေအစစ် မဟုတ်ပါ။</p>
+              <p class="text-xs font-semibold text-[#8D5B00] dark:text-[#FDD663]">🧪 နမူနာဒေတာများ ပါနေသေးပြီး သင့်ငွေအစစ် မဟုတ်ပါ။</p>
               <button type="button" id="onb-fresh-btn" class="w-full py-2.5 px-4 rounded-full bg-[#B3261E] text-white text-sm font-semibold">နမူနာရှင်းပြီး ၀ ကျပ်မှ အသစ်စမည်</button>
-              <p class="text-[11px] text-[#747775]">သို့မဟုတ် အောက်က “ရှေ့ဆက်မည်” နှိပ်ပြီး နမူနာဖြင့် အရင်စမ်းသုံးနိုင်ပါသည် (နောက်မှ ပင်မမျက်နှာမှာ ရှင်းနိုင်ပါသည်)။</p>
-            </div>` : ''}
+              <p class="text-[11px] text-[#747775]">သို့မဟုတ် အောက်က “ရှေ့ဆက်မည်” နှိပ်ပြီး ဆက်သုံးနိုင်ပါသည်။</p>
+            </div>` : hasDemoData() ? `
+            <p class="mt-4 pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar text-xs font-semibold text-[#8D5B00] dark:text-[#FDD663]">🧪 နမူနာဒေတာဖြင့် စမ်းသုံးနေပါသည် — ပင်မမျက်နှာမှာ ရှင်းပြီး ၀ ကျပ်မှ စတင်နိုင်ပါသည်။</p>` : ''}
         `;
-        document.getElementById('onb-dots').innerHTML = ONB_STEPS.map((_, i) =>
+        dots.innerHTML = ONB_STEPS.map((_, i) =>
           `<span class="h-2 rounded-full transition-all ${i === ui.onbStep ? 'w-6 bg-m3-primary dark:bg-m3-darkPrimary' : 'w-2 bg-m3-outlineVar dark:bg-m3-darkOutlineVar'}"></span>`
         ).join('');
-        document.getElementById('onb-prev-btn').classList.toggle('hidden', ui.onbStep === 0);
-        document.getElementById('onb-next-btn').textContent = ui.onbStep === 2 ? 'စတင်အသုံးပြုမည်' : 'ရှေ့ဆက်မည်';
+        prevBtn.classList.toggle('hidden', ui.onbStep === 0);
+        nextBtn.textContent = ui.onbStep === 2 ? 'စတင်အသုံးပြုမည်' : 'ရှေ့ဆက်မည်';
         const freshBtn = document.getElementById('onb-fresh-btn');
         if (freshBtn) freshBtn.onclick = confirmStartFresh;
       }
       function finishOnboarding() {
+        if (ui.onbChoicePending) return; // must choose sample vs empty first
         state.settings.onboardingDone = true;
         saveState();
         document.getElementById('onboarding-modal').classList.add('hidden');
+        const desc = ui.onbReturnFocus;
+        ui.onbReturnFocus = null;
+        if (desc && desc.el && document.contains(desc.el)) restoreModalFocus(desc);
+        else document.getElementById('open-add-tx-btn')?.focus({ preventScroll: true });
       }
 
-      /* ==================== MODAL SYSTEM ==================== */
-      function openModal(html) {
+      /* ==================== MODAL SYSTEM ====================
+         Keyboard focus moves into the dialog, Tab stays inside it, and
+         closing returns focus to the control that opened it (even when
+         the page re-renders and that control is recreated). Touch users
+         are not forced into a keyboard popup except where a form asks
+         for it (e.g. the amount field). */
+      let modalReturnFocus = null;
+      let lastInputModality = 'keyboard';
+      document.addEventListener('pointerdown', () => { lastInputModality = 'pointer'; }, true);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') lastInputModality = 'keyboard';
+      }, true);
+      const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      function modalFocusables(root) {
+        return [...root.querySelectorAll(FOCUSABLE_SEL)]
+          .filter(el => el.offsetParent !== null || el === document.activeElement);
+      }
+      function captureFocusDescriptor(el) {
+        if (!el || el === document.body) return null;
+        const data = {};
+        for (const a of el.attributes || []) {
+          if (a.name.startsWith('data-')) data[a.name] = a.value;
+        }
+        return { el, id: el.id || '', tag: el.tagName, data };
+      }
+      function restoreModalFocus(desc) {
+        if (!desc) return;
+        requestAnimationFrame(() => {
+          let target = desc.el && document.contains(desc.el) ? desc.el : null;
+          if (!target && desc.id) target = document.getElementById(desc.id);
+          if (!target && Object.keys(desc.data).length) {
+            target = [...document.querySelectorAll(desc.tag.toLowerCase())].find(el =>
+              Object.entries(desc.data).every(([k, v]) => el.getAttribute(k) === v));
+          }
+          if (target && typeof target.focus === 'function') {
+            try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+          }
+        });
+      }
+      function openModal(html, opts = {}) {
         const bd = document.getElementById('modal-backdrop');
         const card = document.getElementById('modal-card');
+        const wasHidden = bd.classList.contains('hidden');
+        if (wasHidden) modalReturnFocus = captureFocusDescriptor(document.activeElement);
         card.innerHTML = html;
         bd.classList.remove('hidden');
-        const first = card.querySelector('input:not([type="hidden"]), select, textarea');
-        if (first && window.matchMedia('(pointer: fine)').matches) setTimeout(() => first.focus(), 60);
+        const heading = card.querySelector('h3, h2');
+        if (heading) {
+          if (!heading.id) heading.id = 'modal-title';
+          bd.setAttribute('aria-labelledby', heading.id);
+          bd.removeAttribute('aria-label');
+        } else {
+          bd.removeAttribute('aria-labelledby');
+          bd.setAttribute('aria-label', 'ဒိုင်ယာလော့ဂ်');
+        }
+        const keyboardLike = lastInputModality === 'keyboard' ||
+          window.matchMedia('(pointer: fine)').matches;
+        setTimeout(() => {
+          if (bd.classList.contains('hidden')) return;
+          let target = opts.focus ? card.querySelector(opts.focus) : null;
+          if (target && !opts.focusForce && !keyboardLike &&
+              /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName)) {
+            target = null; // touch: do not pop the keyboard unasked
+          }
+          if (!target && keyboardLike) {
+            target = card.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
+              || modalFocusables(card)[0];
+          }
+          (target || card).focus({ preventScroll: true });
+          if (target && opts.select && typeof target.select === 'function') target.select();
+        }, 40);
       }
       function closeModal() {
-        document.getElementById('modal-backdrop').classList.add('hidden');
+        const bd = document.getElementById('modal-backdrop');
+        if (bd.classList.contains('hidden')) return;
+        bd.classList.add('hidden');
+        const desc = modalReturnFocus;
+        modalReturnFocus = null;
+        restoreModalFocus(desc);
       }
+      /* Tab trap + Escape for the modal and the onboarding dialog */
+      document.addEventListener('keydown', (e) => {
+        const bd = document.getElementById('modal-backdrop');
+        const onb = document.getElementById('onboarding-modal');
+        const modalOpen = bd && !bd.classList.contains('hidden');
+        const onbOpen = onb && !onb.classList.contains('hidden');
+        if (!modalOpen && !onbOpen) return;
+        if (e.key === 'Escape') {
+          if (modalOpen) closeModal();
+          else if (!ui.onbChoicePending) finishOnboarding();
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const root = modalOpen ? document.getElementById('modal-card') : onb;
+        const items = modalFocusables(root);
+        if (!items.length) { e.preventDefault(); return; }
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+          e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) {
+          e.preventDefault(); first.focus();
+        }
+      });
 
       /* ==================== ICON PICKER ====================
          Searchable, categorized symbol picker with custom emoji/text.
@@ -3594,14 +3809,14 @@
             <p class="text-sm font-semibold">🧪 အောက်ပါ ပမာဏများသည် နမူနာဒေတာ (Sample) များဖြစ်ပြီး သင့်ငွေအစစ် မဟုတ်ပါ။</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" id="demo-fresh-btn" class="px-4 py-2 rounded-full bg-[#B3261E] text-white text-xs font-semibold">နမူနာရှင်းပြီး ၀ ကျပ်မှ စမည်</button>
-              <button type="button" id="demo-keep-btn" class="px-4 py-2 rounded-full bg-white/70 dark:bg-white/10 text-xs font-medium">နမူနာဖြင့် အရင်စမ်းသုံးမည်</button>
+              <button type="button" id="demo-keep-btn" class="px-4 py-2 rounded-full bg-white/70 dark:bg-white/10 text-xs font-medium">နမူနာဖြင့် ဆက်စမ်းသုံးမည်</button>
             </div>
           </div>` : ''}
           <!-- Total Balance Card -->
           <section class="rounded-[28px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-6">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <p class="text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">စုစုပေါင်း လက်ကျန်ငွေ</p>
+                <p class="text-xs font-medium text-[#444746] dark:text-[#C4C7C5]">စုစုပေါင်း လက်ကျန်ငွေ${hasDemoData() ? ' <span class="px-2 py-0.5 rounded-full bg-[#FEF7E0] dark:bg-[#41331C] text-[#8D5B00] dark:text-[#FDD663] font-semibold">🧪 နမူနာဒေတာ</span>' : ''}</p>
                 <p class="text-3xl sm:text-4xl font-bold num-tabular mt-1 tracking-tight">${fmtMMK(totalBal, hide)}</p>
               </div>
               <button type="button" id="toggle-hide-bal-btn" class="px-3.5 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium transition">
@@ -3720,6 +3935,7 @@
               <button type="button" id="manage-tpl-btn" class="text-xs text-m3-primary dark:text-m3-darkPrimary font-medium">${(state.templates || []).length ? 'စီမံမည်' : '+ Template ထည့်မည်'}</button>
             </div>
             ${(state.templates || []).length ? `
+            <p class="text-[11px] text-[#747775]">Template ကိုနှိပ်ရင် ငွေအိတ်နှင့် အမျိုးအစား ရွေးပြီး လက်ကျန်ထဲ ချက်ချင်းထည့်နိုင်ပါသည်။</p>
             <div class="flex flex-wrap gap-2 pb-1">
               ${state.templates.map(t => `
                 <button type="button" data-use-tpl="${t.id}" class="use-tpl-btn shrink-0 px-3.5 py-2 rounded-full bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar text-xs font-medium hover:bg-m3-surfaceLow transition">
@@ -3812,7 +4028,7 @@
             <div class="p-6 space-y-4">
               <h3 class="text-lg font-semibold">ငွေအိတ်မဲ့စာရင်း ပြုပြင်ရန်</h3>
               <p class="text-sm leading-relaxed">စာရင်း ${toMMDigits(orphans.length)} ခုကို အောက်ပါငွေအိတ်သို့ ပြောင်းလိုက်ပါမည်။ ပြီးရင် လက်ကျန်တွင် ပါဝင်လာပါမည်။</p>
-              <select id="orphan-target" class="w-full px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
+              <select id="orphan-target" aria-label="ပြောင်းရွှေ့မည့် ငွေအိတ်" class="w-full px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                 ${state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
               </select>
               <div class="flex gap-2">
@@ -3838,31 +4054,7 @@
         if (mTpl) mTpl.onclick = () => openTemplateModal();
         container.querySelectorAll('.use-tpl-btn').forEach(b => b.onclick = () => {
           const tpl = state.templates.find(x => x.id === b.dataset.useTpl);
-          if (!tpl) return;
-          const newTx = {
-            id: uid('tx'), type: tpl.type, amount: Number(tpl.amount), walletId: tpl.walletId,
-            categoryId: tpl.categoryId, date: todayISO(), note: tpl.name, shop: tpl.shop || '',
-            currency: cleanCurrency(tpl.currency),
-            originalAmount: tpl.originalAmount ?? tpl.amount,
-            exchangeRate: tpl.exchangeRate ?? 1
-          };
-          const post = () => {
-            state.transactions.unshift(newTx);
-            saveState();
-            renderApp();
-            showToast(`⚡ ${tpl.name} (${tpl.type === 'income' ? '+' : '-'}${fmtMMK(tpl.amount, hide)}) သွင်းပြီးပါပြီ`, false, '↩ Undo ပြန်ဖျက်မည်', () => {
-              state.transactions = state.transactions.filter(t => t.id !== newTx.id);
-              saveState(); renderApp();
-              showToast('Template စာရင်း ပြန်ဖျက်လိုက်ပါပြီ');
-            });
-          };
-          const dup = findDuplicateTx(state, newTx);
-          const budget = tpl.type === 'expense' ? budgetStatusFor(state, tpl.categoryId, todayISO(), tpl.amount) : null;
-          if (dup) {
-            confirmModal(`ယနေ့ ${tpl.name} ${fmtMMK(tpl.amount)} စာရင်း ရှိပြီးသားနှင့် တူနေပါသည်။ နောက်တစ်ခု ထပ်သွင်းမည်လား?`, 'ထပ်သွင်းမည်', post);
-          } else if (budget?.limit && budget.over) {
-            confirmModal(`⚠️ ${getCategoryById(tpl.categoryId, 'expense').name} ယခုလဘတ်ဂျက် ${fmtMMK(budget.limit)} ကျော်သွားပါမည် (သုံးပြီး ${fmtMMK(budget.spent)} + ${fmtMMK(tpl.amount)})။ သွင်းမည်လား?`, 'သွင်းမည်', post);
-          } else post();
+          if (tpl) openUseTemplateModal(tpl);
         });
         document.getElementById('manage-rec-btn').onclick = () => openRecurringModal();
         bindTxRowActions(container);
@@ -3930,24 +4122,24 @@
         container.innerHTML = `
           <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-4 space-y-3">
             <div class="flex flex-wrap gap-2">
-              <input type="search" id="tx-search-input" value="${escapeHtml(ui.txSearch)}" placeholder="🔍 မှတ်ချက်၊ ဆိုင်၊ အမျိုးအစား၊ ငွေအိတ် ရှာရန်..." class="flex-1 min-w-[180px] px-4 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm border border-transparent focus:border-m3-primary outline-none" />
-              <select id="tx-wallet-filter" class="px-3.5 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">
+              <input type="search" id="tx-search-input" aria-label="စာရင်း ရှာရန်" value="${escapeHtml(ui.txSearch)}" placeholder="🔍 မှတ်ချက်၊ ဆိုင်၊ အမျိုးအစား၊ ငွေအိတ် ရှာရန်..." class="flex-1 min-w-[180px] px-4 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm border border-transparent focus:border-m3-primary outline-none" />
+              <select id="tx-wallet-filter" aria-label="ငွေအိတ်အလိုက် စစ်ရန်" class="px-3.5 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">
                 <option value="all">ငွေအိတ်အားလုံး</option>
                 ${state.wallets.map(w => `<option value="${w.id}" ${ui.txWallet === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
               </select>
-              <select id="tx-type-filter" class="px-3.5 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">
+              <select id="tx-type-filter" aria-label="အမျိုးအစားအလိုက် စစ်ရန်" class="px-3.5 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">
                 <option value="all" ${ui.txType === 'all' ? 'selected' : ''}>အမျိုးအစားအားလုံး</option>
                 <option value="expense" ${ui.txType === 'expense' ? 'selected' : ''}>အသုံးစရိတ်</option>
                 <option value="income" ${ui.txType === 'income' ? 'selected' : ''}>ဝင်ငွေ</option>
                 <option value="transfer" ${ui.txType === 'transfer' ? 'selected' : ''}>ငွေလွှဲ</option>
               </select>
-              <select id="tx-category-filter" class="px-3.5 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">
+              <select id="tx-category-filter" aria-label="ခေါင်းစဉ်အလိုက် စစ်ရန်" class="px-3.5 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">
                 <option value="all">ခေါင်းစဉ်အားလုံး</option>
                 ${allCats.map(c => `<option value="${c.id}" ${ui.txCategory === c.id ? 'selected' : ''}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('')}
               </select>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <label class="text-xs shrink-0">ရက်စွဲ</label>
+              <label for="tx-from-filter" class="text-xs shrink-0">ရက်စွဲ</label>
               <input type="date" id="tx-from-filter" value="${escapeHtml(ui.txFrom)}" class="px-3 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" aria-label="မှ ရက်စွဲ" />
               <span class="text-xs">—</span>
               <input type="date" id="tx-to-filter" value="${escapeHtml(ui.txTo)}" class="px-3 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" aria-label="ထိ ရက်စွဲ" />
@@ -4032,8 +4224,9 @@
           const isToday = iso === today;
           const numColor = (dow === 0 || hol || mmHol) ? 'text-[#C5221F] dark:text-[#F28B82]' : (dow === 6 ? 'text-[#0B57D0] dark:text-[#A8C7FA]' : '');
 
+          const dayLabel = `${iso}${mmInfo ? ` ${mmInfo.fullText}` : ''}${t?.income ? ` ဝင်ငွေ +${fmtMMK(t.income, hide)}` : ''}${t?.expense ? ` အသုံးစရိတ် -${fmtMMK(t.expense, hide)}` : ''}${mmHol ? ` မြန်မာရုံးပိတ်ရက် ${mmHol}` : ''}${hol ? ` ဂျပန်ရုံးပိတ်ရက် ${hol.jp}` : ''}`;
           cells += `
-            <button type="button" data-cal-day="${iso}" class="cal-day-btn min-h-[68px] sm:min-h-[82px] p-1.5 rounded-2xl border text-left flex flex-col justify-between transition ${isSel ? 'border-m3-primary bg-m3-primaryCont/50 dark:bg-m3-darkPrimaryCont/40 ring-2 ring-m3-primary/40' : 'border-m3-outlineVar/50 dark:border-m3-darkOutlineVar/50 hover:bg-m3-surfaceLow dark:hover:bg-m3-darkHigh'}">
+            <button type="button" data-cal-day="${iso}" aria-label="${escapeHtml(dayLabel)}" aria-pressed="${isSel ? 'true' : 'false'}" class="cal-day-btn min-h-[68px] sm:min-h-[82px] p-1 sm:p-1.5 rounded-2xl border text-left flex flex-col justify-between transition ${isSel ? 'border-m3-primary bg-m3-primaryCont/50 dark:bg-m3-darkPrimaryCont/40 ring-2 ring-m3-primary/40' : 'border-m3-outlineVar/50 dark:border-m3-darkOutlineVar/50 hover:bg-m3-surfaceLow dark:hover:bg-m3-darkHigh'}">
               <div class="flex items-start justify-between gap-0.5">
                 <span class="text-xs font-bold ${numColor} ${isToday ? 'underline decoration-2' : ''}">${d}</span>
                 <span class="flex gap-0.5 mt-1 shrink-0">
@@ -4041,10 +4234,10 @@
                   ${hol ? `<span class="w-1.5 h-1.5 rounded-full bg-[#C5221F]" title="${escapeHtml(hol.jp)}"></span>` : ''}
                 </span>
               </div>
-              ${mmInfo ? `<span class="text-[9px] leading-tight text-[#444746] dark:text-[#C4C7C5] truncate">${mmInfo.phaseShort}</span>` : ''}
+              ${mmInfo ? `<span class="cal-phase text-[#444746] dark:text-[#C4C7C5] truncate">${mmInfo.phaseShort}</span>` : ''}
               <div class="flex flex-col gap-0.5 mt-auto">
-                ${t?.income ? `<span class="text-[9px] font-semibold text-[#137333] dark:text-[#81C995] num-tabular truncate">+${hide ? '•••' : fmtCompact(t.income)}</span>` : ''}
-                ${t?.expense ? `<span class="text-[9px] font-semibold text-[#C5221F] dark:text-[#F28B82] num-tabular truncate">-${hide ? '•••' : fmtCompact(t.expense)}</span>` : ''}
+                ${t?.income ? `<span class="cal-amt text-[#137333] dark:text-[#81C995] num-tabular truncate">+${hide ? '•••' : fmtCompact(t.income)}</span>` : ''}
+                ${t?.expense ? `<span class="cal-amt text-[#C5221F] dark:text-[#F28B82] num-tabular truncate">-${hide ? '•••' : fmtCompact(t.expense)}</span>` : ''}
               </div>
             </button>
           `;
@@ -4084,7 +4277,14 @@
               `).join('')}
             </div>
 
-            <div class="grid grid-cols-7 gap-1.5">${cells}</div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#444746] dark:text-[#C4C7C5]" aria-label="အရောင်အဓိပ္ပာယ်">
+              <span class="flex items-center gap-1.5"><span class="legend-swatch" style="background:#10B981"></span>+ ဝင်ငွေ</span>
+              <span class="flex items-center gap-1.5"><span class="legend-swatch" style="background:#EF4444"></span>− အသုံးစရိတ်</span>
+              ${showMM ? '<span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#F9AB00"></span>မြန်မာရုံးပိတ်ရက်</span>' : ''}
+              ${showJP ? '<span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#C5221F"></span>ဂျပန်ရုံးပိတ်ရက် (祝日)</span>' : ''}
+              <span>ပမာဏအတို: 18.5k = ၁၈,၅၀၀ ကျပ်</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1 sm:gap-1.5">${cells}</div>
           </section>
 
           <!-- Selected Day Details -->
@@ -4121,7 +4321,12 @@
         document.getElementById('toggle-mm-cal').onclick = () => { state.settings.showMyanmarCal = !showMM; saveState(); renderApp(); };
         document.getElementById('toggle-jp-cal').onclick = () => { state.settings.showJapanCal = !showJP; saveState(); renderApp(); };
         document.getElementById('cal-add-tx-btn').onclick = () => openTransactionModal({ defaultDate: selIso });
-        container.querySelectorAll('.cal-day-btn').forEach(b => b.onclick = () => { ui.calSelectedDate = b.dataset.calDay; renderApp(); });
+        container.querySelectorAll('.cal-day-btn').forEach(b => b.onclick = () => {
+          const hadFocus = document.activeElement === b;
+          ui.calSelectedDate = b.dataset.calDay;
+          renderApp();
+          if (hadFocus) document.querySelector(`[data-cal-day="${ui.calSelectedDate}"]`)?.focus({ preventScroll: true });
+        });
         container.querySelectorAll('.cal-goto-btn').forEach(b => b.onclick = () => {
           ui.calSelectedDate = b.dataset.calGoto;
           ui.calYear = Number(b.dataset.calGoto.slice(0, 4));
@@ -4193,7 +4398,7 @@
                         ${s.overdue ? '<span class="text-xs px-2 py-0.5 rounded-full bg-[#C5221F] text-white font-medium">⚠️ ရက်လွန်</span>' : ''}
                       </div>
                       <p class="text-xs text-[#747775] mt-1">${escapeHtml(d.note || '')} ${d.date ? `• စတင်: ${escapeHtml(d.date)}` : ''} ${d.dueDate ? `• နောက်ဆုံးရက်: ${escapeHtml(d.dueDate)}${!s.settled ? ` (${(() => { const dd = daysBetweenISO(todayISO(), d.dueDate); return dd < 0 ? `ရက်လွန် ${toMMDigits(-dd)} ရက်` : dd === 0 ? 'ယနေ့' : `နောက် ${toMMDigits(dd)} ရက်`; })()})` : ''}` : ''}</p>
-                      <p class="text-[11px] mt-1">${d.linkWallet ? '<span class="px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] font-medium">🔗 ငွေအိတ်ချိတ်ပြီး</span>' : '<span class="px-2 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D5B00] font-medium">ငွေအိတ်မချိတ်ထား — ပြင်ပြီး ချိတ်နိုင်ပါသည်</span>'}${fmtOriginal(d) ? ` <span class="text-[#747775] num-tabular">${escapeHtml(fmtOriginal(d))}</span>` : ''}</p>
+                      <p class="text-[11px] mt-1">${d.linkWallet ? '<span class="px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] font-medium">🔗 ငွေအိတ်ချိတ်ပြီး</span>' : '<span class="px-2 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D5B00] font-medium">ငွေအိတ်မချိတ်ထား — ပြင်ပြီး ချိတ်နိုင်ပါသည်</span>'}${fmtOriginal(d) && !hide ? ` <span class="text-[#747775] num-tabular">${escapeHtml(fmtOriginal(d))}</span>` : ''}</p>
                     </div>
                     <div class="text-right">
                       <p class="text-sm font-bold num-tabular">ကျန်: ${fmtMMK(s.remaining, hide)}</p>
@@ -4217,7 +4422,7 @@
                     <div class="space-y-1.5 mt-1.5">
                       ${[...d.repayments].sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(r => `
                         <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
-                          <span class="num-tabular">${escapeHtml(r.date || '')} • ${fmtMMK(r.amount, hide)}${fmtOriginal(r) ? ` (${escapeHtml(fmtOriginal(r))})` : ''}${r.linkWallet ? ' 🔗' : ''}${r.note ? ` • ${escapeHtml(r.note)}` : ''}</span>
+                          <span class="num-tabular">${escapeHtml(r.date || '')} • ${fmtMMK(r.amount, hide)}${fmtOriginal(r) && !hide ? ` (${escapeHtml(fmtOriginal(r))})` : ''}${r.linkWallet ? ' 🔗' : ''}${r.note ? ` • ${escapeHtml(r.note)}` : ''}</span>
                           <button type="button" data-del-repay="${d.id}:${r.id}" class="del-repay-btn text-[#C5221F] font-medium shrink-0 px-2 py-1">ဖျက်</button>
                         </div>`).join('')}
                     </div>
@@ -4235,25 +4440,45 @@
         container.querySelectorAll('.edit-debt-btn').forEach(b => b.onclick = () => openDebtModal(b.dataset.editDebt));
         container.querySelectorAll('.del-repay-btn').forEach(b => b.onclick = () => {
           const [debtId, repayId] = b.dataset.delRepay.split(':');
-          deleteWithUndo(() => {
-            const d = state.debts.find(x => x.id === debtId);
-            if (d) {
-              d.repayments = (d.repayments || []).filter(r => r.id !== repayId);
-              syncDebtTransactions(state, d);
-            }
-          }, 'ပြန်ဆပ်မှတ်တမ်းနှင့် ချိတ်ထားသောငွေအိတ်စာရင်း ဖျက်လိုက်ပါပြီ');
+          const d0 = state.debts.find(x => x.id === debtId);
+          const r0 = d0 ? (d0.repayments || []).find(r => r.id === repayId) : null;
+          if (!d0 || !r0) return;
+          confirmModal('အောက်ပါ ပြန်ဆပ်မှတ်တမ်းကို ဖျက်မည်လား?', 'ဖျက်မည်',
+            () => deleteWithUndo(() => {
+              const d = state.debts.find(x => x.id === debtId);
+              if (d) {
+                d.repayments = (d.repayments || []).filter(r => r.id !== repayId);
+                syncDebtTransactions(state, d);
+              }
+            }, 'ပြန်ဆပ်မှတ်တမ်းနှင့် ချိတ်ထားသောငွေအိတ်စာရင်း ဖျက်လိုက်ပါပြီ — Undo ပြန်ယူနိုင်ပါသည်'),
+            {
+              title: '🗑️ ပြန်ဆပ်မှတ်တမ်း ဖျက်ရန်',
+              lines: [
+                `${d0.person} • ${fmtMMK(r0.amount, hide)} • ${r0.date || ''}${r0.note ? ` • ${r0.note}` : ''}`,
+                r0.linkWallet ? 'ချိတ်ထားသော ငွေအိတ်စာရင်းပါ ဖျက်ပြီး လက်ကျန် ပြန်ပြောင်းပါမည်။' : 'ငွေအိတ်နှင့် မချိတ်ထားသဖြင့် လက်ကျန် မပြောင်းပါ။',
+                'ဖျက်ပြီးနောက် Undo ခလုတ်ဖြင့် ပြန်ယူနိုင်ပါသည်။'
+              ]
+            });
         });
         container.querySelectorAll('.del-debt-btn').forEach(b => b.onclick = () => {
           const d = state.debts.find(x => x.id === b.dataset.delDebt);
           if (!d) return;
           const linked = state.transactions.filter(t => t.debtId === d.id).length;
           confirmModal(
-            `“${d.person}” အကြွေးစာရင်းကို ဖျက်မည်လား?${linked ? ` ချိတ်ထားသော ငွေအိတ်စာရင်း ${toMMDigits(linked)} ခုပါ ဖျက်ပြီး လက်ကျန် ပြန်ပြောင်းပါမည်။` : ''}`,
+            `“${d.person}” အကြွေးစာရင်းကို ဖျက်မည်လား?`,
             'ဖျက်မည်',
             () => deleteWithUndo(() => {
               removeDebtTransactions(state, d.id);
               state.debts = state.debts.filter(x => x.id !== d.id);
-            }, 'အကြွေးစာရင်း ဖျက်လိုက်ပါပြီ'));
+            }, 'အကြွေးစာရင်း ဖျက်လိုက်ပါပြီ — Undo ပြန်ယူနိုင်ပါသည်'),
+            {
+              title: '🗑️ အကြွေးစာရင်း ဖျက်ရန်',
+              lines: [
+                `${d.type === 'lent' ? 'ရရန်ရှိ' : 'ပေးရန်ရှိ'} • ကျန်ငွေ ${fmtMMK(computeDebtSummary(d).remaining, hide)} / စုစုပေါင်း ${fmtMMK(d.amount, hide)}`,
+                linked ? `ချိတ်ထားသော ငွေအိတ်စာရင်း ${toMMDigits(linked)} ခုပါ ဖျက်ပြီး လက်ကျန် ပြန်ပြောင်းပါမည်။` : 'ငွေအိတ်နှင့် ချိတ်ထားသောစာရင်း မရှိပါ။',
+                'ဖျက်ပြီးနောက် Undo ခလုတ်ဖြင့် ပြန်ယူနိုင်ပါသည်။'
+              ]
+            });
         });
       }
 
@@ -4266,21 +4491,19 @@
         const savingsRate = rep.totalIncome > 0 ? Math.round((rep.net / rep.totalIncome) * 100) : 0;
         const selM = rep.months[ui.selectedReportMonth] || rep.months[0];
 
-        const barW = 14, gap = 4, groupW = 54, chartH = 170;
-        const svgW = 12 * groupW + 20;
-        const barsSvg = rep.months.map((m, i) => {
-          const x = 14 + i * groupW;
-          const incH = Math.round((m.income / maxVal) * (chartH - 25));
-          const expH = Math.round((m.expense / maxVal) * (chartH - 25));
+        const chartMonthsHtml = rep.months.map((m, i) => {
+          const incPct = Math.max(m.income ? 3 : 0, Math.round((m.income / maxVal) * 100));
+          const expPct = Math.max(m.expense ? 3 : 0, Math.round((m.expense / maxVal) * 100));
           const active = i === ui.selectedReportMonth;
           return `
-            <g class="chart-bar-group" data-rep-month="${i}">
-              ${active ? `<rect x="${x - 5}" y="4" width="${barW * 2 + gap + 10}" height="${chartH + 18}" rx="8" fill="currentColor" opacity="0.08"/>` : ''}
-              <rect x="${x}" y="${chartH - incH}" width="${barW}" height="${Math.max(2, incH)}" rx="4" fill="#10B981" />
-              <rect x="${x + barW + gap}" y="${chartH - expH}" width="${barW}" height="${Math.max(2, expH)}" rx="4" fill="#EF4444" />
-              <text x="${x + barW + gap / 2}" y="${chartH + 16}" text-anchor="middle" font-size="10" fill="currentColor" opacity="${active ? '1' : '0.65'}" font-weight="${active ? '700' : '400'}">${MM_SHORT[i]}</text>
-            </g>
-          `;
+            <button type="button" class="chart-month-btn" data-rep-month="${i}" aria-pressed="${active ? 'true' : 'false'}"
+              aria-label="${MM_MONTHS[i]} ${yr}: ဝင်ငွေ +${fmtMMK(m.income, hide)}, အသုံးစရိတ် -${fmtMMK(m.expense, hide)}, ကျန် ${fmtMMK(m.income - m.expense, hide)}">
+              <span class="chart-bars" aria-hidden="true">
+                <span class="chart-bar" style="height:${incPct}%;background:#10B981"></span>
+                <span class="chart-bar" style="height:${expPct}%;background:#EF4444"></span>
+              </span>
+              <span class="chart-month-label ${active ? 'font-bold' : ''}">${MM_SHORT[i]}</span>
+            </button>`;
         }).join('');
 
         const topCats = Object.entries(rep.catExpense).sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -4299,7 +4522,7 @@
         }
         const trendMax = Math.max(10000, ...trend.map(t => Math.max(Math.abs(t.net), t.income, t.expense)));
         const trendPts = trend.map((t, i) =>
-          `${(30 + i * 56).toFixed(1)},${(95 - (t.net / trendMax) * 80).toFixed(1)}`).join(' ');
+          `${(18 + i * 29.5).toFixed(1)},${(62 - (t.net / trendMax) * 48).toFixed(1)}`).join(' ');
         const selPrefix = `${yr}-${String(ui.selectedReportMonth + 1).padStart(2, '0')}`;
         const selCats = {};
         for (const t of state.transactions) {
@@ -4343,12 +4566,14 @@
               <span class="font-semibold num-tabular">ကျန်: ${fmtMMK(selM.income - selM.expense, hide)}</span>
             </div>
 
-            <div>
-              <svg viewBox="0 0 ${svgW} ${chartH + 26}" class="w-full h-auto text-[#1F1F1F] dark:text-[#E3E3E3]" role="img" aria-label="${yr} ခုနှစ် လအလိုက် ဝင်ငွေ အသုံးစရိတ် ဂရပ်">
-                ${barsSvg}
-              </svg>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#444746] dark:text-[#C4C7C5]" aria-label="အရောင်အဓိပ္ပာယ်">
+              <span class="flex items-center gap-1.5"><span class="legend-swatch" style="background:#10B981"></span>အစိမ်း = ဝင်ငွေ</span>
+              <span class="flex items-center gap-1.5"><span class="legend-swatch" style="background:#EF4444"></span>အနီ = အသုံးစရိတ်</span>
             </div>
-            <p class="text-[11px] text-[#747775] text-center">💡 လအလိုက် ဂရပ်တိုင်ကို တို့ပြီး အသေးစိတ်ကြည့်နိုင်ပါသည် (ငွေလွှဲများ မပါဝင်ပါ)</p>
+            <div class="grid grid-cols-12 gap-1" role="group" aria-label="${yr} ခုနှစ် လအလိုက် ဝင်ငွေ အသုံးစရိတ် ဂရပ် — လကို ရွေးပြီး အသေးစိတ်ကြည့်ပါ">
+              ${chartMonthsHtml}
+            </div>
+            <p class="text-[11px] text-[#747775] text-center">💡 လကို တို့ပြီး သို့မဟုတ် Keyboard (Tab + Enter / ← →) ဖြင့် ရွေးပြီး အသေးစိတ်ကြည့်နိုင်ပါသည် (ငွေလွှဲများ မပါဝင်ပါ)</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" id="rep-pdf-btn" class="px-4 py-2.5 rounded-full bg-m3-primary text-white text-sm font-semibold">📄 PDF အစီရင်ခံစာ</button>
               <button type="button" id="rep-csv-btn" class="px-4 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">⬇️ CSV ထုတ်မည်</button>
@@ -4357,13 +4582,18 @@
 
           <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-5 space-y-3">
             <h3 class="text-base font-semibold">📈 ၁၂ လ အသားတင် လမ်းကြောင်း</h3>
-            <svg viewBox="0 0 680 210" class="w-full h-auto text-[#1F1F1F] dark:text-[#E3E3E3]" role="img" aria-label="၁၂ လ အသားတင် လမ်းကြောင်း ဂရပ်">
-              <line x1="20" y1="95" x2="660" y2="95" stroke="currentColor" stroke-width="1" opacity="0.3" />
-              <polyline points="${trendPts}" fill="none" stroke="#0B57D0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#444746] dark:text-[#C4C7C5]" aria-label="အရောင်အဓိပ္ပာယ်">
+              <span class="flex items-center gap-1.5"><span class="legend-swatch" style="background:#0B57D0"></span>အပြာမျဉ်း = အသားတင် (ဝင် − ထွက်)</span>
+              <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#10B981"></span>အစိမ်းအစက် = အပေါင်း</span>
+              <span class="flex items-center gap-1.5"><span class="legend-dot" style="background:#EF4444"></span>အနီအစက် = အနှုတ်</span>
+            </div>
+            <svg viewBox="0 0 360 140" class="w-full h-auto text-[#1F1F1F] dark:text-[#E3E3E3]" role="img" aria-label="၁၂ လ အသားတင် လမ်းကြောင်း ဂရပ်: ${trend.map(t => `${MM_MONTHS[t.m]} ${t.y} ကျန် ${fmtMMK(t.net, hide)}`).join(', ')}">
+              <line x1="10" y1="62" x2="350" y2="62" stroke="currentColor" stroke-width="1" opacity="0.3" />
+              <polyline points="${trendPts}" fill="none" stroke="#0B57D0" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
               ${trend.map((t, i) => `
-                <circle cx="${30 + i * 56}" cy="${95 - (t.net / trendMax) * 80}" r="4" fill="${t.net >= 0 ? '#10B981' : '#EF4444'}" />
-                <text x="${30 + i * 56}" y="125" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.7">${MM_SHORT[t.m]}</text>
-                <text x="${30 + i * 56}" y="140" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.5">${String(t.y).slice(2)}</text>`).join('')}
+                <circle cx="${18 + i * 29.5}" cy="${62 - (t.net / trendMax) * 48}" r="3.5" fill="${t.net >= 0 ? '#10B981' : '#EF4444'}" />
+                ${i % 2 === 0 || i === 11 ? `<text x="${18 + i * 29.5}" y="92" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.75">${MM_SHORT[t.m]}</text>
+                <text x="${18 + i * 29.5}" y="106" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.55">${String(t.y).slice(2)}</text>` : ''}`).join('')}
             </svg>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
               ${trend.slice(-6).map(t => `
@@ -4417,27 +4647,36 @@
         document.getElementById('rep-csv-btn').onclick = () => exportCSV();
         document.getElementById('rep-prev-y').onclick = () => { ui.reportYear--; renderApp(); };
         document.getElementById('rep-next-y').onclick = () => { ui.reportYear++; renderApp(); };
-        container.querySelectorAll('.chart-bar-group').forEach(g => g.onclick = () => {
-          ui.selectedReportMonth = Number(g.dataset.repMonth);
-          renderApp();
+        container.querySelectorAll('.chart-month-btn').forEach(btn => {
+          const selectMonth = (idx, focusAfter) => {
+            ui.selectedReportMonth = Math.min(11, Math.max(0, idx));
+            renderApp();
+            if (focusAfter) document.querySelector(`[data-rep-month="${ui.selectedReportMonth}"]`)?.focus({ preventScroll: true });
+          };
+          btn.onclick = () => selectMonth(Number(btn.dataset.repMonth), document.activeElement === btn);
+          btn.onkeydown = (e) => {
+            if (e.key === 'ArrowRight') { e.preventDefault(); selectMonth(Number(btn.dataset.repMonth) + 1, true); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); selectMonth(Number(btn.dataset.repMonth) - 1, true); }
+            else if (e.key === 'Home') { e.preventDefault(); selectMonth(0, true); }
+            else if (e.key === 'End') { e.preventDefault(); selectMonth(11, true); }
+          };
         });
       }
 
       /* ==================== 6. SETTINGS ==================== */
       function renderSettings(container) {
         const isCloudSynced = cloud.status === 'synced';
-        const lastSyncStr = cloud.lastSyncedAt
-          ? cloud.lastSyncedAt.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
-          : '—';
+        const lastSyncStr = fmtSyncTime(cloud.lastSyncedAt);
+        const syncFailed = cloud.session && (cloud.status === 'error' || cloud.status === 'offline');
         const statusText = cloud.session
-          ? (cloud.status === 'enc-locked' || isEncLocked() ? '🔐 Encrypted Sync လော့ခ်ကျနေ — Passphrase ဖွင့်မှ Sync မည်'
-            : cloud.status === 'syncing' ? '☁️ Sync လုပ်နေသည်...'
-            : cloud.status === 'offline' ? '☁️ အော့ဖ်လိုင်း — ပြန်ချိတ်ရင် Sync မည်'
+          ? (cloud.status === 'enc-locked' || isEncLocked() ? '🔐 Cloud ချိတ်ပြီး — Encrypted Sync လော့ခ်ကျနေ၊ Passphrase ဖွင့်မှ Sync မည်'
+            : cloud.status === 'syncing' ? '☁️ Cloud ချိတ်ပြီး — Sync လုပ်နေသည်...'
+            : cloud.status === 'offline' ? `⚠️ Sync မအောင်မြင် (အော့ဖ်လိုင်း) — စက်ထဲမှာ သိမ်းထားပြီး ပြန်ချိတ်ရင် Sync မည်<br/>နောက်ဆုံး Sync: ${lastSyncStr}`
             : cloud.status === 'conflict' ? '⚠️ စက်နှစ်လုံးမှာ ပြိုင်တူပြင်ထားသော စာရင်းရှိပါသည် — ရွေးချယ်မှု လိုအပ်ပါသည်'
-            : cloud.status === 'error' ? '⚠️ ' + escapeHtml(cloud.errorMsg || 'Sync အမှား')
-            : isCloudSynced ? `✅ Sync ပြီး (${lastSyncStr})`
-            : `☁️ ချိတ်ဆက်ပြီး (နောက်ဆုံး Sync: ${lastSyncStr})`)
-          : 'မဝင်ရသေးပါ — အော့ဖ်လိုင်းဖြင့် အပြည့်အဝ သုံးနိုင်ပါသည်';
+            : cloud.status === 'error' ? '⚠️ Sync မအောင်မြင် — ' + escapeHtml(cloud.errorMsg || 'Sync အမှား') + `<br/>နောက်ဆုံး Sync: ${lastSyncStr}`
+            : isCloudSynced && !cloud.dirty ? `✅ Cloud ချိတ်ပြီး • Sync ပြီး<br/>နောက်ဆုံး Sync: ${lastSyncStr}`
+            : `☁️ Cloud ချိတ်ပြီး${cloud.dirty ? ' • Sync လုပ်ရန် ကျန်နေသည်' : ''}<br/>နောက်ဆုံး Sync: ${lastSyncStr}`)
+          : '💾 စက်ထဲမှာသိမ်းထားသည် • Cloud မချိတ်ရသေး — အော့ဖ်လိုင်းဖြင့် အပြည့်အဝ သုံးနိုင်ပါသည်';
         const encOn = isEncEnabled();
         const encStatusText = !cloud.session
           ? 'Sign in ဝင်ပြီးမှ ဖွင့်နိုင်ပါသည်'
@@ -4523,13 +4762,13 @@
 
             ${cloud.session ? `
             <div class="flex flex-wrap gap-2">
-              <button type="button" id="sb-sync-now-btn" class="px-4 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-medium">☁️ ယခု Sync လုပ်မည်</button>
+              <button type="button" id="sb-sync-now-btn" class="px-4 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-medium">${syncFailed ? '🔄 Sync ပြန်ကြိုးစားမည်' : '☁️ ယခု Sync လုပ်မည်'}</button>
               <button type="button" id="sb-signout-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">အကောင့်မှ ထွက်မည်</button>
               <button type="button" id="sb-delete-cloud-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-medium">🗑️ Cloud ဒေတာ ဖျက်မည်</button>
             </div>` : `
             <form id="sb-auth-form" class="space-y-2.5">
-              <input type="email" id="sb-email" required autocomplete="email" placeholder="Email" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />
-              <input type="password" id="sb-pass" required minlength="6" autocomplete="current-password" placeholder="Password (အနည်းဆုံး ၆ လုံး)" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />
+              <input type="email" id="sb-email" required autocomplete="email" aria-label="Cloud အကောင့် Email" placeholder="Email" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />
+              <input type="password" id="sb-pass" required minlength="6" autocomplete="current-password" aria-label="Cloud အကောင့် Password" placeholder="Password (အနည်းဆုံး ၆ လုံး)" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />
               <div class="flex flex-wrap gap-2">
                 <button type="submit" id="sb-signin-btn" class="px-5 py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-semibold">🔐 Sign in ဝင်မည်</button>
                 <button type="button" id="sb-signup-btn" class="px-5 py-2.5 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD] text-xs font-medium">အကောင့်အသစ် ဖွင့်မည်</button>
@@ -4830,9 +5069,24 @@
           let bak = null;
           try { bak = window.localStorage.getItem(LOCAL_BACKUP_KEY); } catch (_) {}
           if (!bak) return showToast('Backup မရှိသေးပါ', true);
-          confirmModal('နောက်ဆုံး Backup အခြေအနေသို့ ပြန်သွားမည်လား? လက်ရှိအပြောင်းအလဲများ ပျောက်သွားပါမည်။', 'Backup ပြန်ယူမည်', async () => {
+          let parsed = null;
+          try { parsed = JSON.parse(bak); } catch (_) {}
+          const cur = summarizeStateForPreview(state);
+          const lines = [
+            `လက်ရှိ: ငွေအိတ် ${toMMDigits(cur.wallets)} ခု၊ စာရင်း ${toMMDigits(cur.transactions)} ခု၊ လက်ကျန် ${fmtMMK(cur.netWorth, state.settings.hideBalances)}`
+          ];
+          if (parsed && parsed.__localEnc === 1) {
+            lines.push('Backup က Encrypted ဖြစ်သဖြင့် အကြိုအသေးစိတ် မပြနိုင်ပါ — လော့ခ်ဖွင့်ထားသော PIN/Passphrase ဖြင့်သာ ပြန်ယူနိုင်ပါသည်။');
+          } else if (parsed && Array.isArray(parsed.wallets) && Array.isArray(parsed.transactions)) {
+            const nxt = summarizeStateForPreview(normalizeState(JSON.parse(JSON.stringify(parsed))));
+            lines.push(`Backup: ငွေအိတ် ${toMMDigits(nxt.wallets)} ခု၊ စာရင်း ${toMMDigits(nxt.transactions)} ခု၊ အကြွေး ${toMMDigits(nxt.debts)} ခု၊ လက်ကျန် ${fmtMMK(nxt.netWorth, state.settings.hideBalances)} (${nxt.from} ~ ${nxt.to})`);
+          } else {
+            return showToast('Backup ပုံစံ မမှန်ကန်ပါ — လက်ရှိဒေတာ မပြောင်းပါ', true);
+          }
+          lines.push('လက်ရှိဒေတာကို Backup အခြေအနေဖြင့် အစားထိုးပါမည်။ ပြီးနောက် Undo ခလုတ်ဖြင့် ပြန်ယူနိုင်ပါသည်။');
+          confirmModal('နောက်ဆုံး Backup အခြေအနေသို့ ပြန်သွားမည်လား?', 'Backup ပြန်ယူမည်', async () => {
+            const preRestore = JSON.parse(JSON.stringify(state));
             try {
-              const parsed = JSON.parse(bak);
               if (parsed && parsed.__localEnc === 1) {
                 if (localVault.mode !== 'unlocked' || !localVault.key) {
                   return showToast('Encrypted backup ဖြစ်ပါသည် — အရင် လော့ခ်ဖွင့်ပါ', true);
@@ -4846,9 +5100,14 @@
               }
               cloud.base = null; cloud.baseUserId = '';
               saveState(); applyAllVisualSettings(); renderApp();
-              showToast('Backup ပြန်ယူပြီးပါပြီ');
+              showToast('Backup ပြန်ယူပြီးပါပြီ', false, '↩ Undo ပြန်ယူမည်', () => {
+                state = normalizeState(preRestore);
+                cloud.base = null; cloud.baseUserId = '';
+                saveState(); applyAllVisualSettings(); renderApp();
+                showToast('Backup မပြန်ယူခင်ဒေတာ ပြန်ရပါပြီ');
+              });
             } catch (_) { showToast('Backup ပြန်ယူမရပါ (PIN/Passphrase ပြောင်းထားရင် backup အဟောင်း ဖွင့်မရနိုင်ပါ)', true); }
-          });
+          }, { title: '↩ Backup ပြန်ယူရန် အတည်ပြုပါ', lines });
         };
         document.getElementById('reset-fresh-btn').onclick = () => {
           confirmModal('စာရင်းအားလုံးကို ရှင်းလင်းပြီး ၀ ကျပ်မှ အသစ်စတင်မည်လား? Cloud Sync ဖွင့်ထားရင် ရှင်းထားတာပါ Sync ဖြစ်ပါမည်။', 'အကုန်ရှင်းမည်', startFresh);
@@ -4982,7 +5241,7 @@
               ${list.length ? list.map(r => `
                 <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
                   <span class="min-w-0"><span class="font-medium">${escapeHtml(r.name)}</span>
-                    <span class="text-[#747775]">${r.freq === 'weekly' ? 'အပတ်စဉ်' : 'လစဉ်'} • ${r.type === 'income' ? '+' : '-'}${state.settings.hideBalances ? '••••••' : fmtNum(r.amount)}${fmtOriginal(r) ? ` (${escapeHtml(fmtOriginal(r))})` : ''} • နောက်: ${escapeHtml(r.nextDue || '—')} • 🔔 ${toMMDigits(r.remindDays ?? 2)} ရက်ကြို${r.autoAdd === false ? ' • သတိပေးရုံသာ' : ' • အလိုအလျောက်'}${r.active ? '' : ' • ပိတ်ထား'}</span></span>
+                    <span class="text-[#747775]">${r.freq === 'weekly' ? 'အပတ်စဉ်' : 'လစဉ်'} • ${r.type === 'income' ? '+' : '-'}${state.settings.hideBalances ? '••••••' : fmtNum(r.amount)}${fmtOriginal(r) && !state.settings.hideBalances ? ` (${escapeHtml(fmtOriginal(r))})` : ''} • နောက်: ${escapeHtml(r.nextDue || '—')} • 🔔 ${toMMDigits(r.remindDays ?? 2)} ရက်ကြို${r.autoAdd === false ? ' • သတိပေးရုံသာ' : ' • အလိုအလျောက်'}${r.active ? '' : ' • ပိတ်ထား'}</span></span>
                   <span class="flex gap-1 shrink-0">
                     <button type="button" data-toggle-rec="${r.id}" class="toggle-rec px-2.5 py-1.5 rounded-full bg-white dark:bg-m3-darkLow font-medium">${r.active ? 'ပိတ်' : 'ဖွင့်'}</button>
                     <button type="button" data-del-rec="${r.id}" class="del-rec px-2.5 py-1.5 rounded-full bg-[#FCE8E6] text-[#C5221F] font-medium">ဖျက်</button>
@@ -4990,32 +5249,32 @@
                 </div>`).join('') : '<p class="text-xs text-[#747775]">ပုံမှန်စာရင်း မရှိသေးပါ</p>'}
             </div>
             <form id="rec-add-form" class="space-y-2.5 pt-3 border-t border-m3-outlineVar/60">
-              <input type="text" id="rec-name" required maxlength="80" placeholder="အမည် (ဥပမာ - အိမ်လခ / လစာ)" class="w-full px-3.5 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+              <input type="text" id="rec-name" required maxlength="80" aria-label="ပုံမှန်စာရင်း အမည်" placeholder="အမည် (ဥပမာ - အိမ်လခ / လစာ)" class="w-full px-3.5 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               <div class="grid grid-cols-2 gap-2">
-                <select id="rec-type" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
+                <select id="rec-type" aria-label="ပုံမှန်စာရင်း အမျိုးအစား" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
                 <div class="flex gap-1.5">
-                  <input type="text" id="rec-amt" required inputmode="decimal" placeholder="ပမာဏ" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
+                  <input type="text" id="rec-amt" required inputmode="decimal" aria-label="ပုံမှန်စာရင်း ပမာဏ" placeholder="ပမာဏ" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                   <select id="rec-currency" class="px-2 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-semibold" aria-label="ငွေကြေး">
                     ${Object.keys(CURRENCIES).map(code => `<option value="${code}">${code}</option>`).join('')}
                   </select>
                 </div>
               </div>
               <div id="rec-rate-row" class="hidden flex items-center gap-2">
-                <label class="text-xs shrink-0">1 <span id="rec-rate-cur">THB</span> =</label>
+                <label for="rec-rate" class="text-xs shrink-0">1 <span id="rec-rate-cur">THB</span> =</label>
                 <input type="text" id="rec-rate" inputmode="decimal" placeholder="လဲလှယ်နှုန်း (ကျပ်)" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                 <span class="text-xs shrink-0">ကျပ်</span>
               </div>
-              <input type="text" id="rec-shop" placeholder="🏪 ဆိုင်/နေရာ (ရွေးချယ်နိုင်)" class="w-full px-3.5 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+              <input type="text" id="rec-shop" aria-label="ဆိုင်/နေရာ (ရွေးချယ်နိုင်)" placeholder="🏪 ဆိုင်/နေရာ (ရွေးချယ်နိုင်)" class="w-full px-3.5 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               <div class="grid grid-cols-2 gap-2">
-                <select id="rec-wallet" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
+                <select id="rec-wallet" aria-label="ပုံမှန်စာရင်း ငွေအိတ်" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                   ${state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                 </select>
-                <select id="rec-cat" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
+                <select id="rec-cat" aria-label="ပုံမှန်စာရင်း အမျိုးအစား" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                   ${getAllCategories('expense').map(c => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('')}
                 </select>
               </div>
               <div class="grid grid-cols-2 gap-2">
-                <select id="rec-freq" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
+                <select id="rec-freq" aria-label="ထပ်ခါထပ်ခါ အကြိမ်နှုန်း" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                   <option value="monthly">လစဉ်</option><option value="weekly">အပတ်စဉ်</option>
                 </select>
                 <input type="number" id="rec-day" required min="1" max="31" step="1" inputmode="numeric" value="1" class="px-3 py-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" aria-label="ရက်" />
@@ -5133,7 +5392,13 @@
         const existing = editId ? state.transactions.find(t => t.id === editId) : null;
         const debtLinked = !!(existing && existing.debtId);
         let curType = existing ? existing.type : defaultType;
-        let curCat = existing ? existing.categoryId : (curType === 'income' ? 'salary' : 'food');
+        /* Draft is kept across income/expense/transfer switches,
+           including a separate category choice per type. */
+        const catDraft = {
+          expense: existing && existing.type === 'expense' ? existing.categoryId : 'food',
+          income: existing && existing.type === 'income' ? existing.categoryId : 'salary'
+        };
+        let curCat = catDraft[curType] || 'food';
         const defaultWallet = existing
           ? state.wallets.find(w => w.id === existing.walletId)
           : state.wallets[0];
@@ -5164,9 +5429,15 @@
           if (g('tx-note')) draft.note = g('tx-note').value;
           if (g('tx-shop')) draft.shop = g('tx-shop').value;
         };
-        const renderForm = () => {
+        const renderForm = (focusOpts = {}) => {
           const cats = getAllCategories(curType === 'income' ? 'income' : 'expense');
-          if (curType !== 'transfer' && !cats.some(c => c.id === curCat) && curCat !== 'adjustment') curCat = cats[0].id;
+          if (curType !== 'transfer') {
+            curCat = catDraft[curType] || cats[0].id;
+            if (!cats.some(c => c.id === curCat) && curCat !== 'adjustment') {
+              curCat = cats[0].id;
+              catDraft[curType] = curCat;
+            }
+          }
           openModal(`
             <form id="tx-form" class="p-6 space-y-4">
               <div class="flex items-center justify-between">
@@ -5174,13 +5445,13 @@
                 <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
               </div>
               ${debtLinked ? '<p class="text-xs p-3 rounded-2xl bg-[#FEF7E0] dark:bg-[#41331C] text-[#5F4100] dark:text-[#FDD663]">🤝 အကြွေးစာရင်းနှင့် ချိတ်ထားသောစာရင်းဖြစ်သည် — ပမာဏ/အမျိုးအစားကို အကြွေး tab မှာ ပြင်ပါ။ ဒီမှာ ငွေအိတ်၊ ရက်စွဲ၊ မှတ်ချက်သာ ပြင်နိုင်ပါသည်။</p>' : ''}
-              <div class="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh">
+              <div class="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh" role="group" aria-label="စာရင်းအမျိုးအစား">
                 ${[['expense','အသုံးစရိတ်'],['income','ဝင်ငွေ'],['transfer','ငွေလွှဲ']].map(([k, l]) => `
-                  <button type="button" data-tx-t="${k}" ${debtLinked ? 'disabled' : ''} class="tx-type-tab py-2 rounded-full text-xs font-medium transition ${curType === k ? 'bg-m3-primary text-white shadow-sm' : ''}">${l}</button>
+                  <button type="button" data-tx-t="${k}" aria-pressed="${curType === k ? 'true' : 'false'}" ${debtLinked ? 'disabled' : ''} class="tx-type-tab py-2 rounded-full text-xs font-medium transition ${curType === k ? 'bg-m3-primary text-white shadow-sm' : ''}">${l}</button>
                 `).join('')}
               </div>
               <div>
-                <label class="text-xs font-medium">ငွေပမာဏ</label>
+                <label for="tx-amt" class="text-xs font-medium">ငွေပမာဏ</label>
                 <div class="flex gap-2 mt-1">
                   <input type="text" id="tx-amt" required inputmode="decimal" autocomplete="off" ${debtLinked ? 'disabled' : ''} value="${escapeHtml(draft.amount)}" placeholder="0 (မြန်မာဂဏန်းလည်း ရသည်)" class="flex-1 min-w-0 px-4 py-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xl font-bold num-tabular outline-none" />
                   <select id="tx-currency" ${debtLinked ? 'disabled' : ''} class="px-3 py-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-semibold" aria-label="ငွေကြေး">
@@ -5189,7 +5460,7 @@
                 </div>
                 ${draft.currency !== 'MMK' ? `
                 <div class="flex items-center gap-2 mt-2">
-                  <label class="text-xs shrink-0">1 ${draft.currency} =</label>
+                  <label for="tx-rate" class="text-xs shrink-0">1 ${draft.currency} =</label>
                   <input type="text" id="tx-rate" inputmode="decimal" ${debtLinked ? 'disabled' : ''} value="${escapeHtml(draft.rate)}" placeholder="လဲလှယ်နှုန်း (ကျပ်)" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                   <span class="text-xs shrink-0">ကျပ်</span>
                 </div>` : ''}
@@ -5201,33 +5472,33 @@
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="text-xs font-medium">${curType === 'transfer' ? 'မှ (ငွေထွက်မည့်အိတ်)' : 'ငွေအိတ်'}</label>
+                  <label for="tx-wallet" class="text-xs font-medium">${curType === 'transfer' ? 'မှ (ငွေထွက်မည့်အိတ်)' : 'ငွေအိတ်'}</label>
                   <select id="tx-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                     ${state.wallets.map(w => `<option value="${w.id}" ${draft.walletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                   </select>
                 </div>
                 ${curType === 'transfer' ? `
                 <div>
-                  <label class="text-xs font-medium">သို့ (ငွေဝင်မည့်အိတ်)</label>
+                  <label for="tx-to-wallet" class="text-xs font-medium">သို့ (ငွေဝင်မည့်အိတ်)</label>
                   <select id="tx-to-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                     ${state.wallets.map(w => `<option value="${w.id}" ${draft.toWalletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                   </select>
                 </div>` : `
                 <div>
-                  <label class="text-xs font-medium">နေ့စွဲ</label>
+                  <label for="tx-date" class="text-xs font-medium">နေ့စွဲ</label>
                   <input type="date" id="tx-date" value="${escapeHtml(draft.date)}" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
                 </div>`}
               </div>
               ${curType === 'transfer' ? `
                 <div>
-                  <label class="text-xs font-medium">နေ့စွဲ</label>
+                  <label for="tx-date" class="text-xs font-medium">နေ့စွဲ</label>
                   <input type="date" id="tx-date" value="${escapeHtml(draft.date)}" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
                 </div>` : `
                 <div>
-                  <label class="text-xs font-medium">အမျိုးအစား</label>
-                  <div class="grid grid-cols-3 gap-2 mt-1.5 max-h-40 overflow-y-auto">
+                  <p class="text-xs font-medium" id="tx-cat-label">အမျိုးအစား</p>
+                  <div class="grid grid-cols-3 gap-2 mt-1.5 max-h-40 overflow-y-auto" role="group" aria-labelledby="tx-cat-label">
                     ${cats.map(c => `
-                      <button type="button" data-cat="${c.id}" ${debtLinked ? 'disabled' : ''} class="cat-pick-btn cat-icon-btn p-2 rounded-2xl border text-xs flex items-center gap-2 transition ${curCat === c.id ? 'border-m3-primary bg-m3-primaryCont/60 font-semibold' : 'border-m3-outlineVar/70'}">
+                      <button type="button" data-cat="${c.id}" aria-pressed="${curCat === c.id ? 'true' : 'false'}" ${debtLinked ? 'disabled' : ''} class="cat-pick-btn cat-icon-btn p-2 rounded-2xl border text-xs flex items-center gap-2 transition ${curCat === c.id ? 'border-m3-primary bg-m3-primaryCont/60 font-semibold' : 'border-m3-outlineVar/70'}">
                         <span class="icon-chip w-8 h-8 text-base">${escapeHtml(c.icon)}</span><span class="truncate">${escapeHtml(c.name)}</span>
                       </button>
                     `).join('')}
@@ -5235,11 +5506,11 @@
                 </div>`}
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="text-xs font-medium">ဆိုင် / နေရာ (Shop)</label>
+                  <label for="tx-shop" class="text-xs font-medium">ဆိုင် / နေရာ (Shop)</label>
                   <input type="text" id="tx-shop" value="${escapeHtml(draft.shop)}" placeholder="ဥပမာ - City Mart" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
                 </div>
                 <div>
-                  <label class="text-xs font-medium">မှတ်ချက်</label>
+                  <label for="tx-note" class="text-xs font-medium">မှတ်ချက်</label>
                   <input type="text" id="tx-note" value="${escapeHtml(draft.note)}" placeholder="ဥပမာ - နေ့လယ်စာ..." class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
                 </div>
               </div>
@@ -5259,7 +5530,7 @@
                 <button type="submit" class="flex-1 py-3 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">သိမ်းဆည်းမည်</button>
               </div>
             </form>
-          `);
+          `, focusOpts);
           document.getElementById('m-close').onclick = closeModal;
           const amtHint = () => {
             captureDraft();
@@ -5288,15 +5559,24 @@
             if (draft.currency !== 'MMK' && !cleanRate(draft.rate)) {
               draft.rate = String(state.settings.exchangeRates?.[draft.currency] || '');
             }
-            renderForm();
+            renderForm({ focus: '#tx-currency', focusForce: true });
           };
           amtHint();
           ['tx-wallet', 'tx-to-wallet', 'tx-date', 'tx-note', 'tx-shop'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.oninput = () => { captureDraft(); amtHint(); };
           });
-          document.querySelectorAll('.tx-type-tab').forEach(b => b.onclick = () => { captureDraft(); curType = b.dataset.txT; renderForm(); });
-          document.querySelectorAll('.cat-pick-btn').forEach(b => b.onclick = () => { captureDraft(); curCat = b.dataset.cat; renderForm(); });
+          document.querySelectorAll('.tx-type-tab').forEach(b => b.onclick = () => {
+            captureDraft();
+            curType = b.dataset.txT;
+            renderForm({ focus: `[data-tx-t="${curType}"]`, focusForce: true });
+          });
+          document.querySelectorAll('.cat-pick-btn').forEach(b => b.onclick = () => {
+            captureDraft();
+            curCat = b.dataset.cat;
+            catDraft[curType] = curCat;
+            renderForm({ focus: `[data-cat="${curCat}"]`, focusForce: true });
+          });
           document.querySelectorAll('.qamt-btn').forEach(b => b.onclick = () => {
             const inp = document.getElementById('tx-amt');
             inp.value = String((cleanOriginalAmount(inp.value, { allowZero: true }) || 0) + Number(b.dataset.qamt));
@@ -5309,18 +5589,39 @@
             captureDraft();
             try {
               draft.receipt = await compressReceiptImage(file);
-              renderForm();
+              renderForm({ focus: '#tx-receipt-view', focusForce: true });
               showToast('🧾 ပြေစာပုံ တွဲပြီးပါပြီ (ဒီစက်ထဲမှာသာ)');
             } catch (err) { showToast(err.message || 'ပုံတွဲမရပါ', true); }
           };
           const rv = document.getElementById('tx-receipt-view');
           if (rv) rv.onclick = () => { captureDraft(); openReceiptViewer({ ...existing, receipt: draft.receipt, date: draft.date, shop: draft.shop, note: draft.note, amount: moneyFields(draft.amount, draft.rate, draft.currency).amount }); };
           const rr = document.getElementById('tx-receipt-remove');
-          if (rr) rr.onclick = () => { captureDraft(); draft.receipt = ''; renderForm(); };
+          if (rr) rr.onclick = () => { captureDraft(); draft.receipt = ''; renderForm({ focus: '#tx-amt', focusForce: true }); };
           const delBtn = document.getElementById('tx-del-btn');
           if (delBtn) delBtn.onclick = () => {
-            closeModal();
-            deleteWithUndo(() => { state.transactions = state.transactions.filter(t => t.id !== existing.id); }, 'စာရင်းဖျက်လိုက်ပါပြီ');
+            const hide = !!state.settings.hideBalances;
+            const wFrom = state.wallets.find(w => w.id === existing.walletId);
+            const wTo = existing.toWalletId ? state.wallets.find(w => w.id === existing.toWalletId) : null;
+            const typeLabel = existing.type === 'income' ? 'ဝင်ငွေ' : existing.type === 'expense' ? 'အသုံးစရိတ်' : 'ငွေလွှဲ';
+            const effect = existing.type === 'income'
+              ? `“${wFrom?.name || ''}” လက်ကျန် ${fmtMMK(existing.amount, hide)} လျော့သွားပါမည်`
+              : existing.type === 'expense'
+                ? `“${wFrom?.name || ''}” လက်ကျန် ${fmtMMK(existing.amount, hide)} ပြန်တိုးလာပါမည်`
+                : `“${wFrom?.name || ''}” သို့ ${fmtMMK(existing.amount, hide)} ပြန်ဝင်ပြီး “${wTo?.name || ''}” မှ လျော့သွားပါမည်`;
+            confirmModal('အောက်ပါစာရင်းကို ဖျက်မည်လား?', 'ဖျက်မည်',
+              () => deleteWithUndo(
+                () => { state.transactions = state.transactions.filter(t => t.id !== existing.id); },
+                'စာရင်းဖျက်လိုက်ပါပြီ — မှားဖျက်မိရင် Undo ပြန်ယူနိုင်ပါသည်'),
+              {
+                title: '🗑️ စာရင်းဖျက်ရန် အတည်ပြုပါ',
+                lines: [
+                  `${typeLabel} • ${fmtMMK(existing.amount, hide)} • ${existing.date}`,
+                  `ငွေအိတ်: ${wFrom?.name || '?'}${wTo ? ` → ${wTo.name}` : ''} • ${getCategoryById(existing.categoryId, existing.type).name}${existing.note ? ` • ${existing.note}` : ''}${existing.shop ? ` • 🏪 ${existing.shop}` : ''}`,
+                  effect,
+                  'ဖျက်ပြီးနောက် ပေါ်လာသော Undo ခလုတ်ဖြင့် ပြန်ယူနိုင်ပါသည်။'
+                ],
+                onCancel: () => renderForm({ focus: '#tx-del-btn', focusForce: true })
+              });
           };
           document.getElementById('tx-form').onsubmit = (e) => {
             e.preventDefault();
@@ -5381,7 +5682,9 @@
             commit();
           };
         };
-        renderForm();
+        renderForm(debtLinked
+          ? { focus: '#tx-note', focusForce: true }
+          : { focus: '#tx-amt', focusForce: true, select: true });
       }
 
       function openReconcileModal(walletId) {
@@ -5400,7 +5703,7 @@
               ${w.lastReconciledAt ? `<p class="text-xs text-[#747775]">နောက်ဆုံးညှိထားသည့်ရက်: ${escapeHtml(w.lastReconciledAt)} (အစစ် ${fmtMMK(w.lastReconciledActual, state.settings.hideBalances)})</p>` : ''}
             </div>
             <div>
-              <label class="text-xs font-medium">ဘဏ် / Pay app ထဲက အစစ်လက်ကျန် (ကျပ်)</label>
+              <label for="rec-actual" class="text-xs font-medium">ဘဏ် / Pay app ထဲက အစစ်လက်ကျန် (ကျပ်)</label>
               <input type="text" id="rec-actual" required inputmode="numeric" value="${current}" class="w-full mt-1 px-4 py-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-lg font-bold num-tabular" />
               <p id="rec-diff" class="text-xs mt-1.5 num-tabular"></p>
             </div>
@@ -5443,12 +5746,12 @@
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             <div>
-              <label class="text-xs font-medium">ငွေအိတ်အမည်</label>
+              <label for="w-name" class="text-xs font-medium">ငွေအိတ်အမည်</label>
               <input type="text" id="w-name" required value="${w ? escapeHtml(w.name) : ''}" placeholder="ဥပမာ - AYA Pay" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
             ${iconPickerHTML('w', w ? w.icon : '💳', 'ငွေအိတ် Icon')}
             <div>
-              <label class="text-xs font-medium">စဖွင့်လက်ကျန်</label>
+              <label for="w-open" class="text-xs font-medium">စဖွင့်လက်ကျန်</label>
               <div class="flex gap-2 mt-1">
                 <input type="text" id="w-open" required inputmode="decimal" value="${w ? (w.openingOriginal ?? w.openingBalance) : 0}" class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                 <select id="w-currency" class="px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-semibold" aria-label="ငွေကြေး">
@@ -5456,7 +5759,7 @@
                 </select>
               </div>
               <div id="w-rate-row" class="${cleanCurrency(w?.currency) === 'MMK' ? 'hidden' : ''} flex items-center gap-2 mt-2">
-                <label class="text-xs shrink-0">1 <span id="w-rate-cur">${cleanCurrency(w?.currency)}</span> =</label>
+                <label for="w-rate" class="text-xs shrink-0">1 <span id="w-rate-cur">${cleanCurrency(w?.currency)}</span> =</label>
                 <input type="text" id="w-rate" inputmode="decimal" value="${w && cleanCurrency(w.currency) !== 'MMK' ? (w.exchangeRate || '') : ''}" placeholder="လဲလှယ်နှုန်း (ကျပ်)" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                 <span class="text-xs shrink-0">ကျပ်</span>
               </div>
@@ -5474,7 +5777,7 @@
                 <input type="radio" name="w-del-mode" value="migrate" checked class="mt-0.5" />
                 <span>ဆက်စပ်စာရင်းအားလုံးကို အောက်ပါငွေအိတ်သို့ <b>ပြောင်းရွှေ့ပြီး</b> ဖျက်မည် (စုစုပေါင်းလက်ကျန် မပြောင်းပါ)</span>
               </label>
-              <select id="w-del-target" class="w-full px-3.5 py-2.5 rounded-2xl bg-white dark:bg-m3-darkLow text-sm">
+              <select id="w-del-target" aria-label="ပြောင်းရွှေ့မည့် ငွေအိတ်" class="w-full px-3.5 py-2.5 rounded-2xl bg-white dark:bg-m3-darkLow text-sm">
                 ${others.map(o => `<option value="${o.id}">${escapeHtml(o.icon)} ${escapeHtml(o.name)}</option>`).join('')}
               </select>
               <label class="flex items-start gap-2 text-xs cursor-pointer">
@@ -5502,15 +5805,26 @@
           const mode = document.querySelector('input[name="w-del-mode"]:checked')?.value || 'migrate';
           const targetId = document.getElementById('w-del-target').value;
           const target = state.wallets.find(x => x.id === targetId);
-          closeModal();
           confirmModal(
             mode === 'migrate'
-              ? `“${w.name}” ကို ဖျက်ပြီး ဆက်စပ်စာရင်းအားလုံးကို “${target?.name || ''}” သို့ ပြောင်းရွှေ့မည်လား? စုစုပေါင်းလက်ကျန် မပြောင်းပါ။`
-              : `“${w.name}” နှင့် ဆက်စပ်စာရင်း ${toMMDigits(linkedTx)} ခုကို အကုန်ဖျက်မည်လား?`,
+              ? `“${w.name}” ငွေအိတ်ကို ဖျက်မည်လား?`
+              : `“${w.name}” ငွေအိတ်နှင့် ဆက်စပ်စာရင်းများကို အကုန်ဖျက်မည်လား?`,
             'ဖျက်မည်',
             () => deleteWithUndo(
               () => { applyWalletDeletion(state, w.id, targetId, mode); },
-              mode === 'migrate' ? 'ငွေအိတ်ဖျက်ပြီး စာရင်းများ ပြောင်းရွှေ့ပြီးပါပြီ' : 'ငွေအိတ်နှင့် ဆက်စပ်စာရင်းများ ဖျက်လိုက်ပါပြီ'));
+              mode === 'migrate' ? 'ငွေအိတ်ဖျက်ပြီး စာရင်းများ ပြောင်းရွှေ့ပြီးပါပြီ — Undo ပြန်ယူနိုင်ပါသည်' : 'ငွေအိတ်နှင့် ဆက်စပ်စာရင်းများ ဖျက်လိုက်ပါပြီ — Undo ပြန်ယူနိုင်ပါသည်'),
+            {
+              title: '🗑️ ငွေအိတ်ဖျက်ရန် အတည်ပြုပါ',
+              lines: [
+                `ငွေအိတ်: ${w.name} • လက်ကျန် ${fmtMMK(balance, state.settings.hideBalances)}`,
+                `ဆက်စပ်: စာရင်း ${toMMDigits(linkedTx)} ခု၊ Template ${toMMDigits(linkedTpl)} ခု၊ ပုံမှန်စာရင်း ${toMMDigits(linkedRec)} ခု၊ အကြွေး ${toMMDigits(linkedDebt)} ခု`,
+                mode === 'migrate'
+                  ? `ဆက်စပ်စာရင်းအားလုံးကို “${target?.name || ''}” သို့ ပြောင်းရွှေ့ပါမည် — စုစုပေါင်းလက်ကျန် မပြောင်းပါ။`
+                  : 'ဆက်စပ်စာရင်း/Template/ပုံမှန်စာရင်းများ အကုန်ပျောက်ပြီး အကြွေးမှတ်တမ်း၏ ငွေအိတ်ချိတ်ဆက်မှု ပြတ်ပါမည်။',
+                'ဖျက်ပြီးနောက် ပေါ်လာသော Undo ခလုတ်ဖြင့် ပြန်ယူနိုင်ပါသည်။'
+              ],
+              onCancel: () => openWalletModal(w.id)
+            });
         };
         document.getElementById('wallet-form').onsubmit = (e) => {
           e.preventDefault();
@@ -5548,11 +5862,11 @@
               <label class="p-3 rounded-2xl border flex items-center gap-2 text-xs font-medium cursor-pointer"><input type="radio" name="dtype" value="borrowed" ${existing?.type === 'borrowed' ? 'checked' : ''} /> ပေးရန်ရှိ (ချေးယူ)</label>
             </div>
             <div>
-              <label class="text-xs font-medium">လူအမည်</label>
+              <label for="d-person" class="text-xs font-medium">လူအမည်</label>
               <input type="text" id="d-person" required value="${existing ? escapeHtml(existing.person) : ''}" placeholder="ဥပမာ - ကိုမင်း" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
             <div>
-              <label class="text-xs font-medium">ငွေပမာဏ</label>
+              <label for="d-amt" class="text-xs font-medium">ငွေပမာဏ</label>
               <div class="flex gap-2 mt-1">
                 <input type="text" id="d-amt" required inputmode="decimal" value="${existing ? (existing.originalAmount ?? existing.amount) : ''}" class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                 <select id="d-currency" class="px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-semibold" aria-label="ငွေကြေး">
@@ -5560,7 +5874,7 @@
                 </select>
               </div>
               <div id="d-rate-row" class="${cur === 'MMK' ? 'hidden' : ''} flex items-center gap-2 mt-2">
-                <label class="text-xs shrink-0">1 <span id="d-rate-cur">${cur}</span> =</label>
+                <label for="d-rate" class="text-xs shrink-0">1 <span id="d-rate-cur">${cur}</span> =</label>
                 <input type="text" id="d-rate" inputmode="decimal" value="${existing && cur !== 'MMK' ? (existing.exchangeRate || '') : ''}" placeholder="လဲလှယ်နှုန်း (ကျပ်)" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                 <span class="text-xs shrink-0">ကျပ်</span>
               </div>
@@ -5568,11 +5882,11 @@
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-medium">စတင်ရက် (ချေးသည့်ရက်)</label>
+                <label for="d-date" class="text-xs font-medium">စတင်ရက် (ချေးသည့်ရက်)</label>
                 <input type="date" id="d-date" value="${existing ? escapeHtml(existing.date || todayISO()) : todayISO()}" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               </div>
               <div>
-                <label class="text-xs font-medium">ပြန်ဆပ်ရမည့်ရက်</label>
+                <label for="d-due" class="text-xs font-medium">ပြန်ဆပ်ရမည့်ရက်</label>
                 <input type="date" id="d-due" value="${existing ? escapeHtml(existing.dueDate || '') : shiftDateISO(7)}" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               </div>
             </div>
@@ -5581,13 +5895,13 @@
               <span>ငွေအိတ်နှင့် ချိတ်မည် — ချေးပေးရင် လက်ကျန်လျော့၊ ချေးယူရင် လက်ကျန်တိုး၊ ပြန်ဆပ်ရင် ပြောင်းပြန်ဖြစ်ပြီး report မှာပါ ပါပါမည်။ ${existing && !existing.linkWallet ? '(အဟောင်းစာရင်းကို အခုချိတ်ရင် စတင်ရက်မှာ စာရင်းအသစ် ဝင်ပါမည်)' : ''}</span>
             </label>
             <div>
-              <label class="text-xs font-medium">ငွေအိတ်</label>
+              <label for="d-wallet" class="text-xs font-medium">ငွေအိတ်</label>
               <select id="d-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                 ${state.wallets.map(w => `<option value="${w.id}" ${existing?.walletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="text-xs font-medium">မှတ်ချက်</label>
+              <label for="d-note" class="text-xs font-medium">မှတ်ချက်</label>
               <input type="text" id="d-note" value="${existing ? escapeHtml(existing.note || '') : ''}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">သိမ်းဆည်းမည်</button>
@@ -5643,7 +5957,7 @@
             </div>
             <p class="text-xs text-[#747775]">ကျန်ရှိငွေ: <strong class="num-tabular">${fmtMMK(s.remaining)}</strong> (စုစုပေါင်း ${fmtMMK(s.total)}၊ ဆပ်ပြီး ${fmtMMK(s.paid)})${d.dueDate ? ` • နောက်ဆုံးရက် ${escapeHtml(d.dueDate)}` : ''}</p>
             <div>
-              <label class="text-xs font-medium">ပြန်ဆပ်ငွေပမာဏ</label>
+              <label for="r-amt" class="text-xs font-medium">ပြန်ဆပ်ငွေပမာဏ</label>
               <div class="flex gap-2 mt-1">
                 <input type="text" id="r-amt" required inputmode="decimal" value="${cur === 'MMK' ? s.remaining : ''}" class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-base font-bold num-tabular" />
                 <select id="r-currency" class="px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-semibold" aria-label="ငွေကြေး">
@@ -5651,18 +5965,18 @@
                 </select>
               </div>
               <div id="r-rate-row" class="${cur === 'MMK' ? 'hidden' : ''} flex items-center gap-2 mt-2">
-                <label class="text-xs shrink-0">1 <span id="r-rate-cur">${cur}</span> =</label>
+                <label for="r-rate" class="text-xs shrink-0">1 <span id="r-rate-cur">${cur}</span> =</label>
                 <input type="text" id="r-rate" inputmode="decimal" value="${cur !== 'MMK' ? (d.exchangeRate || state.settings.exchangeRates?.[cur] || '') : ''}" placeholder="လဲလှယ်နှုန်း (ကျပ်)" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
                 <span class="text-xs shrink-0">ကျပ်</span>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-medium">ပြန်ဆပ်ရက်</label>
+                <label for="r-date" class="text-xs font-medium">ပြန်ဆပ်ရက်</label>
                 <input type="date" id="r-date" value="${todayISO()}" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               </div>
               <div>
-                <label class="text-xs font-medium">ငွေအိတ်</label>
+                <label for="r-wallet" class="text-xs font-medium">ငွေအိတ်</label>
                 <select id="r-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                   ${state.wallets.map(w => `<option value="${w.id}" ${d.walletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                 </select>
@@ -5672,7 +5986,7 @@
               <input type="checkbox" id="r-link-wallet" checked />
               <span>ငွေအိတ်လက်ကျန်ထဲပါ ${d.type === 'lent' ? 'ပေါင်းထည့်မည် (ဝင်ငွေ)' : 'နုတ်မည် (အသုံးစရိတ်)'}</span>
             </label>
-            <input type="text" id="r-note" placeholder="မှတ်ချက် (ရွေးချယ်နိုင်)" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+            <input type="text" id="r-note" aria-label="မှတ်ချက် (ရွေးချယ်နိုင်)" placeholder="မှတ်ချက် (ရွေးချယ်နိုင်)" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">မှတ်တမ်းတင်မည်</button>
           </form>
         `);
@@ -5715,23 +6029,23 @@
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             <div>
-              <label class="text-xs font-medium">အကြောင်းအရာ</label>
+              <label for="sp-note" class="text-xs font-medium">အကြောင်းအရာ</label>
               <input type="text" id="sp-note" required placeholder="ဥပမာ - သူငယ်ချင်းများနှင့် ညစာ" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="text-xs font-medium">စုစုပေါင်း ရှင်းငွေ</label>
+                <label for="sp-total" class="text-xs font-medium">စုစုပေါင်း ရှင်းငွေ</label>
                 <input type="text" id="sp-total" required inputmode="numeric" placeholder="60000" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
               </div>
               <div>
-                <label class="text-xs font-medium">ရှင်းလိုက်သည့် ငွေအိတ်</label>
+                <label for="sp-wallet" class="text-xs font-medium">ရှင်းလိုက်သည့် ငွေအိတ်</label>
                 <select id="sp-wallet" class="w-full mt-1 px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
                   ${state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                 </select>
               </div>
             </div>
             <div>
-              <label class="text-xs font-medium">ခွဲဝေမည့်သူများ (ကော်မာခံ၍ ရေးပါ — မိမိမပါ)</label>
+              <label for="sp-people" class="text-xs font-medium">ခွဲဝေမည့်သူများ (ကော်မာခံ၍ ရေးပါ — မိမိမပါ)</label>
               <input type="text" id="sp-people" required placeholder="ဥပမာ - ကိုအောင်, မစု" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               <p class="text-[11px] text-[#747775] mt-1">မိမိအပါအဝင် အညီအမျှ ခွဲပေးပြီး သူငယ်ချင်းတစ်ဦးချင်းစီကို "ရရန်ရှိ" အကြွေးအဖြစ် အလိုအလျောက် သွင်းပေးပါမည်။</p>
             </div>
@@ -5769,12 +6083,12 @@
                 const st = budgetStatusFor(state, c.id, todayISO()) ||
                   { spent: state.transactions.filter(t => t.type === 'expense' && t.categoryId === c.id && (t.date || '').startsWith(todayISO().slice(0, 7))).reduce((a, t) => a + t.amount, 0), limit: 0, over: false, pct: 0, overBy: 0 };
                 const spentNote = st.spent
-                  ? `<span class="block text-[10px] ${st.limit && st.over ? 'text-[#C5221F] font-semibold' : 'text-[#747775]'} num-tabular">ယခုလ သုံးပြီး ${fmtMMK(st.spent, state.settings.hideBalances)}${st.limit ? ` / ${fmtMMK(st.limit, state.settings.hideBalances)} (${toMMDigits(Math.round(st.pct))}%)${st.over ? ` ⚠️ ${fmtMMK(st.overBy, state.settings.hideBalances)} ကျော်` : ''}` : ''}</span>`
+                  ? `<span class="block text-[10px] ${st.limit && st.over ? 'text-[#C5221F] font-semibold' : 'text-[#747775]'} num-tabular">ယခုလ သုံးပြီး ${fmtMMK(st.spent, state.settings.hideBalances)}${st.limit ? ` / ${fmtMMK(st.limit, state.settings.hideBalances)} (${state.settings.hideBalances ? '••%' : toMMDigits(Math.round(st.pct)) + '%'})${st.over ? ` ⚠️ ${fmtMMK(st.overBy, state.settings.hideBalances)} ကျော်` : ''}` : ''}</span>`
                   : '';
                 return `
                 <div class="flex items-center justify-between gap-3">
                   <span class="text-xs font-medium">${escapeHtml(c.icon)} ${escapeHtml(c.name)}${spentNote}</span>
-                  <input type="text" inputmode="numeric" data-bcat="${c.id}" value="${state.budgets?.[c.id] || ''}" placeholder="မသတ်မှတ်" class="bcat-inp w-36 px-3 py-1.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular text-right" />
+                  <input type="text" inputmode="numeric" data-bcat="${c.id}" aria-label="${escapeHtml(c.name)} လစဉ်ဘတ်ဂျက် (ကျပ်)" value="${state.budgets?.[c.id] || ''}" placeholder="မသတ်မှတ်" class="bcat-inp w-36 px-3 py-1.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular text-right" />
                 </div>`;
               }).join('')}
             </div>
@@ -5794,6 +6108,75 @@
         };
       }
 
+      /* Use a template: choose wallet + category first, then the button
+         says plainly that it posts into the balance immediately. */
+      function openUseTemplateModal(tpl) {
+        const hide = !!state.settings.hideBalances;
+        const cats = getAllCategories(tpl.type);
+        const sign = tpl.type === 'income' ? '+' : '-';
+        openModal(`
+          <form id="use-tpl-form" class="p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold">⚡ ${escapeHtml(tpl.name)}</h3>
+              <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
+            </div>
+            <p class="text-sm">${tpl.type === 'income' ? 'ဝင်ငွေ' : 'အသုံးစရိတ်'} • <b class="num-tabular">${sign}${escapeHtml(fmtTemplateAmount(tpl, hide))}</b> • ${todayISO()}${tpl.shop ? ` • 🏪 ${escapeHtml(tpl.shop)}` : ''}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="use-tpl-wallet" class="text-xs font-medium">ငွေအိတ် ရွေးပါ</label>
+                <select id="use-tpl-wallet" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
+                  ${state.wallets.map(w => `<option value="${w.id}" ${tpl.walletId === w.id ? 'selected' : ''}>${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="use-tpl-cat" class="text-xs font-medium">အမျိုးအစား ရွေးပါ</label>
+                <select id="use-tpl-cat" class="w-full mt-1 px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
+                  ${cats.map(c => `<option value="${c.id}" ${tpl.categoryId === c.id ? 'selected' : ''}>${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#747775] leading-relaxed">အောက်ခလုတ်ကို နှိပ်လိုက်သည်နှင့် ဤစာရင်းသည် ရွေးထားသောငွေအိတ်၏ လက်ကျန်ထဲသို့ ချက်ချင်း ဝင်သွားပါမည်။ မှားသွင်းမိရင် Undo ပြန်ဖျက်နိုင်ပါသည်။</p>
+            <div class="flex gap-2">
+              <button type="button" id="use-tpl-cancel" class="flex-1 py-3 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">မထည့်တော့ပါ</button>
+              <button type="submit" class="flex-1 py-3 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">✅ လက်ကျန်ထဲ ချက်ချင်းထည့်မည် (${sign}${escapeHtml(fmtTemplateAmount(tpl, hide))})</button>
+            </div>
+          </form>`, { focus: '#use-tpl-wallet', focusForce: true });
+        document.getElementById('m-close').onclick = closeModal;
+        document.getElementById('use-tpl-cancel').onclick = closeModal;
+        document.getElementById('use-tpl-form').onsubmit = (e) => {
+          e.preventDefault();
+          const walletId = document.getElementById('use-tpl-wallet').value;
+          const categoryId = document.getElementById('use-tpl-cat').value;
+          const newTx = {
+            id: uid('tx'), type: tpl.type, amount: Number(tpl.amount), walletId,
+            categoryId, date: todayISO(), note: tpl.name, shop: tpl.shop || '',
+            currency: cleanCurrency(tpl.currency),
+            originalAmount: tpl.originalAmount ?? tpl.amount,
+            exchangeRate: tpl.exchangeRate ?? 1
+          };
+          const post = () => {
+            state.transactions.unshift(newTx);
+            saveState();
+            closeModal();
+            renderApp();
+            showToast(`⚡ ${tpl.name} (${sign}${fmtMMK(tpl.amount, hide)}) လက်ကျန်ထဲ ထည့်ပြီးပါပြီ`, false, '↩ Undo ပြန်ဖျက်မည်', () => {
+              state.transactions = state.transactions.filter(x => x.id !== newTx.id);
+              saveState(); renderApp();
+              showToast('Template စာရင်း ပြန်ဖျက်လိုက်ပါပြီ');
+            });
+          };
+          const dup = findDuplicateTx(state, newTx);
+          const budget = tpl.type === 'expense' ? budgetStatusFor(state, categoryId, todayISO(), tpl.amount) : null;
+          if (dup) {
+            confirmModal(`ယနေ့ ${tpl.name} ${fmtMMK(tpl.amount, hide)} စာရင်း ရှိပြီးသားနှင့် တူနေပါသည်။ နောက်တစ်ခု ထပ်သွင်းမည်လား?`, 'ထပ်သွင်းမည်', post,
+              { title: '⚠️ ထပ်တူစာရင်း ဖြစ်နိုင်ပါသည်', onCancel: () => openUseTemplateModal(tpl) });
+          } else if (budget?.limit && budget.over) {
+            confirmModal(`⚠️ ${getCategoryById(categoryId, 'expense').name} ယခုလဘတ်ဂျက် ${fmtMMK(budget.limit, hide)} ကျော်သွားပါမည် (သုံးပြီး ${fmtMMK(budget.spent, hide)} + ${fmtMMK(tpl.amount, hide)})။ သွင်းမည်လား?`, 'သွင်းမည်', post,
+              { title: '⚠️ ဘတ်ဂျက်ကျော်ပါမည်', onCancel: () => openUseTemplateModal(tpl) });
+          } else post();
+        };
+      }
+
       function openTemplateModal() {
         openModal(`
           <div class="p-6 space-y-4">
@@ -5804,33 +6187,36 @@
             <div class="space-y-2 max-h-44 overflow-y-auto">
               ${(state.templates || []).map(t => `
                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
-                  <span>${escapeHtml(t.name)} (${t.type === 'income' ? '+' : '-'}${state.settings.hideBalances ? '••••••' : fmtNum(t.amount)} ကျပ်${fmtOriginal(t) ? ` • ${escapeHtml(fmtOriginal(t))}` : ''}) <span class="text-[#747775]">${escapeHtml(state.wallets.find(w => w.id === t.walletId)?.name || '')} • ${escapeHtml(getCategoryById(t.categoryId, t.type).name)}</span></span>
-                  <button type="button" data-del-tpl="${t.id}" class="del-tpl text-[#C5221F] font-medium">ဖျက်</button>
+                  <span>${escapeHtml(t.name)} (${t.type === 'income' ? '+' : '-'}${escapeHtml(fmtTemplateAmount(t, state.settings.hideBalances))}) <span class="text-[#747775]">${escapeHtml(state.wallets.find(w => w.id === t.walletId)?.name || '')} • ${escapeHtml(getCategoryById(t.categoryId, t.type).name)}</span></span>
+                  <span class="flex gap-2 shrink-0">
+                    <button type="button" data-use-tpl2="${t.id}" class="use-tpl2 font-medium text-m3-primary dark:text-m3-darkPrimary">သုံးမည်</button>
+                    <button type="button" data-del-tpl="${t.id}" class="del-tpl text-[#C5221F] font-medium">ဖျက်</button>
+                  </span>
                 </div>
               `).join('')}
             </div>
             <form id="tpl-add-form" class="space-y-2.5 pt-3 border-t border-m3-outlineVar/60">
-              <input type="text" id="tpl-name" required placeholder="အမည် (ဥပမာ - အိမ်လခ)" class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
+              <input type="text" id="tpl-name" required aria-label="Template အမည်" placeholder="အမည် (ဥပမာ - အိမ်လခ)" class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
               <div class="grid grid-cols-2 gap-2">
-                <select id="tpl-type" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
+                <select id="tpl-type" aria-label="Template အမျိုးအစား (ဝင်ငွေ/အသုံးစရိတ်)" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
                 <div class="flex gap-1.5">
-                  <input type="text" id="tpl-amt" required inputmode="decimal" placeholder="ပမာဏ" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular" />
+                  <input type="text" id="tpl-amt" required inputmode="decimal" aria-label="Template ပမာဏ" placeholder="ပမာဏ" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular" />
                   <select id="tpl-currency" class="px-2 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-semibold" aria-label="ငွေကြေး">
                     ${Object.keys(CURRENCIES).map(code => `<option value="${code}">${code}</option>`).join('')}
                   </select>
                 </div>
               </div>
               <div id="tpl-rate-row" class="hidden flex items-center gap-2">
-                <label class="text-xs shrink-0">1 <span id="tpl-rate-cur">THB</span> =</label>
+                <label for="tpl-rate" class="text-xs shrink-0">1 <span id="tpl-rate-cur">THB</span> =</label>
                 <input type="text" id="tpl-rate" inputmode="decimal" placeholder="လဲလှယ်နှုန်း (ကျပ်)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs num-tabular" />
                 <span class="text-xs shrink-0">ကျပ်</span>
               </div>
-              <input type="text" id="tpl-shop" placeholder="🏪 ဆိုင်/နေရာ (ရွေးချယ်နိုင်)" class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
+              <input type="text" id="tpl-shop" aria-label="ဆိုင်/နေရာ (ရွေးချယ်နိုင်)" placeholder="🏪 ဆိုင်/နေရာ (ရွေးချယ်နိုင်)" class="w-full px-3.5 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
               <div class="grid grid-cols-2 gap-2">
-                <select id="tpl-wallet" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
+                <select id="tpl-wallet" aria-label="Template ငွေအိတ်" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
                   ${state.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.icon)} ${escapeHtml(w.name)}</option>`).join('')}
                 </select>
-                <select id="tpl-cat" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
+                <select id="tpl-cat" aria-label="Template အမျိုးအစား" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
                   ${getAllCategories('expense').map(c => `<option value="${c.id}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`).join('')}
                 </select>
               </div>
@@ -5839,6 +6225,10 @@
           </div>
         `);
         document.getElementById('m-close').onclick = closeModal;
+        document.querySelectorAll('.use-tpl2').forEach(b => b.onclick = () => {
+          const tpl = state.templates.find(x => x.id === b.dataset.useTpl2);
+          if (tpl) openUseTemplateModal(tpl);
+        });
         document.querySelectorAll('.del-tpl').forEach(b => b.onclick = () => {
           closeModal();
           deleteWithUndo(() => { state.templates = state.templates.filter(x => x.id !== b.dataset.delTpl); }, 'Template ဖျက်လိုက်ပါပြီ');
@@ -5900,8 +6290,8 @@
             <form id="cc-form" class="space-y-3 pt-3 border-t border-m3-outlineVar/60">
               <p class="text-xs font-semibold">အမျိုးအစားအသစ် ထည့်ရန်</p>
               ${iconPickerHTML('cc', '⭐', 'အမျိုးအစား Icon')}
-              <input type="text" id="cc-name" required placeholder="အမျိုးအစားအမည် (ဥပမာ - ကော်ဖီ)" class="w-full px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
-              <select id="cc-type" class="w-full px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
+              <input type="text" id="cc-name" required aria-label="အမျိုးအစားအမည်" placeholder="အမျိုးအစားအမည် (ဥပမာ - ကော်ဖီ)" class="w-full px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+              <select id="cc-type" aria-label="အမျိုးအစား အမျိုးအစား (ဝင်ငွေ/အသုံးစရိတ်)" class="w-full px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
               <button type="submit" class="w-full py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">+ အမျိုးအစားအသစ် ထည့်မည်</button>
             </form>
           </div>
@@ -5975,10 +6365,10 @@
               <h3 class="text-lg font-semibold">🔒 ${title}</h3>
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
-            ${needCurrent ? `<div><label class="text-xs">လက်ရှိ ${currentKind === 'passphrase' ? 'Passphrase' : 'PIN'}</label><input type="password" ${currentKind === 'passphrase' ? '' : 'inputmode="numeric" maxlength="4"'} id="pin-old" required autocomplete="current-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>` : ''}
+            ${needCurrent ? `<div><label for="pin-old" class="text-xs">လက်ရှိ ${currentKind === 'passphrase' ? 'Passphrase' : 'PIN'}</label><input type="password" ${currentKind === 'passphrase' ? '' : 'inputmode="numeric" maxlength="4"'} id="pin-old" required autocomplete="current-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>` : ''}
             ${mode !== 'disable' ? `
-            <div><label class="text-xs">PIN အသစ် (ဂဏန်း ၄ လုံး)</label><input type="password" inputmode="numeric" maxlength="4" id="pin-new" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
-            <div><label class="text-xs">PIN အသစ်ကို ထပ်ရိုက်ပြီး အတည်ပြုပါ</label><input type="password" inputmode="numeric" maxlength="4" id="pin-confirm" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
+            <div><label for="pin-new" class="text-xs">PIN အသစ် (ဂဏန်း ၄ လုံး)</label><input type="password" inputmode="numeric" maxlength="4" id="pin-new" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
+            <div><label for="pin-confirm" class="text-xs">PIN အသစ်ကို ထပ်ရိုက်ပြီး အတည်ပြုပါ</label><input type="password" inputmode="numeric" maxlength="4" id="pin-confirm" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
             <p class="text-[11px] text-[#747775] leading-relaxed">စက်တွင်းဒေတာကို PIN ဖြင့် Encrypt ထားပါမည်။ ⚠️ ဂဏန်း ၄ လုံးသာ ဖြစ်သဖြင့် storage ကို ကူးယူနိုင်သူက အချိန်ယူ ခန့်မှန်းဖြေနိုင်ပါသည် — ပိုလုံခြုံချင်ရင် Passphrase သုံးပါ။ PIN မေ့ရင် Cloud မှာ plaintext copy ရှိမှသာ ပြန်ရပါမည်။</p>` : `
             <p class="text-xs leading-relaxed">ပိတ်လိုက်ရင် စက်တွင်းဒေတာ plaintext အဖြစ် ပြန်သိမ်းပါမည်။ လက်ဗွေ မှတ်ပုံတင်လည်း ပျက်ပါမည်။</p>`}
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">အတည်ပြုမည်</button>
@@ -6028,11 +6418,11 @@
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             <p class="text-xs text-[#747775] leading-relaxed">စက်တွင်းဒေတာအားလုံး AES-256-GCM ဖြင့် Encrypt ထားပြီး ဖွင့်ချိန်မှာ Passphrase တောင်းပါမည်။ <b>မေ့သွားရင် Cloud မှာ plaintext copy ရှိမှသာ ပြန်ရပါမည်</b> — သီးခြား လုံခြုံစွာ မှတ်ထားပါ။</p>
-            ${needCurrent ? `<div><label class="text-xs font-medium">လက်ရှိ ${currentKind === 'passphrase' ? 'Passphrase' : 'PIN'}</label>
+            ${needCurrent ? `<div><label for="vp-old" class="text-xs font-medium">လက်ရှိ ${currentKind === 'passphrase' ? 'Passphrase' : 'PIN'}</label>
               <input type="password" id="vp-old" required autocomplete="current-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>` : ''}
-            <div><label class="text-xs font-medium">Passphrase အသစ် (အနည်းဆုံး ၈ လုံး)</label>
+            <div><label for="vp-new" class="text-xs font-medium">Passphrase အသစ် (အနည်းဆုံး ၈ လုံး)</label>
               <input type="password" id="vp-new" required minlength="8" autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>
-            <div><label class="text-xs font-medium">Passphrase ထပ်ရိုက်ပြီး အတည်ပြုပါ</label>
+            <div><label for="vp-confirm" class="text-xs font-medium">Passphrase ထပ်ရိုက်ပြီး အတည်ပြုပါ</label>
               <input type="password" id="vp-confirm" required minlength="8" autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">Encrypt မည်</button>
           </form>`);
@@ -6064,7 +6454,7 @@
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             <p class="text-xs text-[#747775] leading-relaxed">လက်ရှိ ${kindLabel} ကို အတည်ပြုပြီးမှ WebAuthn PRF ဖြင့် လုံခြုံစွာ ထုပ်ပိုးသိမ်းပါမည် (${kindLabel} ကို plaintext မသိမ်းပါ)။ Browser/စက်က PRF မထောက်ပံ့ရင် မှတ်ပုံတင် မရဘဲ ${kindLabel} ဖြင့်သာ ဖွင့်ရပါမည်။</p>
-            <div><label class="text-xs font-medium">လက်ရှိ ${kindLabel}</label>
+            <div><label for="bio-secret" class="text-xs font-medium">လက်ရှိ ${kindLabel}</label>
               <input type="password" id="bio-secret" required autocomplete="current-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">မှတ်ပုံတင်မည်</button>
           </form>`);
@@ -6152,9 +6542,9 @@
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
             <p class="text-xs text-[#747775] leading-relaxed">AES-256-GCM ဖြင့် encrypt လုပ်ပြီး ထုတ်ပေးပါမည်${receipts ? ` (ပြေစာပုံ ${toMMDigits(receipts)} ပုံ ပါဝင်ပြီး passphrase ဖြင့် ကာကွယ်ထားပါမည်)` : ''}။ PIN မပါဝင်ပါ။ <b>Passphrase မေ့ရင် ဤဖိုင်ကို ပြန်ဖွင့်၍ မရပါ</b> — မှတ်မိအောင် သိမ်းထားပါ။</p>
-            <div><label class="text-xs font-medium">Passphrase (အနည်းဆုံး ၈ လုံး)</label>
+            <div><label for="encb-pass" class="text-xs font-medium">Passphrase (အနည်းဆုံး ၈ လုံး)</label>
               <input type="password" id="encb-pass" required minlength="8" autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>
-            <div><label class="text-xs font-medium">Passphrase ထပ်ရိုက်ပြီး အတည်ပြုပါ</label>
+            <div><label for="encb-confirm" class="text-xs font-medium">Passphrase ထပ်ရိုက်ပြီး အတည်ပြုပါ</label>
               <input type="password" id="encb-confirm" required minlength="8" autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">Encrypt လုပ်ပြီး Download မည်</button>
           </form>`);
@@ -6334,7 +6724,13 @@
             </table>
             ${dropped > 0 ? `<p class="text-xs text-[#8D5B00]">⚠️ မမှန်ကန်သော/ထပ်နေသော မှတ်တမ်း ${toMMDigits(dropped)} ခုကို စစ်ထုတ်ထားပါသည်</p>` : ''}
             ${nxt.orphans ? `<p class="text-xs text-[#C5221F]">⚠️ ငွေအိတ်မဲ့စာရင်း ${toMMDigits(nxt.orphans)} ခု ပါဝင်ပါသည် (Dashboard မှ ပြုပြင်နိုင်ပါသည်)</p>` : ''}
-            <p class="text-[11px] text-[#747775] leading-relaxed">လက်ရှိ PIN/Passphrase လော့ခ်က မပြောင်းပါ။ Backup ထဲက PIN ကို မယူပါ။</p>
+            <div class="text-[11px] text-[#747775] dark:text-[#C4C7C5] leading-relaxed space-y-1 p-3.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh">
+              <p class="font-semibold text-xs">အစားထိုး ထည့်လိုက်ရင် ဘာဖြစ်မလဲ</p>
+              <p>• လက်ရှိစာရင်းအားလုံးကို Backup ထဲကဒေတာဖြင့် အစားထိုးပါမည် (ပေါင်းထည့်ခြင်း မဟုတ်ပါ)။</p>
+              <p>• လက်ရှိ PIN/Passphrase လော့ခ်က မပြောင်းပါ။ Backup ထဲက PIN ကို မယူပါ။</p>
+              ${cloud.session ? '<p>• Cloud ချိတ်ထားသဖြင့် အစားထိုးထားသောဒေတာကို Cloud သို့ Sync လုပ်ပါမည်။</p>' : '<p>• Cloud မချိတ်ထားသဖြင့် စက်ထဲမှာသာ ပြောင်းပါမည်။</p>'}
+              <p>• ထည့်ပြီးနောက် Undo ခလုတ်ဖြင့် မထည့်ခင်ဒေတာကို ပြန်ယူနိုင်ပါသည်။</p>
+            </div>
             <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
               <input type="checkbox" id="import-auto-backup" checked />
               <span>မထည့်ခင် လက်ရှိဒေတာကို JSON Backup အရင် Download မည်</span>
@@ -6383,7 +6779,7 @@
                   <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
                 </div>
                 <p class="text-xs text-[#747775] break-all">${escapeHtml(file.name)}</p>
-                <div><label class="text-xs font-medium">Backup Passphrase</label>
+                <div><label for="import-enc-pass" class="text-xs font-medium">Backup Passphrase</label>
                   <input type="password" id="import-enc-pass" required autocomplete="current-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" /></div>
                 <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">ဖွင့်ပြီး အကြိုကြည့်မည်</button>
               </form>`);
@@ -6850,6 +7246,43 @@
               pdfText.includes('/DCTDecode') && pdfText.trimEnd().endsWith('%%EOF'),
             detail: `${pdfBlob.size} bytes`
           });
+
+          // 36. Compact calendar amounts keep one decimal (18,500 -> 18.5k)
+          results.push({
+            name: 'ပြက္ခဒိန် ပမာဏအတို',
+            pass: fmtCompact(18500) === '18.5k' && fmtCompact(45000) === '45k' &&
+              fmtCompact(850000) === '850k' && fmtCompact(1200000) === '1.2M' && fmtCompact(500) === '500',
+            detail: `18500=${fmtCompact(18500)}, 1200000=${fmtCompact(1200000)}`
+          });
+
+          // 37. Sync status wording: local / connected / failed + last sync
+          const savedCloud = { session: cloud.session, status: cloud.status, dirty: cloud.dirty, lastSyncedAt: cloud.lastSyncedAt };
+          cloud.session = null; cloud.status = 'local';
+          const localLabel = syncStatusLabel();
+          cloud.session = { user: { id: 'test' } }; cloud.status = 'synced'; cloud.dirty = false;
+          cloud.lastSyncedAt = new Date();
+          const syncedLabel = syncStatusLabel();
+          cloud.status = 'error';
+          const failedLabel = syncStatusLabel();
+          Object.assign(cloud, savedCloud);
+          updateSyncStatusUI();
+          results.push({
+            name: 'Sync အခြေအနေ စာသား (စက်ထဲ/Cloud/မအောင်မြင်)',
+            pass: localLabel.includes('စက်ထဲမှာသိမ်းထားသည်') && localLabel.includes('Cloud မချိတ်ရသေး') &&
+              syncedLabel.includes('Cloud ချိတ်ပြီး') && syncedLabel.includes('Sync ပြီး') &&
+              failedLabel.includes('Sync မအောင်မြင်') && failedLabel.includes('နောက်ဆုံး Sync'),
+            detail: failedLabel
+          });
+
+          // 38. Template amount fully masked (incl. original currency) when hidden
+          const tplSample = { amount: 45000, currency: 'THB', originalAmount: 350, exchangeRate: 128 };
+          results.push({
+            name: 'Template ပမာဏ ဖုံးကွယ်မှု',
+            pass: fmtTemplateAmount(tplSample, true) === '•••••• ကျပ်' &&
+              fmtTemplateAmount(tplSample, false).includes('45,000') &&
+              fmtTemplateAmount(tplSample, false).includes('THB'),
+            detail: fmtTemplateAmount(tplSample, true)
+          });
         } catch (err) {
 
           results.push({ name: 'Unexpected Error', pass: false, detail: err.message });
@@ -6866,6 +7299,7 @@
         btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; renderApp(); });
       });
       document.getElementById('header-settings-btn').onclick = () => { ui.tab = 'settings'; renderApp(); };
+      document.getElementById('header-sync-status').onclick = handleSyncStatusClick;
       document.getElementById('open-add-tx-btn').onclick = () => openTransactionModal();
       document.getElementById('header-theme-btn').onclick = () => {
         state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
@@ -7037,9 +7471,6 @@
       // Startup
       applyAllVisualSettings();
       updateSyncStatusUI();
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeModal();
-      });
       let hiddenAt = 0;
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') hiddenAt = Date.now();
