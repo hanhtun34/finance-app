@@ -167,6 +167,88 @@
     @media (min-width: 768px) { #open-add-tx-btn { bottom: 1.75rem; } }
     #modal-card { max-height: 92dvh; }
     .toast-action-btn { min-height: 32px; }
+
+    /* ==================== ICON SYSTEM ====================
+       One consistent chip for every category/wallet symbol: soft tinted
+       tile, hairline ring, gentle shadow. Picker buttons share the same
+       geometry so symbols never jump between screens. */
+    .icon-chip {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border-radius: 14px; line-height: 1;
+      background: linear-gradient(145deg, rgba(255,255,255,.9), rgba(240,244,249,.65));
+      box-shadow: inset 0 0 0 1px rgba(15,23,42,.07), 0 2px 6px rgba(15,23,42,.06);
+      transition: transform 160ms cubic-bezier(.2,.9,.3,1.4), box-shadow 160ms ease;
+    }
+    .dark .icon-chip {
+      background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), 0 2px 6px rgba(0,0,0,.25);
+    }
+    .icon-chip-lg { width: 52px; height: 52px; font-size: 27px; border-radius: 17px; }
+    @keyframes iconPop {
+      0% { transform: scale(.72); }
+      55% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    .icon-pop { animation: iconPop 260ms cubic-bezier(.2,.9,.3,1.4); }
+    .icon-picker-panel {
+      overflow: hidden; max-height: 0; opacity: 0;
+      transition: max-height 320ms cubic-bezier(.05,.7,.1,1), opacity 220ms ease;
+    }
+    .icon-picker-panel.open { max-height: 560px; opacity: 1; }
+    .icon-cat-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .icon-cat-btn {
+      min-height: 34px; padding: 5px 11px; border-radius: 999px;
+      font-size: 12px; font-weight: 500; line-height: 1.35;
+      background: rgba(15,23,42,.05); color: inherit;
+      box-shadow: inset 0 0 0 1px rgba(15,23,42,.06);
+      transition: background-color 160ms ease, color 160ms ease, transform 140ms ease;
+    }
+    .dark .icon-cat-btn { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+    .icon-cat-btn:active { transform: scale(.95); }
+    .icon-cat-btn.active { background: #0B57D0; color: #fff; box-shadow: 0 3px 9px rgba(11,87,208,.32); }
+    html.ui-classic .icon-cat-btn.active { background: linear-gradient(135deg,#10B981,#059669); box-shadow: 0 3px 9px rgba(16,185,129,.35); }
+    html.ui-royal .icon-cat-btn.active { background: linear-gradient(135deg,#6366F1,#7C3AED); box-shadow: 0 3px 9px rgba(99,102,241,.38); }
+    .icon-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+      gap: 7px; max-height: 252px; overflow-y: auto; padding: 3px;
+      scrollbar-width: thin;
+    }
+    .icon-grid-btn {
+      position: relative; height: 48px; min-height: 48px; border-radius: 15px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 23px; line-height: 1;
+      background: linear-gradient(145deg, rgba(255,255,255,.85), rgba(240,244,249,.55));
+      box-shadow: inset 0 0 0 1px rgba(15,23,42,.07);
+      transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), box-shadow 160ms ease, background-color 160ms ease;
+    }
+    .dark .icon-grid-btn {
+      background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.09);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .icon-grid-btn:hover { transform: translateY(-2px) scale(1.06); box-shadow: inset 0 0 0 1px rgba(15,23,42,.10), 0 6px 14px rgba(15,23,42,.12); }
+      .icon-cat-btn:hover { transform: translateY(-1px); }
+    }
+    .icon-grid-btn:active { transform: scale(.9); }
+    .icon-grid-btn.selected {
+      background: #D3E3FD;
+      box-shadow: inset 0 0 0 2px #0B57D0, 0 4px 12px rgba(11,87,208,.28);
+    }
+    html.ui-classic .icon-grid-btn.selected { background: #D1FAE5; box-shadow: inset 0 0 0 2px #059669, 0 4px 12px rgba(5,150,105,.28); }
+    html.ui-royal .icon-grid-btn.selected { background: #E0E7FF; box-shadow: inset 0 0 0 2px #6366F1, 0 4px 12px rgba(99,102,241,.30); }
+    .dark .icon-grid-btn.selected { background: rgba(11,87,208,.38); }
+    .icon-grid-btn.selected::after {
+      content: '✓'; position: absolute; top: -5px; right: -5px;
+      width: 17px; height: 17px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      background: #0B57D0; color: #fff; font-size: 10px; font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    html.ui-classic .icon-grid-btn.selected::after { background: #059669; }
+    html.ui-royal .icon-grid-btn.selected::after { background: #6366F1; }
+    .cat-icon-btn { transition: transform 140ms ease, box-shadow 160ms ease; }
+    .cat-icon-btn:active { transform: scale(.92); }
+    @media (hover: hover) and (pointer: fine) { .cat-icon-btn:hover { transform: translateY(-1px); } }
   </style>
 </head>
 <body class="bg-m3-surface text-[#1F1F1F] dark:bg-m3-darkSurface dark:text-[#E3E3E3] min-h-screen antialiased selection:bg-m3-primaryCont selection:text-m3-onPrimaryCont">
@@ -346,6 +428,13 @@
      *     for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
      *   grant select, insert, update, delete on public.finance_data to authenticated;
      * PIN is never synced or exported. Login is optional; app works fully offline.
+     * Encrypted Sync (opt-in): passphrase -> PBKDF2-SHA256 600k -> AES-256-GCM.
+     * When enabled, finance_data.data holds only an envelope
+     * {__enc:1,v:1,app:'finance',kdf,iter,salt,iv,ct} — ciphertext only.
+     * The passphrase/key live in memory only; local meta keeps just the
+     * public salt + a ciphertext verifier. Plaintext rows migrate on the
+     * first encrypted sync; an encrypted row is never overwritten without
+     * decrypting it first (wrong passphrase = no upload, merge preserved).
      * ========================================================================= */
 
     (function () {
@@ -376,6 +465,157 @@
         { id: 'debt_in', name: 'အကြွေးပြန်ရ', icon: '🤝' },
         { id: 'other_inc', name: 'အခြားဝင်ငွေ', icon: '💰' }
       ];
+
+      /* ==================== ICON LIBRARY ====================
+         Curated symbols for wallets & categories. Data model stays a plain
+         string (emoji or short text), so existing data, sync merge, export
+         and encrypted payloads are unchanged. Keywords are Burmese+English
+         so the picker search works in either language. */
+      const ICON_LIBRARY = [
+        { id: 'food', label: 'အစားအသောက်', icon: '🍜', items: [
+          ['🍜', 'ခေါက်ဆွဲ မုန့်ဟင်းခါး noodle ramen soup'], ['🍔', 'ဘာဂါ burger fastfood'], ['🍕', 'ပီဇာ pizza'],
+          ['🍣', 'ဆူရှီ sushi japanese'], ['🍚', 'ထမင်း rice meal'], ['🍞', 'ပေါင်မုန့် bread bakery'],
+          ['🥐', 'ခရိုဆွန့် croissant pastry'], ['🥞', 'ပန်ကိတ် pancake breakfast'], ['🍳', 'ကြက်ဥဟင်း egg breakfast'],
+          ['🥗', 'အသုပ် salad healthy'], ['🍲', 'ဟင်းရည် stew pot curry'], ['🍛', 'ဟင်းထမင်း curry rice'],
+          ['🍝', 'စပါကတီ pasta spaghetti'], ['🌮', 'တာကို taco mexican'], ['🥪', 'ဆင်းဒဝစ် sandwich'],
+          ['🍟', 'အာလူးကြော် fries'], ['🍗', 'ကြက်သား chicken'], ['🥩', 'အမဲသား meat steak'],
+          ['🍤', 'ပုစွန် shrimp seafood'], ['🍦', 'ရေခဲမုန့် icecream dessert'], ['🍰', 'ကိတ် cake birthday'],
+          ['🍩', 'ဒိုးနပ် donut'], ['🍪', 'ကွတ်ကီး cookie biscuit'], ['🍫', 'ချောကလက် chocolate'],
+          ['☕', 'ကော်ဖီ coffee cafe'], ['🍵', 'လက်ဖက်ရည် tea'], ['🧋', 'ပူတင်း bubble tea milk'],
+          ['🥤', 'အအေး drink soda juice'], ['🍺', 'ဘီယာ beer'], ['🍷', 'ဝိုင် wine alcohol'],
+          ['🍎', 'ပန်းသီး apple fruit'], ['🍌', 'ငှက်ပျောသီး banana'], ['🍇', 'စပျစ်သီး grape'],
+          ['🍉', 'ဖရဲသီး watermelon'], ['🥭', 'သရက်သီး mango'], ['🍍', 'နာနတ်သီး pineapple'],
+          ['🥑', 'ထောပတ်သီး avocado'], ['🌶️', 'ငရုတ်သီး chili spicy']
+        ] },
+        { id: 'transport', label: 'ခရီးသွား', icon: '🚌', items: [
+          ['🚌', 'ဘတ်စ်ကား bus transport'], ['🚗', 'ကား car drive'], ['🚕', 'တက္ကစီ taxi'],
+          ['🏍️', 'ဆိုင်ကယ် motorbike motorcycle'], ['🛵', 'စကူတာ scooter'], ['🚲', 'စက်ဘီး bicycle bike'],
+          ['🛺', 'သုံးဘီး tuktuk rickshaw'], ['🚚', 'ကုန်တင်ကား truck delivery'], ['🚐', 'ဗင်ကား van minibus'],
+          ['🚆', 'ရထား train railway'], ['🚇', 'မြေအောက်ရထား metro subway'], ['✈️', 'လေယာဉ် flight travel plane'],
+          ['🛫', 'လေယာဉ်ထွက် departure flight'], ['🚢', 'သင်္ဘော ship ferry'], ['⛵', 'လှေ boat sail'],
+          ['🚤', 'မြန်နှုန်းလှေ speedboat'], ['🚁', 'ရဟတ်ယာဉ် helicopter'], ['⛽', 'ဆီ fuel petrol gas'],
+          ['🅿️', 'ကားရပ်နား parking'], ['🛣️', 'အဝေးပြေးလမ်း highway road toll'], ['🧳', 'ခရီးဆောင်အိတ် luggage travel'],
+          ['🗺️', 'မြေပုံ map trip'], ['🧭', 'သံလိုက်အိမ်မြှောင် compass direction'], ['🚦', 'မီးပွိုင့် traffic light'],
+          ['🛞', 'ဘီး wheel tyre repair'], ['🎫', 'လက်မှတ် ticket'], ['🏨', 'ဟိုတယ် hotel stay'],
+          ['🏖️', 'ကမ်းခြေ beach holiday vacation']
+        ] },
+        { id: 'shopping', label: 'ဈေးဝယ်', icon: '🛍️', items: [
+          ['🛍️', 'ဈေးဝယ် shopping bag'], ['🛒', 'ဈေးဝယ်လှည်း cart supermarket grocery'], ['👕', 'အင်္ကျီ shirt clothes fashion'],
+          ['👗', 'ဂါဝန် dress fashion'], ['👖', 'ဘောင်းဘီ pants jeans'], ['👟', 'ဖိနပ် shoes sneaker'],
+          ['👠', 'ဒေါက်ဖိနပ် heels fashion'], ['👜', 'လက်ကိုင်အိတ် handbag purse'], ['🎒', 'ကျောပိုးအိတ် backpack bag'],
+          ['👒', 'ဦးထုပ် hat'], ['⌚', 'နာရီ watch'], ['💄', 'အလှပြင် makeup beauty lipstick'],
+          ['💍', 'လက်စွပ် ring jewelry gold'], ['🧴', 'လိုးရှင်း lotion skincare'], ['🧼', 'ဆပ်ပြာ soap'],
+          ['🪥', 'သွားတိုက်တံ toothbrush'], ['🧺', 'ခြင်းတောင်း basket laundry'], ['🎁', 'လက်ဆောင် gift present'],
+          ['📦', 'ပါဆယ် package parcel delivery'], ['🏷️', 'တံဆိပ် tag label sale'], ['📱', 'ဖုန်း phone mobile'],
+          ['🎧', 'နားကြပ် headphone earphone'], ['📷', 'ကင်မရာ camera photo'], ['⌨️', 'ကီးဘုတ် keyboard computer'],
+          ['🖱️', 'မောက်စ် mouse computer'], ['🔌', 'ပလပ် plug charger cable'], ['🔋', 'ဘက်ထရီ battery power'],
+          ['🪑', 'ထိုင်ခုံ chair furniture']
+        ] },
+        { id: 'health', label: 'ကျန်းမာရေး', icon: '🏥', items: [
+          ['🏥', 'ဆေးရုံ hospital clinic'], ['💊', 'ဆေး medicine pill pharmacy'], ['🩺', 'ဆရာဝန် doctor stethoscope'],
+          ['🩹', 'ပတ်တီး bandage plaster'], ['💉', 'ဆေးထိုး injection vaccine'], ['🌡️', 'အပူချိန် thermometer fever'],
+          ['🦷', 'သွား tooth dental dentist'], ['👓', 'မျက်မှန် glasses eyes'], ['🩻', 'ဓာတ်မှန် xray scan'],
+          ['🧬', 'ဒီအင်အေ dna lab test'], ['🚑', 'လူနာတင်ကား ambulance emergency'], ['⚕️', 'ဆေးဘက် medical health'],
+          ['🏃', 'ပြေး running exercise sport'], ['🧘', 'ယောဂ yoga meditation'], ['🏋️', 'အလေးမ gym fitness workout'],
+          ['🚴', 'စက်ဘီးစီး cycling exercise'], ['🏊', 'ရေကူး swimming'], ['🥦', 'ပန်းဂေါ်ဖီ broccoli vegetable healthy'],
+          ['🛌', 'အိပ်ရာ sleep rest bed'], ['😴', 'အိပ်ချင် sleep tired'], ['🧠', 'ဦးနှောက် brain mental'],
+          ['❤️', 'နှလုံး heart love health'], ['🩸', 'သွေး blood donation'], ['♿', 'မသန်စွမ်း accessibility wheelchair'],
+          ['🧴', 'လိုးရှင်း lotion skincare'], ['🦠', 'ဗိုင်းရပ်စ် virus germ'], ['🍎', 'ပန်းသီး apple fruit healthy']
+        ] },
+        { id: 'education', label: 'ပညာရေး', icon: '📚', items: [
+          ['📚', 'စာအုပ်များ books study library'], ['📖', 'စာဖတ် reading book'], ['📝', 'မှတ်စု note write exam'],
+          ['✏️', 'ခဲတံ pencil'], ['🖊️', 'ဘောပင် pen'], ['📐', 'ထောင့်မှန်ပေတံ ruler geometry'],
+          ['📏', 'ပေတံ ruler measure'], ['🧮', 'ပေသီး abacus math'], ['🔬', 'အဏုကြည့်မှန်ပြောင်း microscope science'],
+          ['🔭', 'မှန်ပြောင်း telescope astronomy'], ['🧪', 'စမ်းသပ်ပြွန် science lab chemistry'], ['🎓', 'ဘွဲ့ graduation degree university'],
+          ['🏫', 'ကျောင်း school'], ['📓', 'မှတ်စုစာအုပ် notebook'], ['📔', 'ဒိုင်ယာရီ diary journal'],
+          ['💡', 'အကြံဉာဏ် idea light'], ['🗂️', 'ဖိုင်တွဲ folder files'], ['📅', 'ပြက္ခဒိန် calendar date'],
+          ['⏰', 'နှိုးစက် alarm clock time'], ['🎒', 'ကျောပိုးအိတ် backpack school bag'], ['🖥️', 'ကွန်ပျူတာ computer desktop'],
+          ['🌍', 'ကမ္ဘာ world geography globe'], ['🗣️', 'စကားပြော language speaking'], ['🏆', 'ဆုဖလား trophy award winner']
+        ] },
+        { id: 'home', label: 'အိမ်/နေထိုင်', icon: '🏠', items: [
+          ['🏠', 'အိမ် home house rent'], ['🏡', 'ခြံအိမ် house garden'], ['🛏️', 'ကုတင် bed bedroom'],
+          ['🛋️', 'ဆိုဖာ sofa living'], ['🚪', 'တံခါး door'], ['🪟', 'ပြတင်းပေါက် window'],
+          ['🧹', 'တံမြက်စည်း broom cleaning'], ['🧻', 'တစ်ရှူး tissue toilet paper'], ['🚿', 'ရေချိုး shower bathroom'],
+          ['🛁', 'ရေချိုးကန် bathtub'], ['🚽', 'အိမ်သာ toilet'], ['🔑', 'သော့ key rent deposit'],
+          ['🛠️', 'ပြုပြင် tools repair maintenance'], ['🔧', 'ဂွင်း wrench repair'], ['🔨', 'တူ hammer construction'],
+          ['🧰', 'ကိရိယာသေတ္တာ toolbox'], ['⚡', 'လျှပ်စစ် electricity meter bill'], ['🔥', 'မီး fire gas cooking'],
+          ['💧', 'ရေ water bill'], ['🪴', 'အိုးပင် plant pot'], ['🐶', 'ခွေး dog pet'],
+          ['🐱', 'ကြောင် cat pet'], ['🧺', 'ခြင်းတောင်း basket laundry'], ['🪑', 'ထိုင်ခုံ chair furniture'],
+          ['📺', 'တီဗီ tv television'], ['🧊', 'ရေခဲ ice fridge'], ['🕯️', 'ဖယောင်းတိုင် candle']
+        ] },
+        { id: 'work', label: 'အလုပ်/ဝင်ငွေ', icon: '💼', items: [
+          ['💼', 'အလုပ်အိတ် work job salary briefcase'], ['💻', 'လက်ပ်တော့ laptop freelance computer'], ['🏢', 'ရုံး office building'],
+          ['🏪', 'ဆိုင် shop store business'], ['🏭', 'စက်ရုံ factory industry'], ['👔', 'နက်ခ်တိုင် tie formal job'],
+          ['📊', 'ဇယား chart report data'], ['📈', 'တိုးတက် growth profit chart up'], ['📉', 'ကျဆင်း loss chart down'],
+          ['📧', 'အီးမေးလ် email mail'], ['✉️', 'စာအိတ် envelope letter'], ['📞', 'ဖုန်းခေါ် phone call'],
+          ['🖨️', 'ပရင်တာ printer print'], ['🤝', 'လက်ဆွဲနှုတ်ဆက် deal agreement handshake'], ['⚖️', 'တရားရေး law legal scale'],
+          ['🏛️', 'အစိုးရရုံး government bank building'], ['🚜', 'လယ်ထွန်စက် tractor farm'], ['🌾', 'စပါး rice farm agriculture'],
+          ['🛠️', 'ပြုပြင် tools repair work'], ['🎨', 'ပန်းချီ art design creative'], ['📸', 'ဓာတ်ပုံ photo camera work'],
+          ['✍️', 'စာရေး writing author'], ['🧑', 'လူ person worker'], ['👥', 'လူအများ team people group']
+        ] },
+        { id: 'fun', label: 'အပျော်အပါး', icon: '🎉', items: [
+          ['🎉', 'ပွဲတော် party celebration'], ['🎮', 'ဂိမ်း game gaming controller'], ['🎲', 'အန်စာ dice boardgame'],
+          ['🎯', 'ပစ်မှတ် target goal'], ['🎸', 'ဂစ်တာ guitar music'], ['🎤', 'မိုက်ခရိုဖုန်း microphone karaoke singing'],
+          ['🎬', 'ရုပ်ရှင် movie cinema film'], ['🍿', 'ပေါက်ပေါက် popcorn movie'], ['⚽', 'ဘောလုံး football soccer'],
+          ['🏀', 'ဘတ်စကက်ဘော basketball'], ['🎾', 'တင်းနစ် tennis'], ['🏸', 'ကြက်တောင် badminton'],
+          ['🏓', 'စားပွဲတင်တင်းနစ် table tennis pingpong'], ['🥊', 'လက်ဝှေ့ boxing'], ['🎣', 'ငါးမျှား fishing'],
+          ['🏕️', 'စခန်းချ camping tent'], ['🎡', 'ချားရဟတ် ferris wheel fair'], ['🎢', 'ရိုလာကိုစတာ roller coaster'],
+          ['🎠', 'မြင်းရုပ်ချား carousel'], ['🧸', 'အရုပ်ဝက်ဝံ teddy toy'], ['🪁', 'စွန် kite'],
+          ['🎥', 'ဗီဒီယို video camera film'], ['🎭', 'ပြဇာတ် theatre drama masks'], ['🎪', 'ဆပ်ကပ် circus'],
+          ['🥇', 'ရွှေတံဆိပ် gold medal winner'], ['🎵', 'သီချင်း music song note'], ['🎧', 'နားကြပ် headphone music']
+        ] },
+        { id: 'money', label: 'ငွေကြေး', icon: '💰', items: [
+          ['💰', 'ငွေအိတ် money bag savings'], ['💵', 'ဒေါ်လာငွေစက္ကူ dollar cash banknote'], ['💴', 'ယန်းငွေ yen cash'],
+          ['💶', 'ယူရိုငွေ euro cash'], ['💷', 'ပေါင်ငွေ pound cash'], ['🪙', 'အကြွေစေ့ coin'],
+          ['💳', 'ကတ် card credit debit'], ['🏦', 'ဘဏ် bank account'], ['🏧', 'အေတီအမ် atm cash'],
+          ['🧾', 'ပြေစာ receipt bill invoice'], ['💸', 'ငွေပျံ money flying expense'], ['🤑', 'ငွေမျက်နှာ rich money face'],
+          ['👛', 'ပိုက်ဆံအိတ် purse wallet'], ['💎', 'စိန် diamond gem luxury'], ['👑', 'သရဖူ crown premium'],
+          ['🔐', 'သော့ခတ် lock secure private'], ['⭐', 'ကြယ် star favourite'], ['🎁', 'လက်ဆောင် gift bonus'],
+          ['📈', 'တိုးတက် growth profit invest'], ['🏠', 'အိမ် home property'], ['🚗', 'ကား car asset'],
+          ['💛', 'အဝါရောင်နှလုံး yellow heart wave'], ['💙', 'အပြာရောင်နှလုံး blue heart'], ['💚', 'အစိမ်းရောင်နှလုံး green heart'],
+          ['🧡', 'လိမ္မော်နှလုံး orange heart'], ['💜', 'ခရမ်းနှလုံး purple heart'], ['🖤', 'အနက်နှလုံး black heart']
+        ] },
+        { id: 'symbols', label: 'သင်္ကေတ/သဘာဝ', icon: '✨', items: [
+          ['✨', 'တောက်ပ sparkles magic'], ['🌟', 'ကြယ်တောက်ပ glowing star'], ['🌈', 'သက်တံ rainbow'],
+          ['☀️', 'နေ sun sunny'], ['🌙', 'လ moon night'], ['🌸', 'ချယ်ရီပန်း cherry blossom flower'],
+          ['🌺', 'ပန်း hibiscus flower'], ['🌻', 'နေကြာပန်း sunflower'], ['🌹', 'နှင်းဆီ rose flower'],
+          ['🌿', 'အရွက် leaf herb nature'], ['🍀', 'ကံကောင်းရွက် clover luck'], ['🌳', 'သစ်ပင် tree nature'],
+          ['🌴', 'အုန်းပင် palm tree beach'], ['🍂', 'ရွက်ကြွေ autumn leaves'], ['❄️', 'နှင်း snow cold winter'],
+          ['☔', 'ထီး umbrella rain'], ['🦋', 'လိပ်ပြာ butterfly'], ['🐰', 'ယုန် rabbit bunny'],
+          ['🐠', 'ငါး fish tropical'], ['🦉', 'ဇီးကွက် owl bird'], ['🔔', 'ခေါင်းလောင်း bell reminder'],
+          ['📌', 'ပင်အပ် pin important'], ['✅', 'မှန် check done ok'], ['❗', 'အရေးကြီး important exclamation'],
+          ['❓', 'မေးခွန်း question help'], ['♻️', 'ပြန်သုံးနိုင် recycle'], ['🕊️', 'ချိုးငှက် dove peace']
+        ] }
+      ];
+      const ICON_INDEX = new Map();
+      for (const cat of ICON_LIBRARY) {
+        for (const [icon, label] of cat.items) {
+          if (!ICON_INDEX.has(icon)) ICON_INDEX.set(icon, { icon, label, catId: cat.id, catLabel: cat.label });
+        }
+      }
+      function searchIcons(query) {
+        const q = String(query || '').trim().toLowerCase();
+        if (!q) return [...ICON_INDEX.values()];
+        return [...ICON_INDEX.values()].filter(i =>
+          i.icon === q || i.label.toLowerCase().includes(q) || i.catLabel.toLowerCase().includes(q) || i.catId.includes(q));
+      }
+      function findIconLabel(icon) {
+        const hit = ICON_INDEX.get(icon);
+        return hit ? hit.label.split(' ').slice(0, 2).join(' ') : 'ကိုယ်ပိုင် Icon';
+      }
+      /* Custom emoji/text: keep one emoji grapheme, or up to 4 text
+         graphemes (e.g. KBZ). Markup characters are stripped. */
+      function cleanIconInput(v, fallback = '⭐') {
+        const s = String(v ?? '').replace(/[<>&"'`]/g, '').trim();
+        if (!s) return fallback;
+        let parts;
+        try {
+          parts = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(x => x.segment);
+        } catch (_) { parts = [...s]; }
+        const first = parts[0] || '';
+        const isSymbol = /[^\x00-\x7F]/.test(first) && !/[\u1000-\u109F]/.test(first);
+        return (isSymbol ? first : parts.slice(0, 4).join('')).slice(0, 16) || fallback;
+      }
 
       const UI_STYLES = [
         { id: 'classic', label: 'အရင်ဒီဇိုင်း (Emerald)', short: 'Emerald', icon: '🌿', desc: 'စိမ်းလန်းတောက်ပသော Fintech ဒီဇိုင်း', swatch: 'linear-gradient(135deg,#10B981,#059669)' },
@@ -714,6 +954,7 @@
             onboardingDone: false,
             showMyanmarCal: true,
             showJapanCal: true,
+            categoryIcons: {},
             reportYear: y
           }
         };
@@ -783,7 +1024,7 @@
           .filter(w => w && typeof w === 'object')
           .map(w => ({
             id: cleanId(w.id, uid('w')), name: cleanText(w.name, 60) || 'ငွေအိတ်',
-            icon: cleanText(w.icon, 8) || '💳', color: cleanColor(w.color),
+            icon: cleanIconInput(w.icon, '💳'), color: cleanColor(w.color),
             openingBalance: cleanAmount(w.openingBalance, { allowZero: true, allowNegative: true }) ?? 0,
             _ts: ts(w._ts)
           }));
@@ -822,7 +1063,7 @@
         const customCategories = (Array.isArray(raw.customCategories) ? raw.customCategories : [])
           .filter(c => c && typeof c === 'object')
           .map(c => ({
-            id: cleanId(c.id, uid('cat')), icon: cleanText(c.icon, 8) || '🏷️',
+            id: cleanId(c.id, uid('cat')), icon: cleanIconInput(c.icon, '🏷️'),
             name: cleanText(c.name, 60) || 'အမျိုးအစား',
             type: c.type === 'income' ? 'income' : 'expense', _ts: ts(c._ts)
           }));
@@ -861,6 +1102,14 @@
         settings.pinCode = /^\d{4}$/.test(String(settings.pinCode || '')) ? String(settings.pinCode) : '';
         settings.pinHash = cleanText(settings.pinHash, 100);
         settings.pinEnabled = !!settings.pinEnabled && !!(settings.pinCode || settings.pinHash);
+        const categoryIcons = {};
+        if (settings.categoryIcons && typeof settings.categoryIcons === 'object') {
+          for (const [k, v] of Object.entries(settings.categoryIcons)) {
+            const id = cleanId(k, '');
+            if (id && typeof v === 'string' && v.trim()) categoryIcons[id] = cleanIconInput(v, '');
+          }
+        }
+        settings.categoryIcons = categoryIcons;
         return {
           version: 2,
           updatedAt: ts(raw.updatedAt) || Date.now(),
@@ -989,8 +1238,12 @@
       const SB_KEY = 'sb_publishable_TTe0Edac7tcvgn77Kns6Vw_ix7AVHXY';
       const ENTITY_COLLECTIONS = ['wallets', 'transactions', 'debts', 'templates', 'customCategories', 'recurring'];
 
+      const ENC_ITER = 600000; // PBKDF2-SHA256 iterations
+      const ENC_AAD_PREFIX = 'ngwe-sayin-finance-enc-v1';
+      const ENC_VERIFIER_CHECK = 'ngwe-sayin-enc-verifier-v1';
+
       const cloud = {
-        status: 'local', // 'local' | 'connecting' | 'synced' | 'syncing' | 'error' | 'offline'
+        status: 'local', // 'local'|'connecting'|'synced'|'syncing'|'error'|'offline'|'enc-locked'
         userId: '',
         userEmail: '',
         lastSyncedAt: null,
@@ -998,32 +1251,71 @@
         dirty: false,
         syncing: false,
         queued: false,
-        session: null
+        session: null,
+        /* Encrypted Sync (opt-in). key/decryptKeys are memory-only and are
+           never persisted; salt is public, verifier is ciphertext only. */
+        enc: {
+          enabled: false,
+          userId: '',
+          salt: '',
+          verifier: null, // {iv, ct} ciphertext of a known constant
+          key: null, // CryptoKey, this session only
+          decryptKeys: [], // [{key, salt}] tried against the remote envelope
+          remoteEncrypted: false,
+          conflict: false, // remote envelope does not fit the unlocked key
+          pendingDisable: false,
+          notified: false
+        }
       };
       try {
         const meta = JSON.parse(window.localStorage.getItem(LOCAL_SYNC_META_KEY) || '{}');
         cloud.dirty = !!meta.dirty;
         cloud.lastSyncedAt = meta.lastSyncedAt ? new Date(meta.lastSyncedAt) : null;
+        if (meta.enc && typeof meta.enc === 'object') {
+          cloud.enc.enabled = !!meta.enc.enabled;
+          cloud.enc.userId = typeof meta.enc.userId === 'string' ? meta.enc.userId : '';
+          cloud.enc.salt = typeof meta.enc.salt === 'string' ? meta.enc.salt : '';
+          if (meta.enc.verifier && typeof meta.enc.verifier.iv === 'string' && typeof meta.enc.verifier.ct === 'string') {
+            cloud.enc.verifier = { iv: meta.enc.verifier.iv, ct: meta.enc.verifier.ct };
+          }
+        }
       } catch (_) {}
       function saveSyncMeta() {
         try {
           window.localStorage.setItem(LOCAL_SYNC_META_KEY, JSON.stringify({
             dirty: cloud.dirty,
-            lastSyncedAt: cloud.lastSyncedAt ? cloud.lastSyncedAt.toISOString() : null
+            lastSyncedAt: cloud.lastSyncedAt ? cloud.lastSyncedAt.toISOString() : null,
+            enc: {
+              enabled: cloud.enc.enabled,
+              userId: cloud.enc.userId,
+              salt: cloud.enc.salt,
+              verifier: cloud.enc.verifier
+            }
           }));
         } catch (_) {}
+      }
+      /* Encryption applies to the account it was enabled for. A different
+         signed-in account gets its own row and is not forced into it. */
+      function isEncEnabled() {
+        return cloud.enc.enabled && (!cloud.enc.userId || !cloud.userId || cloud.enc.userId === cloud.userId);
+      }
+      function isEncLocked() {
+        return !!cloud.session && ((isEncEnabled() && !cloud.enc.key) || cloud.enc.conflict ||
+          (cloud.enc.remoteEncrypted && !cloud.enc.key));
       }
 
       function updateSyncStatusUI() {
         const el = document.getElementById('header-sync-status');
         if (!el) return;
         const localPart = localStorageAvailable ? '💾 စက်ထဲသိမ်းပြီး' : '⚠️ ယာယီမှတ်ဉာဏ်';
-        if (cloud.status === 'synced') el.textContent = `${localPart} • ☁️ ${cloud.userEmail || 'Sync ပြီး'}`;
-        else if (cloud.status === 'syncing') el.textContent = `${localPart} • ☁️ Sync လုပ်နေသည်...`;
+        const encMark = isEncEnabled() ? '🔐 ' : '';
+        if (cloud.status === 'enc-locked' || isEncLocked()) el.textContent = `${localPart} • 🔐 Encrypted Sync လော့ခ်ကျနေ`;
+        else if (cloud.status === 'synced') el.textContent = `${localPart} • ${encMark}☁️ ${cloud.userEmail || 'Sync ပြီး'}`;
+        else if (cloud.status === 'syncing') el.textContent = `${localPart} • ${encMark}☁️ Sync လုပ်နေသည်...`;
         else if (cloud.status === 'connecting') el.textContent = `${localPart} • ☁️ ချိတ်ဆက်နေသည်...`;
-        else if (cloud.status === 'offline') el.textContent = `${localPart} • ☁️ အော့ဖ်လိုင်း (ပြန်ချိတ်ရင် Sync မည်)`;
+        else if (cloud.status === 'offline') el.textContent = `${localPart} • ${encMark}☁️ အော့ဖ်လိုင်း (ပြန်ချိတ်ရင် Sync မည်)`;
         else if (cloud.status === 'error') el.textContent = `${localPart} • ☁️ Sync အမှား`;
-        else el.textContent = cloud.userEmail ? `${localPart} • ☁️ ${cloud.userEmail}` : `${localPart} • အော့ဖ်လိုင်းအဆင်သင့်`;
+        else el.textContent = cloud.userEmail ? `${localPart} • ${encMark}☁️ ${cloud.userEmail}` : `${localPart} • အော့ဖ်လိုင်းအဆင်သင့်`;
       }
       function refreshSettingsIfVisible() {
         if (ui.tab === 'settings') renderApp();
@@ -1132,6 +1424,92 @@
           delete copy.settings.pinEnabled;
         }
         return copy;
+      }
+
+      /* ---- Encrypted Sync crypto: PBKDF2-SHA256 600k -> AES-256-GCM ----
+         The envelope is all that ever reaches Supabase when enabled.
+         Plaintext inside is cloudPayload(state), so the PIN code/hash and
+         PIN on/off flag are stripped before encryption and never synced. */
+      function bytesToB64(bytes) {
+        let s = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+        return btoa(s);
+      }
+      function b64ToBytes(b64) {
+        const s = atob(String(b64 || ''));
+        const out = new Uint8Array(s.length);
+        for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+        return out;
+      }
+      function isEncryptedEnvelope(d) {
+        return !!(d && typeof d === 'object' && d.__enc === 1 && d.v === 1 &&
+          typeof d.salt === 'string' && typeof d.iv === 'string' && typeof d.ct === 'string');
+      }
+      /* Reject absurd KDF parameters from a tampered row before deriving. */
+      function validEncIter(iter) {
+        const n = iter === undefined ? ENC_ITER : Number(iter);
+        return Number.isInteger(n) && n >= 100000 && n <= 2000000 ? n : null;
+      }
+      function encAad() {
+        return new TextEncoder().encode(ENC_AAD_PREFIX + ':' + (cloud.userId || 'local'));
+      }
+      function requireSubtle() {
+        if (!window.crypto?.subtle) {
+          const err = new Error('WebCrypto မရနိုင်ပါ — HTTPS ဖြင့် ဖွင့်မှ Encrypted Sync သုံးနိုင်ပါသည်');
+          err.code = 'enc-unavailable';
+          throw err;
+        }
+        return window.crypto.subtle;
+      }
+      async function deriveEncKey(passphrase, saltB64, iter) {
+        const subtle = requireSubtle();
+        const base = await subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+        return subtle.deriveKey(
+          { name: 'PBKDF2', salt: b64ToBytes(saltB64), iterations: iter || ENC_ITER, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      }
+      async function encryptWithKey(key, saltB64, plainObj) {
+        const subtle = requireSubtle();
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const ct = await subtle.encrypt(
+          { name: 'AES-GCM', iv, additionalData: encAad() }, key,
+          new TextEncoder().encode(JSON.stringify(plainObj)));
+        return {
+          __enc: 1, v: 1, app: 'finance', kdf: 'PBKDF2-SHA256', iter: ENC_ITER,
+          salt: saltB64, iv: bytesToB64(iv), ct: bytesToB64(new Uint8Array(ct))
+        };
+      }
+      /* Throws on wrong passphrase / tampered ciphertext (GCM auth tag). */
+      async function decryptEnvelope(env, key) {
+        const subtle = requireSubtle();
+        const pt = await subtle.decrypt(
+          { name: 'AES-GCM', iv: b64ToBytes(env.iv), additionalData: encAad() }, key, b64ToBytes(env.ct));
+        return JSON.parse(new TextDecoder().decode(pt));
+      }
+      async function makeEncVerifier(key, saltB64) {
+        const env = await encryptWithKey(key, saltB64, { check: ENC_VERIFIER_CHECK });
+        return { iv: env.iv, ct: env.ct };
+      }
+      function setEncKey(key, saltB64) {
+        cloud.enc.key = key;
+        cloud.enc.salt = saltB64;
+        cloud.enc.decryptKeys = [{ key, salt: saltB64 }];
+        cloud.enc.remoteEncrypted = false;
+        cloud.enc.conflict = false;
+        cloud.enc.notified = false;
+      }
+      function clearEncKey() {
+        cloud.enc.key = null;
+        cloud.enc.decryptKeys = [];
+      }
+      function notifyEncLockedOnce() {
+        if (cloud.enc.notified) return;
+        const pinScreen = document.getElementById('pin-lock-screen');
+        if (pinScreen && !pinScreen.classList.contains('hidden')) return; // retry after PIN unlock
+        cloud.enc.notified = true;
+        showToast('🔐 Encrypted Sync လော့ခ်ကျနေပါသည် — Passphrase ဖွင့်မှ Sync ဆက်လုပ်ပါမည်', true, 'ဖွင့်မည်', () => openEncModal('unlock'));
       }
       const DEMO_TX_IDS = new Set(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5']);
       const DEMO_DEBT_IDS = new Set(['d_1', 'd_2']);
@@ -1266,13 +1644,57 @@
           if (manual) showToast('အော့ဖ်လိုင်းဖြစ်နေပါသည် — အင်တာနက်ပြန်ရရင် Sync လုပ်ပါမည်', true);
           return false;
         }
+        /* Encrypted opt-in on this device but passphrase not entered yet:
+           never fall back to a plaintext upload. Local data keeps working
+           offline; sync resumes after unlock. */
+        if (isEncEnabled() && !cloud.enc.key) {
+          cloud.status = 'enc-locked';
+          cloud.errorMsg = '🔐 Encrypted Sync လော့ခ်ကျနေပါသည် — Passphrase ဖွင့်မှ Sync ဆက်လုပ်ပါမည်';
+          cloud.dirty = true;
+          saveSyncMeta();
+          updateSyncStatusUI();
+          refreshSettingsIfVisible();
+          if (manual) showToast(cloud.errorMsg, true, 'ဖွင့်မည်', () => openEncModal('unlock'));
+          else notifyEncLockedOnce();
+          return false;
+        }
         cloud.syncing = true;
         cloud.status = 'syncing';
         cloud.errorMsg = '';
         updateSyncStatusUI();
         try {
           const rows = await sbRequest(`/rest/v1/finance_data?select=data,updated_at&user_id=eq.${cloud.userId}`);
-          const remote = Array.isArray(rows) && rows[0] ? rows[0].data : null;
+          const remoteRaw = Array.isArray(rows) && rows[0] ? rows[0].data : null;
+          let remote = null;
+          if (isEncryptedEnvelope(remoteRaw)) {
+            cloud.enc.remoteEncrypted = true;
+            /* Decrypt-merge-reencrypt. If no in-memory key fits (locked,
+               wrong passphrase, or passphrase rotated on another device),
+               upload NOTHING — the encrypted row is never overwritten. */
+            const candidates = cloud.enc.decryptKeys.length
+              ? cloud.enc.decryptKeys
+              : (cloud.enc.key ? [{ key: cloud.enc.key, salt: cloud.enc.salt }] : []);
+            let decrypted = null;
+            for (const c of candidates) {
+              try { decrypted = await decryptEnvelope(remoteRaw, c.key); break; } catch (_) {}
+            }
+            if (!decrypted || typeof decrypted !== 'object') {
+              cloud.enc.conflict = !!cloud.enc.key;
+              cloud.status = 'enc-locked';
+              cloud.errorMsg = '🔐 Cloud ဒေတာက Encrypted ဖြစ်နေပါသည် — Passphrase မှန်ဖြင့် ဖွင့်မှ Sync ဆက်လုပ်ပါမည် (Cloud ဒေတာကို မဖျက်ပါ)';
+              cloud.dirty = true;
+              saveSyncMeta();
+              updateSyncStatusUI();
+              refreshSettingsIfVisible();
+              if (manual) showToast(cloud.errorMsg, true, 'ဖွင့်မည်', () => openEncModal('unlock'));
+              else notifyEncLockedOnce();
+              return false;
+            }
+            remote = decrypted;
+          } else if (remoteRaw && typeof remoteRaw === 'object') {
+            cloud.enc.remoteEncrypted = false;
+            remote = remoteRaw; // plaintext row: merged below, then migrated if encryption is on
+          }
           if (remote && typeof remote === 'object') {
             const merged = isPristineDemo(state)
               ? (() => { const m = normalizeState(remote); m.settings.pinCode = state.settings.pinCode; m.settings.pinHash = state.settings.pinHash; m.settings.pinEnabled = state.settings.pinEnabled; return m; })()
@@ -1286,21 +1708,36 @@
               renderApp();
             }
           }
+          const uploadData = isEncEnabled()
+            ? await encryptWithKey(cloud.enc.key, cloud.enc.salt, cloudPayload(state))
+            : cloudPayload(state);
           await sbRequest('/rest/v1/finance_data', {
             method: 'POST',
             prefer: 'resolution=merge-duplicates,return=minimal',
-            body: { user_id: cloud.userId, data: cloudPayload(state), updated_at: new Date().toISOString() }
+            body: { user_id: cloud.userId, data: uploadData, updated_at: new Date().toISOString() }
           });
+          /* Rotation/disable finished: drop any old decrypt key. */
+          if (isEncEnabled() && cloud.enc.key) {
+            cloud.enc.decryptKeys = [{ key: cloud.enc.key, salt: cloud.enc.salt }];
+            cloud.enc.remoteEncrypted = true;
+          } else if (cloud.enc.pendingDisable) {
+            cloud.enc.pendingDisable = false;
+            cloud.enc.salt = '';
+            cloud.enc.verifier = null;
+            cloud.enc.remoteEncrypted = false;
+            clearEncKey();
+          }
+          cloud.enc.conflict = false;
           cloud.status = 'synced';
           cloud.dirty = false;
           cloud.lastSyncedAt = new Date();
           saveSyncMeta();
           updateSyncStatusUI();
           refreshSettingsIfVisible();
-          if (manual) showToast('☁️ Sync အောင်မြင်စွာ ပြီးစီးပါပြီ');
+          if (manual) showToast(isEncEnabled() ? '🔐 Encrypted Sync အောင်မြင်စွာ ပြီးစီးပါပြီ' : '☁️ Sync အောင်မြင်စွာ ပြီးစီးပါပြီ');
           return true;
         } catch (err) {
-          cloud.errorMsg = describeSyncError(err);
+          cloud.errorMsg = err.code === 'enc-unavailable' ? err.message : describeSyncError(err);
           cloud.status = (err.code === 'network' || !navigator.onLine) ? 'offline' : 'error';
           cloud.dirty = true;
           saveSyncMeta();
@@ -1312,6 +1749,252 @@
           cloud.syncing = false;
           if (cloud.queued) { cloud.queued = false; setTimeout(() => syncNow(false), 300); }
         }
+      }
+
+      /* ---- Encrypted Sync actions (enable / unlock / change / disable) ---- */
+      async function fetchRemoteRaw() {
+        const rows = await sbRequest(`/rest/v1/finance_data?select=data,updated_at&user_id=eq.${cloud.userId}`);
+        return Array.isArray(rows) && rows[0] ? rows[0].data : null;
+      }
+      async function enableEncryption(passphrase) {
+        const prev = {
+          enabled: cloud.enc.enabled, userId: cloud.enc.userId, salt: cloud.enc.salt,
+          verifier: cloud.enc.verifier, key: cloud.enc.key, decryptKeys: cloud.enc.decryptKeys
+        };
+        const salt = bytesToB64(window.crypto.getRandomValues(new Uint8Array(16)));
+        const key = await deriveEncKey(passphrase, salt, ENC_ITER);
+        cloud.enc.enabled = true;
+        cloud.enc.userId = cloud.userId;
+        setEncKey(key, salt);
+        cloud.enc.verifier = await makeEncVerifier(key, salt);
+        saveSyncMeta();
+        const ok = await syncNow(false);
+        if (!ok && cloud.enc.conflict) {
+          /* Another device already encrypted this account with a different
+             passphrase. Revert this new one; unlock with the original. */
+          Object.assign(cloud.enc, prev);
+          cloud.enc.remoteEncrypted = true;
+          cloud.enc.conflict = false;
+          cloud.status = 'enc-locked';
+          saveSyncMeta();
+          updateSyncStatusUI();
+          renderApp();
+          showToast('Cloud မှာ Encrypted ဒေတာ ရှိနှင့်ပြီးသားပါ — မူလ Passphrase ဖြင့် ဖွင့်ပါ', true, 'ဖွင့်မည်', () => openEncModal('unlock'));
+          return false;
+        }
+        renderApp();
+        if (ok) showToast('🔐 Encrypted Sync ဖွင့်ပြီးပါပြီ — Cloud မှာ Ciphertext သာ သိမ်းပါမည်');
+        else showToast('🔐 Encrypted Sync ဖွင့်ထားပါသည် — အင်တာနက်ပြန်ရရင် Ciphertext သာ တင်ပါမည်');
+        return true;
+      }
+      /* Returns {ok:true} | {ok:false, reason:'wrong'|'need-confirm'|'error', message} */
+      async function unlockEncryption(passphrase) {
+        let remoteRaw = null;
+        let fetchOk = false;
+        if (navigator.onLine) {
+          try { remoteRaw = await fetchRemoteRaw(); fetchOk = true; }
+          catch (err) {
+            if (err.code !== 'network') return { ok: false, reason: 'error', message: describeSyncError(err) };
+          }
+        }
+        if (isEncryptedEnvelope(remoteRaw)) {
+          cloud.enc.remoteEncrypted = true;
+          const iter = validEncIter(remoteRaw.iter);
+          if (!iter) return { ok: false, reason: 'error', message: 'Cloud Encrypted ဒေတာ ပုံစံမမှန်ပါ — မထိဘဲ ထားထားပါသည်' };
+          const key = await deriveEncKey(passphrase, remoteRaw.salt, iter);
+          let decrypted = null;
+          try { decrypted = await decryptEnvelope(remoteRaw, key); } catch (_) {}
+          if (!decrypted || typeof decrypted !== 'object') return { ok: false, reason: 'wrong' };
+          cloud.enc.enabled = true;
+          cloud.enc.userId = cloud.userId;
+          setEncKey(key, remoteRaw.salt);
+          cloud.enc.verifier = await makeEncVerifier(key, remoteRaw.salt);
+          saveSyncMeta();
+          return { ok: true };
+        }
+        if (cloud.enc.verifier && cloud.enc.salt) {
+          const key = await deriveEncKey(passphrase, cloud.enc.salt, ENC_ITER);
+          let verified = false;
+          try {
+            const v = await decryptEnvelope(cloud.enc.verifier, key);
+            verified = v && v.check === ENC_VERIFIER_CHECK;
+          } catch (_) {}
+          if (!verified) return { ok: false, reason: 'wrong' };
+          cloud.enc.enabled = true;
+          cloud.enc.userId = cloud.userId;
+          setEncKey(key, cloud.enc.salt);
+          saveSyncMeta();
+          return { ok: true };
+        }
+        if (fetchOk) return { ok: false, reason: 'need-confirm' };
+        return { ok: false, reason: 'error', message: 'အင်တာနက် မချိတ်နိုင်ပါ — ချိတ်ပြီးမှ Passphrase ဖွင့်ပါ' };
+      }
+      async function changeEncryption(newPassphrase) {
+        if (!cloud.enc.key) return false;
+        if (!navigator.onLine) { showToast('Passphrase ပြောင်းရန် အင်တာနက် လိုပါသည်', true); return false; }
+        if (!(await syncNow(false))) {
+          showToast('အရင် Sync အောင်မြင်မှ Passphrase ပြောင်းနိုင်ပါသည်', true);
+          renderApp();
+          return false;
+        }
+        const oldKey = cloud.enc.key;
+        const oldSalt = cloud.enc.salt;
+        const newSalt = bytesToB64(window.crypto.getRandomValues(new Uint8Array(16)));
+        const newKey = await deriveEncKey(newPassphrase, newSalt, ENC_ITER);
+        cloud.enc.key = newKey;
+        cloud.enc.salt = newSalt;
+        cloud.enc.decryptKeys = [{ key: oldKey, salt: oldSalt }, { key: newKey, salt: newSalt }];
+        const ok = await syncNow(false);
+        if (!ok) {
+          cloud.enc.key = oldKey;
+          cloud.enc.salt = oldSalt;
+          cloud.enc.decryptKeys = [{ key: oldKey, salt: oldSalt }];
+          cloud.enc.conflict = false;
+          saveSyncMeta();
+          renderApp();
+          showToast('Passphrase မပြောင်းဖြစ်ပါ — မူလ Passphrase အတိုင်းပဲ ရှိပါသေးသည်', true);
+          return false;
+        }
+        cloud.enc.verifier = await makeEncVerifier(newKey, newSalt);
+        saveSyncMeta();
+        renderApp();
+        showToast('🔐 Passphrase အသစ် ပြောင်းပြီးပါပြီ — အခြားစက်များမှာ Passphrase အသစ် သုံးပါ');
+        return true;
+      }
+      async function disableEncryption() {
+        if (!cloud.enc.key) return false;
+        if (!navigator.onLine) { showToast('Encrypted ပိတ်ရန် အင်တာနက် လိုပါသည်', true); return false; }
+        if (!(await syncNow(false))) {
+          showToast('အရင် Sync အောင်မြင်မှ Encrypted ပိတ်နိုင်ပါသည်', true);
+          renderApp();
+          return false;
+        }
+        const oldKey = cloud.enc.key;
+        const oldSalt = cloud.enc.salt;
+        cloud.enc.enabled = false;
+        cloud.enc.pendingDisable = true;
+        cloud.enc.key = null;
+        cloud.enc.decryptKeys = [{ key: oldKey, salt: oldSalt }];
+        const ok = await syncNow(false);
+        if (!ok) {
+          cloud.enc.enabled = true;
+          cloud.enc.pendingDisable = false;
+          cloud.enc.key = oldKey;
+          cloud.enc.salt = oldSalt;
+          cloud.enc.decryptKeys = [{ key: oldKey, salt: oldSalt }];
+          cloud.enc.conflict = false;
+          saveSyncMeta();
+          renderApp();
+          showToast('Encrypted မပိတ်ဖြစ်ပါ — Encrypted အတိုင်းပဲ ရှိပါသေးသည်', true);
+          return false;
+        }
+        saveSyncMeta();
+        renderApp();
+        showToast('🔓 Encrypted Sync ပိတ်ပြီးပါပြီ — Cloud မှာ Plaintext ပြန်သိမ်းပါမည်');
+        return true;
+      }
+      function lockEncryptionNow() {
+        clearEncKey();
+        cloud.enc.notified = false;
+        cloud.status = 'enc-locked';
+        cloud.dirty = true;
+        saveSyncMeta();
+        updateSyncStatusUI();
+        renderApp();
+        showToast('🔒 Encrypted Sync လော့ခ်ချလိုက်ပါပြီ — နောက် Sync အတွက် Passphrase ပြန်ဖွင့်ပါ');
+      }
+      function openEncModal(mode) {
+        if (!cloud.session) { showToast('Encrypted Sync အတွက် အရင် Sign in ဝင်ပေးပါ', true); return; }
+        const pinScreen = document.getElementById('pin-lock-screen');
+        if (pinScreen && !pinScreen.classList.contains('hidden')) {
+          showToast('အရင် PIN ဖြင့် လော့ခ်ဖွင့်ပါ', true);
+          return;
+        }
+        const titles = {
+          enable: '🔐 Encrypted Sync ဖွင့်မည်',
+          unlock: '🔓 Passphrase ဖြင့် ဖွင့်မည်',
+          change: '🔐 Passphrase အသစ် ပြောင်းမည်'
+        };
+        const descs = {
+          enable: 'Passphrase အသစ် သတ်မှတ်ပါ။ Cloud မှာ Ciphertext သာ သိမ်းပြီး Passphrase မသိသူ (Server အပါအဝင်) ဖတ်မရပါ။ အကောင့် Password / PIN နှင့် မတူသော ရှည်သည့် စကားစု သုံးပြီး သီးခြား သိမ်းထားပါ။ <b>Passphrase မေ့ရင် Cloud backup ပြန်မရပါ</b> (စက်ထဲကဒေတာတော့ ကျန်ပါမည်)။',
+          unlock: 'Encrypted Sync Passphrase ရိုက်ထည့်ပါ။ မှားရင် Cloud ဒေတာကို လုံးဝ မထိပါ။',
+          change: 'Passphrase အသစ် သတ်မှတ်ပါ။ ပြီးရင် အခြားစက်များမှာ Passphrase အသစ်ဖြင့်သာ ဖွင့်နိုင်ပါမည်။ <b>မေ့ရင် Cloud backup ပြန်မရပါ။</b>'
+        };
+        const needConfirm = mode === 'enable' || mode === 'change';
+        openModal(`
+          <form id="enc-form" class="p-6 space-y-4">
+            <h3 class="text-lg font-semibold">${titles[mode]}</h3>
+            <p class="text-sm leading-relaxed text-[#444746] dark:text-[#C4C7C5]">${descs[mode]}</p>
+            <div style="position:relative">
+              <input type="password" id="enc-pass" required autocomplete="${mode === 'unlock' ? 'current-password' : 'new-password'}"
+                placeholder="Passphrase${needConfirm ? ' (အနည်းဆုံး ၈ လုံး၊ ရှည်လေ ကောင်းလေ)' : ''}"
+                style="padding-right:48px" class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />
+              <button type="button" id="enc-pass-toggle" style="position:absolute;right:4px;top:50%;transform:translateY(-50%)" class="w-10 h-10 rounded-full text-sm" aria-label="Passphrase ပြရန်/ဖုံးရန်">👁️</button>
+            </div>
+            ${needConfirm ? `
+            <input type="password" id="enc-pass2" required autocomplete="new-password" placeholder="Passphrase အတည်ပြုရန် ထပ်ရိုက်ပါ"
+              class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" />` : ''}
+            <p id="enc-msg" class="text-xs text-[#C5221F] dark:text-[#F28B82] min-h-[1rem]" aria-live="polite"></p>
+            <div class="flex gap-2">
+              <button type="button" id="enc-cancel" class="flex-1 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">မလုပ်တော့ပါ</button>
+              <button type="submit" id="enc-submit" class="flex-1 py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">${mode === 'unlock' ? '🔓 ဖွင့်မည်' : '🔐 အတည်ပြုမည်'}</button>
+            </div>
+          </form>
+        `);
+        const msgEl = document.getElementById('enc-msg');
+        const submitBtn = document.getElementById('enc-submit');
+        document.getElementById('enc-cancel').onclick = closeModal;
+        document.getElementById('enc-pass-toggle').onclick = () => {
+          const input = document.getElementById('enc-pass');
+          input.type = input.type === 'password' ? 'text' : 'password';
+        };
+        document.getElementById('enc-form').onsubmit = async (e) => {
+          e.preventDefault();
+          const pass = document.getElementById('enc-pass').value;
+          if (needConfirm) {
+            const pass2 = document.getElementById('enc-pass2').value;
+            if (pass.length < 8) { msgEl.textContent = 'Passphrase အနည်းဆုံး ၈ လုံး ထားပါ (ရှည်တဲ့ စကားစု ပိုကောင်းပါသည်)'; return; }
+            if (pass !== pass2) { msgEl.textContent = 'Passphrase နှစ်ခု မတူပါ — ပြန်စစ်ပါ'; return; }
+          } else if (!pass) { msgEl.textContent = 'Passphrase ထည့်ပါ'; return; }
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'လုပ်နေသည်...';
+          msgEl.textContent = '';
+          try {
+            if (mode === 'enable') {
+              if (await enableEncryption(pass)) closeModal();
+              else { submitBtn.disabled = false; submitBtn.textContent = '🔐 အတည်ပြုမည်'; }
+            } else if (mode === 'change') {
+              if (await changeEncryption(pass)) closeModal();
+              else { submitBtn.disabled = false; submitBtn.textContent = '🔐 အတည်ပြုမည်'; }
+            } else {
+              const result = await unlockEncryption(pass);
+              if (result.ok) {
+                closeModal();
+                showToast('🔓 Passphrase မှန်ပါသည် — Sync လုပ်နေသည်');
+                renderApp();
+                await syncNow(true);
+                renderApp();
+              } else if (result.reason === 'wrong') {
+                document.getElementById('enc-pass').value = '';
+                msgEl.textContent = 'Passphrase မှားနေပါသည် — Cloud ဒေတာကို မထိပါ။ ထပ်စမ်းပါ';
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🔓 ဖွင့်မည်';
+              } else if (result.reason === 'need-confirm') {
+                closeModal();
+                showToast('Cloud မှာ Encrypted ဒေတာ မရှိသေးပါ — Passphrase အသစ် သတ်မှတ်ပါ');
+                openEncModal('enable');
+              } else {
+                msgEl.textContent = result.message || 'ဖွင့်မရပါ';
+                submitBtn.disabled = false;
+                submitBtn.textContent = '🔓 ဖွင့်မည်';
+              }
+            }
+          } catch (err) {
+            msgEl.textContent = err.code === 'enc-unavailable' ? err.message : 'မအောင်မြင်ပါ: ' + err.message;
+            submitBtn.disabled = false;
+            submitBtn.textContent = mode === 'unlock' ? '🔓 ဖွင့်မည်' : '🔐 အတည်ပြုမည်';
+          }
+        };
       }
 
       async function sbSignUp(email, password) {
@@ -1330,6 +2013,10 @@
       async function sbSignOut() {
         try { await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch (_) {}
         saveSession(null);
+        clearEncKey(); // passphrase key never outlives the session
+        cloud.enc.remoteEncrypted = false;
+        cloud.enc.conflict = false;
+        cloud.enc.notified = false;
         cloud.status = 'local';
         cloud.errorMsg = '';
         updateSyncStatusUI();
@@ -1338,6 +2025,8 @@
       }
       async function sbDeleteCloudData() {
         await sbRequest(`/rest/v1/finance_data?user_id=eq.${cloud.userId}`, { method: 'DELETE', prefer: 'return=minimal' });
+        cloud.enc.remoteEncrypted = false;
+        cloud.enc.conflict = false;
         cloud.dirty = false;
         saveSyncMeta();
       }
@@ -1394,15 +2083,20 @@
       }
 
       /* ==================== CORE CALCULATIONS ==================== */
+      function withCategoryIcon(cat) {
+        const override = state.settings.categoryIcons?.[cat.id];
+        return override ? { ...cat, icon: override } : cat;
+      }
       function getAllCategories(type) {
         const base = type === 'income' ? DEFAULT_INCOME_CATS : DEFAULT_EXPENSE_CATS;
         const custom = (state.customCategories || []).filter(c => c.type === type);
-        return [...base, ...custom];
+        return [...base.map(withCategoryIcon), ...custom];
       }
       function getCategoryById(id, type) {
         if (id === 'transfer') return { id: 'transfer', name: 'ငွေလွှဲ', icon: '🔁' };
         const all = [...DEFAULT_EXPENSE_CATS, ...DEFAULT_INCOME_CATS, ...(state.customCategories || [])];
-        return all.find(c => c.id === id) || { id, name: type === 'income' ? 'ဝင်ငွေ' : 'အသုံးစရိတ်', icon: '🏷️' };
+        const found = all.find(c => c.id === id);
+        return found ? withCategoryIcon(found) : { id, name: type === 'income' ? 'ဝင်ငွေ' : 'အသုံးစရိတ်', icon: '🏷️' };
       }
 
       function computeWalletBalance(walletId, dataObj = state) {
@@ -1562,6 +2256,7 @@
             pinFailCount = 0; pinLockUntil = 0; savePinLockMeta();
             document.getElementById('pin-lock-screen').classList.add('hidden');
             ui.pinInput = '';
+            if (isEncLocked()) notifyEncLockedOnce();
           } else {
             pinFailCount++;
             const dots = document.getElementById('pin-dots');
@@ -1642,6 +2337,159 @@
       }
       function closeModal() {
         document.getElementById('modal-backdrop').classList.add('hidden');
+      }
+
+      /* ==================== ICON PICKER ====================
+         Searchable, categorized symbol picker with custom emoji/text.
+         The chosen value lives in input#<prefix>-icon so existing save
+         handlers (w-icon, cc-icon) keep working unchanged. */
+      function iconPickerHTML(prefix, initial, label = 'အိုင်ကွန်') {
+        const safeInitial = cleanIconInput(initial, '⭐');
+        return `
+        <div class="space-y-2.5" data-icon-picker="${prefix}">
+          <div class="flex items-center gap-3">
+            <span class="icon-chip icon-chip-lg" data-icon-preview aria-hidden="true">${escapeHtml(safeInitial)}</span>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-medium">${escapeHtml(label)}</p>
+              <p class="text-xs text-[#747775] dark:text-[#C4C7C5] truncate" data-icon-label>${escapeHtml(findIconLabel(safeInitial))}</p>
+            </div>
+            <button type="button" data-icon-toggle aria-expanded="false"
+              class="px-4 py-2.5 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD] text-xs font-semibold shrink-0">🎨 Icon ရွေးမည်</button>
+          </div>
+          <div class="icon-picker-panel" data-icon-panel>
+            <div class="space-y-2.5 pt-1">
+              <input type="search" data-icon-search placeholder="🔍 Icon ရှာရန် — ဥပမာ ကော်ဖီ / coffee / ကား"
+                class="w-full px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm outline-none" aria-label="Icon ရှာရန်" />
+              <div class="icon-cat-row" data-icon-cats role="tablist" aria-label="Icon အမျိုးအစားများ"></div>
+              <div class="icon-grid" data-icon-grid></div>
+              <p class="hidden text-xs text-[#747775] text-center py-3" data-icon-empty>ရှာမတွေ့ပါ — အခြားစကားလုံးဖြင့် စမ်းပါ သို့မဟုတ် အောက်မှာ ကိုယ်ပိုင် Emoji ထည့်ပါ</p>
+              <div class="flex items-center gap-2">
+                <input type="text" id="${prefix}-icon" value="${escapeHtml(safeInitial)}" maxlength="16"
+                  style="width:96px" class="px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center text-base outline-none"
+                  aria-label="ကိုယ်ပိုင် Emoji သို့မဟုတ် စာသား" />
+                <p class="text-[11px] text-[#747775] dark:text-[#C4C7C5] leading-relaxed">ကိုယ်ပိုင် Emoji / စာတိုလေး (ဥပမာ KBZ) ကိုယ်တိုင် ရိုက်ထည့်နိုင်ပါသည်</p>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }
+      function bindIconPicker(prefix, { defaultCat = 'food', startOpen = false } = {}) {
+        const root = document.querySelector(`[data-icon-picker="${prefix}"]`);
+        if (!root) return null;
+        const preview = root.querySelector('[data-icon-preview]');
+        const labelEl = root.querySelector('[data-icon-label]');
+        const toggleBtn = root.querySelector('[data-icon-toggle]');
+        const panel = root.querySelector('[data-icon-panel]');
+        const searchInput = root.querySelector('[data-icon-search]');
+        const catsEl = root.querySelector('[data-icon-cats]');
+        const gridEl = root.querySelector('[data-icon-grid]');
+        const emptyEl = root.querySelector('[data-icon-empty]');
+        const customInput = root.querySelector(`#${prefix}-icon`);
+        let activeCat = ICON_LIBRARY.some(c => c.id === defaultCat) ? defaultCat : 'food';
+        const initialHit = ICON_INDEX.get(cleanIconInput(customInput.value, '⭐'));
+        if (initialHit && !defaultCat) activeCat = initialHit.catId;
+
+        const currentValue = () => cleanIconInput(customInput.value, '⭐');
+        function setValue(icon, { pop = false, fromGrid = false } = {}) {
+          const value = cleanIconInput(icon, '⭐');
+          if (fromGrid) customInput.value = value;
+          preview.textContent = value;
+          labelEl.textContent = findIconLabel(value);
+          gridEl.querySelectorAll('.icon-grid-btn').forEach(b => {
+            const selected = b.dataset.icon === value;
+            b.classList.toggle('selected', selected);
+            b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+          });
+          if (pop) {
+            preview.classList.remove('icon-pop');
+            void preview.offsetWidth;
+            preview.classList.add('icon-pop');
+          }
+        }
+        function renderCats() {
+          catsEl.innerHTML = '';
+          const frag = document.createDocumentFragment();
+          for (const cat of ICON_LIBRARY) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'icon-cat-btn' + (cat.id === activeCat && !searchInput.value.trim() ? ' active' : '');
+            btn.textContent = `${cat.icon} ${cat.label}`;
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', cat.id === activeCat ? 'true' : 'false');
+            btn.onclick = () => { activeCat = cat.id; searchInput.value = ''; renderCats(); renderGrid(); };
+            frag.appendChild(btn);
+          }
+          catsEl.appendChild(frag);
+        }
+        function renderGrid() {
+          const query = searchInput.value.trim();
+          const items = query
+            ? searchIcons(query)
+            : (ICON_LIBRARY.find(c => c.id === activeCat)?.items || []).map(([icon, label]) => ({ icon, label }));
+          gridEl.innerHTML = '';
+          const frag = document.createDocumentFragment();
+          const value = currentValue();
+          for (const item of items) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'icon-grid-btn' + (item.icon === value ? ' selected' : '');
+            btn.dataset.icon = item.icon;
+            btn.textContent = item.icon;
+            btn.title = item.label;
+            btn.setAttribute('aria-label', item.label);
+            btn.setAttribute('aria-pressed', item.icon === value ? 'true' : 'false');
+            frag.appendChild(btn);
+          }
+          gridEl.appendChild(frag);
+          emptyEl.classList.toggle('hidden', items.length > 0);
+          gridEl.classList.toggle('hidden', items.length === 0);
+        }
+        gridEl.addEventListener('click', (e) => {
+          const btn = e.target.closest('.icon-grid-btn');
+          if (btn) setValue(btn.dataset.icon, { pop: true, fromGrid: true });
+        });
+        searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+        let searchTimer = null;
+        searchInput.addEventListener('input', () => {
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(() => { renderCats(); renderGrid(); }, 70);
+        });
+        customInput.addEventListener('input', () => setValue(customInput.value));
+        customInput.addEventListener('blur', () => { customInput.value = currentValue(); setValue(customInput.value); });
+        function setOpen(open) {
+          panel.classList.toggle('open', open);
+          toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          toggleBtn.textContent = open ? '✕ ပိတ်မည်' : '🎨 Icon ရွေးမည်';
+        }
+        toggleBtn.onclick = () => setOpen(!panel.classList.contains('open'));
+        renderCats();
+        renderGrid();
+        setValue(customInput.value);
+        if (startOpen) setOpen(true);
+        return { getValue: currentValue, setOpen };
+      }
+      function openIconPickerModal({ title, initial, onSave, onReset = null }) {
+        openModal(`
+          <form id="icon-pick-form" class="p-6 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-lg font-semibold truncate">${escapeHtml(title)}</h3>
+              <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10 shrink-0" aria-label="ပိတ်ရန်">✕</button>
+            </div>
+            ${iconPickerHTML('pick', initial, 'ရွေးထားသော Icon')}
+            <div class="flex gap-2 pt-1">
+              ${onReset ? '<button type="button" id="icon-pick-reset" class="px-4 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">မူလ Icon</button>' : ''}
+              <button type="submit" class="flex-1 py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">သိမ်းမည်</button>
+            </div>
+          </form>
+        `);
+        const picker = bindIconPicker('pick', { defaultCat: ICON_INDEX.get(cleanIconInput(initial, '⭐'))?.catId || 'food', startOpen: true });
+        document.getElementById('m-close').onclick = closeModal;
+        const resetBtn = document.getElementById('icon-pick-reset');
+        if (resetBtn) resetBtn.onclick = () => onReset();
+        document.getElementById('icon-pick-form').onsubmit = (e) => {
+          e.preventDefault();
+          onSave(picker ? picker.getValue() : cleanIconInput(document.getElementById('pick-icon').value, '⭐'));
+        };
       }
 
       /* ==================== NAV & RENDER ROOT ==================== */
@@ -1767,7 +2615,7 @@
                 return `
                   <div class="m3-card rounded-[22px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-4 flex flex-col justify-between gap-2">
                     <div class="flex items-center justify-between gap-1">
-                      <span class="w-9 h-9 rounded-xl flex items-center justify-center text-lg" style="background:${w.color}20">${escapeHtml(w.icon)}</span>
+                      <span class="icon-chip w-10 h-10 text-lg" style="background:${w.color}22">${escapeHtml(w.icon)}</span>
                       <button type="button" data-edit-wallet="${w.id}" class="edit-wallet-btn text-xs text-[#444746] dark:text-[#C4C7C5] hover:underline px-1.5 py-0.5">ပြင်</button>
                     </div>
                     <div>
@@ -1935,7 +2783,7 @@
         return `
           <div class="py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <span class="w-10 h-10 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh flex items-center justify-center text-lg shrink-0">${escapeHtml(cat.icon)}</span>
+              <span class="icon-chip w-10 h-10 text-xl">${escapeHtml(cat.icon)}</span>
               <div class="min-w-0">
                 <p class="text-sm font-medium truncate">${escapeHtml(tx.note || cat.name)}${DEMO_TX_IDS.has(tx.id) ? ' <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#FEF7E0] text-[#8D5B00] font-semibold align-middle">နမူနာ</span>' : ''}</p>
                 <p class="text-xs text-[#747775] dark:text-[#C4C7C5] truncate">${tx.date} • ${escapeHtml(walletLabel)} • ${escapeHtml(cat.name)}</p>
@@ -2347,12 +3195,25 @@
           ? cloud.lastSyncedAt.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
           : '—';
         const statusText = cloud.session
-          ? (cloud.status === 'syncing' ? '☁️ Sync လုပ်နေသည်...'
+          ? (cloud.status === 'enc-locked' || isEncLocked() ? '🔐 Encrypted Sync လော့ခ်ကျနေ — Passphrase ဖွင့်မှ Sync မည်'
+            : cloud.status === 'syncing' ? '☁️ Sync လုပ်နေသည်...'
             : cloud.status === 'offline' ? '☁️ အော့ဖ်လိုင်း — ပြန်ချိတ်ရင် Sync မည်'
             : cloud.status === 'error' ? '⚠️ ' + escapeHtml(cloud.errorMsg || 'Sync အမှား')
             : isCloudSynced ? `✅ Sync ပြီး (${lastSyncStr})`
             : `☁️ ချိတ်ဆက်ပြီး (နောက်ဆုံး Sync: ${lastSyncStr})`)
           : 'မဝင်ရသေးပါ — အော့ဖ်လိုင်းဖြင့် အပြည့်အဝ သုံးနိုင်ပါသည်';
+        const encOn = isEncEnabled();
+        const encStatusText = !cloud.session
+          ? 'Sign in ဝင်ပြီးမှ ဖွင့်နိုင်ပါသည်'
+          : cloud.enc.conflict
+            ? '⚠️ Cloud Passphrase ပြောင်းထားပုံရသည် — Passphrase အသစ်ဖြင့် ပြန်ဖွင့်ပါ'
+            : encOn && cloud.enc.key
+              ? '🔐 ဖွင့်ထား၊ ဒီ session မှာ ဖွင့်ပြီး (Ciphertext သာ တက်ပါမည်)'
+              : encOn
+                ? '🔐 ဖွင့်ထား၊ လော့ခ်ကျနေ — Passphrase ဖွင့်မှ Sync မည်'
+                : cloud.enc.remoteEncrypted
+                  ? '🔐 Cloud ဒေတာ Encrypted ဖြစ်နေပါသည် — Passphrase ဖွင့်ပါ'
+                  : '🔓 မဖွင့်ရသေး (Plaintext Sync)';
         const financeSql = [
           'create table if not exists public.finance_data (',
           '  user_id uuid primary key references auth.users(id) on delete cascade,',
@@ -2394,7 +3255,7 @@
                 <p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-0.5">AI Studio Demo / Forest နှင့် အကောင့်တစ်ခုတည်း သုံးနိုင်ပါသည်။ စာရင်းအားလုံး (ငွေအိတ်၊ အကြွေး၊ ဘတ်ဂျက်၊ ပုံမှန်စာရင်း) Sync ဖြစ်ပြီး PIN ကတော့ စက်ထဲမှာပဲ နေပါမည်။</p>
               </div>
               <span class="text-xs px-3 py-1 rounded-full font-medium ${isCloudSynced ? 'bg-[#E6F4EA] text-[#137333]' : 'bg-m3-primaryCont text-m3-onPrimaryCont'}">
-                ${cloud.session ? '☁️ Cloud + 💾 Local' : '💾 Offline Local Ready'}
+                ${cloud.session ? (encOn ? '🔐 Encrypted Cloud + 💾 Local' : '☁️ Cloud + 💾 Local') : '💾 Offline Local Ready'}
               </span>
             </div>
 
@@ -2425,6 +3286,25 @@
               <button type="button" id="sb-recover-btn" class="text-xs font-medium text-m3-primary dark:text-m3-darkPrimary underline underline-offset-4 px-1 py-1">Password မေ့သွားပါသလား? Reset Email ပို့မည်</button>
               <p id="sb-auth-msg" class="text-xs text-[#C5221F] dark:text-[#F28B82]"></p>
             </form>`}
+
+            <!-- Encrypted Sync (opt-in) -->
+            <div class="p-3.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh space-y-2.5">
+              <div>
+                <p class="text-xs font-semibold">🔐 Encrypted Sync (ရွေးချယ်နိုင်သည်) — ${encStatusText}</p>
+                <p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-1 leading-relaxed">ဖွင့်ထားရင် Passphrase ဖြင့် ဒီစက်ထဲမှာပဲ Encrypt လုပ်ပြီး Cloud မှာ Ciphertext သာ သိမ်းပါမည် (PBKDF2-SHA256 600,000 + AES-256-GCM)။ Passphrase ကို စက်ထဲ/Cloud မှာ မသိမ်းပါ၊ PIN hash လည်း Sync မလုပ်ပါ။ စက်ထဲကဒေတာကတော့ ပုံမှန်အတိုင်းဖြစ်ပြီး PIN လော့ခ်က ကာကွယ်ပါသည်။ <b>Passphrase မေ့ရင် Cloud backup ပြန်မရပါ</b> — သီးခြား သိမ်းထားပါ။</p>
+              </div>
+              ${cloud.session ? `
+              <div class="flex flex-wrap gap-2">
+                ${!encOn && !cloud.enc.remoteEncrypted ? `
+                <button type="button" id="enc-enable-btn" class="px-4 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-semibold">🔐 Encrypted Sync ဖွင့်မည်</button>` : ''}
+                ${((encOn || cloud.enc.remoteEncrypted) && !cloud.enc.key) || cloud.enc.conflict ? `
+                <button type="button" id="enc-unlock-btn" class="px-4 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-semibold">🔓 Passphrase ဖြင့် ဖွင့်မည်</button>` : ''}
+                ${encOn && cloud.enc.key && !cloud.enc.conflict ? `
+                <button type="button" id="enc-lock-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD] text-xs font-medium">🔒 ယခုလော့ခ်ချမည်</button>
+                <button type="button" id="enc-change-btn" class="px-4 py-2 rounded-full bg-white dark:bg-m3-darkLow text-xs font-medium">Passphrase ပြောင်းမည်</button>
+                <button type="button" id="enc-disable-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-medium">Encrypted ပိတ်မည် (Plaintext ပြန်ဖြစ်မည်)</button>` : ''}
+              </div>` : ''}
+            </div>
 
             <details class="text-xs">
               <summary class="cursor-pointer font-medium text-[#444746] dark:text-[#C4C7C5] py-1">🛠️ Supabase SQL (table မရှိသေးရင် တစ်ခါ Run ပါ)</summary>
@@ -2487,7 +3367,7 @@
                 ⬆️ Backup ပြန်ထည့်မည်
                 <input type="file" id="import-json-input" accept="application/json" class="hidden" />
               </label>
-              <button type="button" id="custom-cat-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">🏷️ ကိုယ်ပိုင်အမျိုးအစား</button>
+              <button type="button" id="custom-cat-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">🏷️ အမျိုးအစားနှင့် Icon များ</button>
               <button type="button" id="replay-onb-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">👋 မိတ်ဆက်လမ်းညွှန်</button>
               <button type="button" id="restore-backup-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">↩ နောက်ဆုံး Backup ပြန်ယူမည်</button>
               <button type="button" id="reset-fresh-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-medium">🗑️ ဒေတာရှင်းပြီး အသစ်စမည်</button>
@@ -2499,7 +3379,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-semibold text-base">🧪 အလိုအလျောက် စနစ်စစ်ဆေးမှု (Self-Test)</h3>
-                <p class="text-xs text-[#747775]">ငွေအိတ်၊ ငွေလွှဲ၊ အကြွေး၊ ပြက္ခဒိန်၊ PIN၊ နှစ်ချုပ်၊ Cloud Merge၊ Recurring နှင့် လုံခြုံရေးတို့ကို စစ်ဆေးပါ။</p>
+                <p class="text-xs text-[#747775]">ငွေအိတ်၊ ငွေလွှဲ၊ အကြွေး၊ ပြက္ခဒိန်၊ PIN၊ နှစ်ချုပ်၊ Cloud Merge၊ Encrypted Sync၊ Icon Library၊ Recurring နှင့် လုံခြုံရေးတို့ကို စစ်ဆေးပါ။</p>
               </div>
               <button type="button" id="run-selftest-btn" class="px-4 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-medium">▶ စစ်ဆေးမည်</button>
             </div>
@@ -2571,6 +3451,19 @@
             try { await sbDeleteCloudData(); showToast('Cloud ဒေတာ ဖျက်ပြီးပါပြီ'); renderApp(); }
             catch (err) { showToast(describeSyncError(err), true); }
           });
+        const encEnableBtn = document.getElementById('enc-enable-btn');
+        if (encEnableBtn) encEnableBtn.onclick = () => openEncModal('enable');
+        const encUnlockBtn = document.getElementById('enc-unlock-btn');
+        if (encUnlockBtn) encUnlockBtn.onclick = () => openEncModal('unlock');
+        const encLockBtn = document.getElementById('enc-lock-btn');
+        if (encLockBtn) encLockBtn.onclick = () => lockEncryptionNow();
+        const encChangeBtn = document.getElementById('enc-change-btn');
+        if (encChangeBtn) encChangeBtn.onclick = () => openEncModal('change');
+        const encDisableBtn = document.getElementById('enc-disable-btn');
+        if (encDisableBtn) encDisableBtn.onclick = () => confirmModal(
+          'Encrypted Sync ပိတ်မည်လား? Cloud ပေါ်က Ciphertext ကို Plaintext ဖြင့် အစားထိုးပြီး နောက်ပိုင်း Server က ဖတ်နိုင်သွားပါမည်။ စာရင်းဒေတာတော့ မပျောက်ပါ။',
+          'Encrypted ပိတ်မည်',
+          () => disableEncryption());
         document.getElementById('sb-copy-sql-btn').onclick = async () => {
           const sql = document.querySelector('#main-content details pre')?.textContent || '';
           try { await navigator.clipboard.writeText(sql); showToast('📋 SQL ကူးယူပြီးပါပြီ'); }
@@ -2841,8 +3734,8 @@
                   <label class="text-xs font-medium">အမျိုးအစား</label>
                   <div class="grid grid-cols-3 gap-2 mt-1.5 max-h-40 overflow-y-auto">
                     ${cats.map(c => `
-                      <button type="button" data-cat="${c.id}" class="cat-pick-btn p-2 rounded-xl border text-xs flex items-center gap-1.5 transition ${curCat === c.id ? 'border-m3-primary bg-m3-primaryCont/60 font-semibold' : 'border-m3-outlineVar/70'}">
-                        <span>${escapeHtml(c.icon)}</span><span class="truncate">${escapeHtml(c.name)}</span>
+                      <button type="button" data-cat="${c.id}" class="cat-pick-btn cat-icon-btn p-2 rounded-2xl border text-xs flex items-center gap-2 transition ${curCat === c.id ? 'border-m3-primary bg-m3-primaryCont/60 font-semibold' : 'border-m3-outlineVar/70'}">
+                        <span class="icon-chip w-8 h-8 text-base">${escapeHtml(c.icon)}</span><span class="truncate">${escapeHtml(c.name)}</span>
                       </button>
                     `).join('')}
                   </div>
@@ -2916,15 +3809,10 @@
               <label class="text-xs font-medium">ငွေအိတ်အမည်</label>
               <input type="text" id="w-name" required value="${w ? escapeHtml(w.name) : ''}" placeholder="ဥပမာ - AYA Pay" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs font-medium">အိုင်ကွန် (Emoji)</label>
-                <input type="text" id="w-icon" value="${w ? escapeHtml(w.icon) : '💳'}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
-              </div>
-              <div>
-                <label class="text-xs font-medium">စဖွင့်လက်ကျန် (ကျပ်)</label>
-                <input type="text" id="w-open" required inputmode="numeric" value="${w ? w.openingBalance : 0}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
-              </div>
+            ${iconPickerHTML('w', w ? w.icon : '💳', 'ငွေအိတ် Icon')}
+            <div>
+              <label class="text-xs font-medium">စဖွင့်လက်ကျန် (ကျပ်)</label>
+              <input type="text" id="w-open" required inputmode="numeric" value="${w ? w.openingBalance : 0}" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm num-tabular" />
             </div>
             <div class="flex gap-2 pt-2">
               ${w && state.wallets.length > 1 ? `<button type="button" id="w-del" class="px-4 py-2.5 rounded-full bg-[#FCE8E6] text-[#C5221F] text-sm font-medium">ဖျက်</button>` : ''}
@@ -2933,6 +3821,7 @@
           </form>
         `);
         document.getElementById('m-close').onclick = closeModal;
+        bindIconPicker('w', { defaultCat: 'money' });
         const del = document.getElementById('w-del');
         if (del) del.onclick = () => {
           const linked = state.transactions.filter(t => t.walletId === w.id || t.toWalletId === w.id).length;
@@ -2947,7 +3836,7 @@
         document.getElementById('wallet-form').onsubmit = (e) => {
           e.preventDefault();
           const name = document.getElementById('w-name').value.trim();
-          const icon = document.getElementById('w-icon').value.trim().slice(0, 8) || '💳';
+          const icon = cleanIconInput(document.getElementById('w-icon').value, '💳');
           if (!name) return showToast('ငွေအိတ်အမည် ထည့်ပါ', true);
           const openingBalance = cleanAmount(document.getElementById('w-open').value, { allowZero: true, allowNegative: true });
           if (openingBalance === null) return showToast('စဖွင့်လက်ကျန် မှန်ကန်စွာ ထည့်ပါ', true);
@@ -3195,31 +4084,65 @@
       }
 
       function openCustomCatModal() {
+        const catRow = (c, type, isCustom) => `
+          <div class="flex items-center gap-2.5 p-2 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
+            <button type="button" data-cat-icon="${c.id}" data-cat-type="${type}" data-cat-custom="${isCustom ? '1' : ''}"
+              class="cat-icon-btn icon-chip w-10 h-10 text-lg" title="Icon ပြောင်းရန်" aria-label="${escapeHtml(c.name)} Icon ပြောင်းရန်">${escapeHtml(c.icon)}</button>
+            <span class="flex-1 min-w-0 truncate font-medium">${escapeHtml(c.name)}
+              <span class="text-[#747775] font-normal">(${type === 'income' ? 'ဝင်ငွေ' : 'အသုံး'}${isCustom ? ' · ကိုယ်ပိုင်' : ''})</span>
+            </span>
+            <span class="text-[11px] text-[#747775] shrink-0">Icon ပြောင်း ›</span>
+            ${isCustom ? `<button type="button" data-del-cc="${c.id}" class="del-cc text-[#C5221F] font-medium shrink-0 px-1">ဖျက်</button>` : ''}
+          </div>`;
         openModal(`
           <div class="p-6 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-lg font-semibold">🏷️ ကိုယ်ပိုင် အမျိုးအစားများ</h3>
+              <h3 class="text-lg font-semibold">🏷️ အမျိုးအစားနှင့် Icon များ</h3>
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
-            <div class="space-y-2 max-h-40 overflow-y-auto">
-              ${(state.customCategories || []).map(c => `
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs">
-                  <span>${escapeHtml(c.icon)} ${escapeHtml(c.name)} (${c.type === 'income' ? 'ဝင်ငွေ' : 'အသုံး'})</span>
-                  <button type="button" data-del-cc="${c.id}" class="del-cc text-[#C5221F]">ဖျက်</button>
-                </div>
-              `).join('') || '<p class="text-xs text-[#747775]">ကိုယ်ပိုင်အမျိုးအစား မရှိသေးပါ</p>'}
+            <p class="text-xs text-[#747775] dark:text-[#C4C7C5] leading-relaxed">Icon ကို နှိပ်ပြီး အမျိုးအစားတိုင်း၏ သင်္ကေတကို ပြောင်းနိုင်ပါသည်။ Icon ${toMMDigits(ICON_INDEX.size)}+ မျိုးကို အမျိုးအစားခွဲပြီး ရှာဖွေရွေးနိုင်ပါသည်။</p>
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              ${getAllCategories('expense').map(c => catRow(c, 'expense', (state.customCategories || []).some(x => x.id === c.id))).join('')}
+              ${getAllCategories('income').map(c => catRow(c, 'income', (state.customCategories || []).some(x => x.id === c.id))).join('')}
             </div>
-            <form id="cc-form" class="space-y-2.5 pt-3 border-t border-m3-outlineVar/60">
-              <div class="grid grid-cols-3 gap-2">
-                <input type="text" id="cc-icon" value="⭐" class="px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
-                <input type="text" id="cc-name" required placeholder="အမည်" class="col-span-2 px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs" />
-              </div>
-              <select id="cc-type" class="w-full px-3 py-2 rounded-xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
-              <button type="submit" class="w-full py-2.5 rounded-full bg-m3-primary text-white text-xs font-semibold">+ ထည့်မည်</button>
+            <form id="cc-form" class="space-y-3 pt-3 border-t border-m3-outlineVar/60">
+              <p class="text-xs font-semibold">အမျိုးအစားအသစ် ထည့်ရန်</p>
+              ${iconPickerHTML('cc', '⭐', 'အမျိုးအစား Icon')}
+              <input type="text" id="cc-name" required placeholder="အမျိုးအစားအမည် (ဥပမာ - ကော်ဖီ)" class="w-full px-3.5 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
+              <select id="cc-type" class="w-full px-3 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
+              <button type="submit" class="w-full py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">+ အမျိုးအစားအသစ် ထည့်မည်</button>
             </form>
           </div>
         `);
         document.getElementById('m-close').onclick = closeModal;
+        bindIconPicker('cc', { defaultCat: 'symbols' });
+        document.querySelectorAll('[data-cat-icon]').forEach(b => b.onclick = () => {
+          const catId = b.dataset.catIcon;
+          const isCustom = b.dataset.catCustom === '1';
+          const cat = getCategoryById(catId, b.dataset.catType);
+          const defaultCat = [...DEFAULT_EXPENSE_CATS, ...DEFAULT_INCOME_CATS].find(c => c.id === catId);
+          openIconPickerModal({
+            title: `${cat.name} — Icon ရွေးရန်`,
+            initial: cat.icon,
+            onReset: (!isCustom && state.settings.categoryIcons?.[catId]) ? () => {
+              delete state.settings.categoryIcons[catId];
+              saveState(); renderApp(); openCustomCatModal();
+              showToast(`မူလ Icon ${defaultCat.icon} ပြန်ထားလိုက်ပါပြီ`);
+            } : null,
+            onSave: (icon) => {
+              if (isCustom) {
+                const custom = state.customCategories.find(x => x.id === catId);
+                if (custom) custom.icon = icon;
+              } else {
+                state.settings.categoryIcons = state.settings.categoryIcons || {};
+                if (defaultCat && icon === defaultCat.icon) delete state.settings.categoryIcons[catId];
+                else state.settings.categoryIcons[catId] = icon;
+              }
+              saveState(); renderApp(); openCustomCatModal();
+              showToast(`${icon} ${cat.name} Icon ပြောင်းပြီးပါပြီ`);
+            }
+          });
+        });
         document.querySelectorAll('.del-cc').forEach(b => b.onclick = () => {
           closeModal();
           deleteWithUndo(() => { state.customCategories = state.customCategories.filter(x => x.id !== b.dataset.delCc); }, 'အမျိုးအစား ဖျက်လိုက်ပါပြီ');
@@ -3229,10 +4152,10 @@
           const ccName = document.getElementById('cc-name').value.trim();
           if (!ccName) return showToast('အမျိုးအစားအမည် ထည့်ပါ', true);
           state.customCategories.push({
-            id: uid('cat'), icon: document.getElementById('cc-icon').value.trim().slice(0, 8) || '🏷️',
+            id: uid('cat'), icon: cleanIconInput(document.getElementById('cc-icon').value, '🏷️'),
             name: ccName, type: document.getElementById('cc-type').value
           });
-          saveState(); openCustomCatModal(); showToast('အမျိုးအစားအသစ် ထည့်ပြီးပါပြီ');
+          saveState(); openCustomCatModal(); renderApp(); showToast('အမျိုးအစားအသစ် ထည့်ပြီးပါပြီ');
         };
       }
 
@@ -3334,7 +4257,9 @@
       }
 
       /* ==================== AUTOMATED SELF-TEST SUITE ==================== */
-      function runSelfTests() {
+      async function runSelfTests() {
+        if (ui.selfTestRunning) return;
+        ui.selfTestRunning = true;
         const results = [];
         try {
           // 1. Wallet balance add/edit/delete/transfer
@@ -3509,9 +4434,89 @@
               !!themeMeta && !!appleIcon && typeof isStandaloneApp() === 'boolean',
             detail: `standalone=${isStandaloneApp()}, sw=${'serviceWorker' in navigator ? (pwaSwReady ? 'ready' : 'supported') : 'unsupported'}, prompt=${deferredInstallPrompt ? 'ready' : 'menu-fallback'}`
           });
+
+          // 19-22. Encrypted Sync: ciphertext-only envelope, PIN stripped,
+          // wrong passphrase + tamper rejected, migration merge preserved.
+          if (window.crypto?.subtle) {
+            const encSalt = bytesToB64(window.crypto.getRandomValues(new Uint8Array(16)));
+            const encKey = await deriveEncKey('self-test-passphrase-၁၂၃', encSalt, ENC_ITER);
+            const encState = createDefaultState(true);
+            encState.settings.pinEnabled = true;
+            encState.settings.pinHash = 'sha256:must-never-sync';
+            encState.transactions = [{ id: 'tx_enc', type: 'expense', amount: 7777, walletId: 'w_cash', categoryId: 'food', date: '2026-01-01', note: 'SECRET_NOTE_XYZ', _ts: 500 }];
+            encState.updatedAt = 500;
+            const envelope = await encryptWithKey(encKey, encSalt, cloudPayload(encState));
+            const envelopeJson = JSON.stringify(envelope);
+            const decrypted = await decryptEnvelope(envelope, encKey);
+            results.push({
+              name: 'Encrypted Sync (ciphertext only, PIN မပါ)',
+              pass: isEncryptedEnvelope(envelope) && envelope.iter === 600000 &&
+                !envelopeJson.includes('SECRET_NOTE_XYZ') && !envelopeJson.includes('pinHash') &&
+                !envelopeJson.includes('must-never-sync') && !envelopeJson.includes('7777') &&
+                decrypted.transactions[0].note === 'SECRET_NOTE_XYZ' &&
+                decrypted.settings.pinHash === undefined && decrypted.settings.pinEnabled === undefined,
+              detail: `iter=${envelope.iter}, ct=${envelope.ct.length} chars`
+            });
+            const wrongKey = await deriveEncKey('wrong-passphrase', encSalt, ENC_ITER);
+            let wrongRejected = false;
+            try { await decryptEnvelope(envelope, wrongKey); } catch (_) { wrongRejected = true; }
+            results.push({
+              name: 'Encrypted Sync (Passphrase မှား ငြင်းပယ်)',
+              pass: wrongRejected,
+              detail: wrongRejected ? 'GCM auth failed as expected' : 'wrong key decrypted!'
+            });
+            const tampered = { ...envelope, ct: (envelope.ct[0] === 'A' ? 'B' : 'A') + envelope.ct.slice(1) };
+            let tamperRejected = false;
+            try { await decryptEnvelope(tampered, encKey); } catch (_) { tamperRejected = true; }
+            results.push({
+              name: 'Encrypted Sync (Ciphertext ပြင်ထား ငြင်းပယ်)',
+              pass: tamperRejected,
+              detail: tamperRejected ? 'tamper detected' : 'tampered ct decrypted!'
+            });
+            // Migration: plaintext remote -> merge -> encrypt -> decrypt -> merge
+            const localMig = createDefaultState(true);
+            localMig.transactions = [{ id: 'tx_local', type: 'income', amount: 1000, walletId: 'w_cash', categoryId: 'salary', date: '2026-01-01', note: '', _ts: 100 }];
+            localMig.settings.pinEnabled = true; localMig.settings.pinHash = 'sha256:local-only';
+            localMig.updatedAt = 100;
+            const plainRemote = createDefaultState(true);
+            plainRemote.transactions = [
+              { id: 'tx_remote', type: 'expense', amount: 2000, walletId: 'w_cash', categoryId: 'food', date: '2026-01-02', note: '', _ts: 200 },
+              { id: 'tx_gone', type: 'expense', amount: 3000, walletId: 'w_cash', categoryId: 'food', date: '2026-01-02', note: '', _ts: 200 }
+            ];
+            plainRemote.tombstones = { 'transactions:tx_gone': 300 };
+            plainRemote.updatedAt = 300;
+            const migMerged = mergeStates(localMig, plainRemote);
+            const migEnvelope = await encryptWithKey(encKey, encSalt, cloudPayload(migMerged));
+            const migDecrypted = await decryptEnvelope(migEnvelope, encKey);
+            const migFinal = mergeStates(localMig, migDecrypted);
+            results.push({
+              name: 'Encrypted Migration (merge + deletion + PIN local)',
+              pass: migFinal.transactions.some(t => t.id === 'tx_local') &&
+                migFinal.transactions.some(t => t.id === 'tx_remote') &&
+                !migFinal.transactions.some(t => t.id === 'tx_gone') &&
+                migFinal.settings.pinHash === 'sha256:local-only',
+              detail: `tx=${migFinal.transactions.map(t => t.id).join(',')}`
+            });
+          } else {
+            results.push({ name: 'Encrypted Sync', pass: false, detail: 'WebCrypto unavailable (needs HTTPS)' });
+          }
+
+          // 23. Icon library: categorized, searchable, no duplicate choices
+          const iconCats = ICON_LIBRARY.map(c => c.id);
+          const allIcons = ICON_LIBRARY.flatMap(c => c.items.map(i => i[0]));
+          results.push({
+            name: 'Icon Library (အမျိုးအစား + ရှာဖွေ)',
+            pass: ['food', 'transport', 'shopping', 'health', 'education', 'home', 'work', 'fun'].every(id => iconCats.includes(id)) &&
+              allIcons.length >= 240 && ICON_INDEX.size >= 200 &&
+              searchIcons('ကော်ဖီ').some(i => i.icon === '☕') && searchIcons('coffee').some(i => i.icon === '☕') &&
+              cleanIconInput('🍜🍔', '⭐') === '🍜' && !cleanIconInput('<b>⭐</b>', '⭐').includes('<') &&
+              cleanIconInput('  ', '⭐') === '⭐',
+            detail: `${ICON_INDEX.size} unique icons, ${ICON_LIBRARY.length} categories`
+          });
         } catch (err) {
           results.push({ name: 'Unexpected Error', pass: false, detail: err.message });
         }
+        ui.selfTestRunning = false;
         ui.lastTestResults = results;
         renderApp();
         const passed = results.filter(r => r.pass).length;
