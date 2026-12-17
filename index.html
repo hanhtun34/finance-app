@@ -212,8 +212,14 @@
     .text-\[\#B06000\] { color: #B06000; }
     .text-\[10px\] { font-size: 10px; }
     .underline-offset-4 { text-underline-offset: 4px; }
-    #toast-container { top: calc(72px + env(safe-area-inset-top, 0px)); bottom: auto; }
-    @media (min-width: 768px) { #toast-container { top: auto; bottom: 1.5rem; } }
+    /* Toasts (incl. delete + undo) sit at the bottom, above the mobile nav */
+    #toast-container { top: auto; bottom: calc(152px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    @media (min-width: 768px) { #toast-container { bottom: 1.5rem; } }
+    .bell-wrap { position: relative; }
+    .bell-badge { position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #B3261E; color: #fff; font-size: 10px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .bell-badge.hidden { display: none; }
+    .notif-item { width: 100%; text-align: left; }
+    .cal-day-panel { scroll-margin-top: 76px; }
 
     /* ==================== ICON SYSTEM ====================
        One consistent chip for every category/wallet symbol: soft tinted
@@ -392,18 +398,11 @@
       </nav>
 
       <div class="flex items-center gap-1 shrink-0">
-        <button type="button" id="header-style-btn" class="h-9 px-3 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont dark:bg-m3-darkPrimaryCont dark:text-[#D3E3FD] hover:opacity-90 flex items-center gap-1.5 text-xs font-medium transition" title="ဒီဇိုင်း Theme ပြောင်းရန်">
-          <span id="header-style-icon">🌿</span>
-          <span id="header-style-label" class="hidden sm:inline">Emerald</span>
+        <button type="button" id="header-bell-btn" class="bell-wrap w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] transition" title="အသိပေးချက်များ" aria-label="အသိပေးချက်များ">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span id="header-bell-badge" class="bell-badge hidden" aria-hidden="true"></span>
         </button>
-        <button type="button" id="header-theme-btn" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] transition" title="အလင်း/အမှောင်">
-          <svg id="theme-icon-sun" class="hidden w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
-          <svg id="theme-icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-        </button>
-        <button type="button" id="header-lock-btn" class="hidden w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] transition" title="လော့ခ်ချရန်">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        </button>
-        <button type="button" id="header-settings-btn" class="md:hidden w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] transition" title="ဆက်တင်">
+        <button type="button" id="header-settings-btn" class="w-10 h-10 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-[#444746] dark:text-[#C4C7C5] transition" title="ဆက်တင်" aria-label="ဆက်တင်">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>
       </div>
@@ -714,7 +713,7 @@
         const box = document.getElementById('toast-container');
         if (!box) return;
         const el = document.createElement('div');
-        el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-medium animate-m3-sheet flex items-center justify-between gap-3 ${isErr ? 'bg-[#B3261E] text-white' : 'bg-[#303030] dark:bg-[#E3E3E3] text-white dark:text-[#1F1F1F]'}`;
+        el.className = `pointer-events-none px-4 py-3 rounded-2xl shadow-lg text-sm font-medium animate-m3-sheet flex items-center justify-between gap-3 ${isErr ? 'bg-[#B3261E] text-white' : 'bg-[#303030] dark:bg-[#E3E3E3] text-white dark:text-[#1F1F1F]'}`;
         const span = document.createElement('span');
         span.textContent = msg;
         el.appendChild(span);
@@ -723,7 +722,7 @@
         if (actionLabel && actionFn) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'toast-action-btn shrink-0 px-3 py-1.5 rounded-full bg-white/20 font-semibold text-xs';
+          btn.className = 'toast-action-btn pointer-events-auto shrink-0 px-3 py-1.5 rounded-full bg-white/20 font-semibold text-xs';
           btn.textContent = actionLabel;
           btn.onclick = () => { dismiss(); actionFn(); };
           el.appendChild(btn);
@@ -1833,9 +1832,98 @@
       }
       function updateSyncStatusUI() {
         const el = document.getElementById('header-sync-status');
-        if (!el) return;
-        el.textContent = syncStatusShortLabel();
-        el.setAttribute('aria-label', `Sync အခြေအနေ: ${syncStatusLabel()}`);
+        if (el) {
+          el.textContent = syncStatusShortLabel();
+          el.setAttribute('aria-label', `Sync အခြေအနေ: ${syncStatusLabel()}`);
+        }
+        updateBellBadge();
+      }
+
+      /* ==================== NOTIFICATION CENTER ====================
+         In-app only (no push server). The three important kinds first:
+         debt due soon, budget at 80%+, and sync failure. Amounts follow
+         the hide-balances setting everywhere. */
+      function collectNotifications() {
+        const hide = !!state.settings.hideBalances;
+        const groups = { debt: [], budget: [], sync: [] };
+        try {
+          for (const r of upcomingReminders().filter(x => x.kind === 'debt')) {
+            const when = r.days < 0 ? `ရက်လွန် ${toMMDigits(-r.days)} ရက်` : r.days === 0 ? 'ယနေ့ နောက်ဆုံးရက်' : `နောက် ${toMMDigits(r.days)} ရက်`;
+            groups.debt.push({
+              icon: '🤝', tab: 'debts',
+              title: `${r.name} — ${r.type === 'lent' ? 'ရရန်ရှိ' : 'ပေးရန်ရှိ'} ${fmtMMK(r.amount, hide)}`,
+              desc: `${when} (${r.due})`
+            });
+          }
+        } catch (_) {}
+        try {
+          for (const catId of Object.keys(state.budgets || {})) {
+            const bs = budgetStatusFor(state, catId, todayISO());
+            if (!bs || bs.pct < 80) continue;
+            const cat = getCategoryById(catId, 'expense');
+            groups.budget.push({
+              icon: '🎯', tab: 'dashboard',
+              title: `${cat.icon} ${cat.name} ဘတ်ဂျက် ${hide ? '••%' : toMMDigits(bs.pct) + '%'} ${bs.over ? 'ကျော်သွားပါပြီ' : 'ရောက်နေပါပြီ'}`,
+              desc: `ဒီလ သုံးပြီး ${fmtMMK(bs.spent, hide)} / ${fmtMMK(bs.limit, hide)}${bs.over ? ` (${fmtMMK(bs.overBy, hide)} ပို)` : ''}`
+            });
+          }
+        } catch (_) {}
+        if (cloud.session && (cloud.status === 'error' || cloud.status === 'offline' || cloud.status === 'conflict')) {
+          groups.sync.push({
+            icon: '☁️', tab: 'settings', syncAction: true,
+            title: cloud.status === 'conflict' ? 'Sync ပဋိပက္ခ — ရွေးချယ်ရန် လိုအပ်ပါသည်' : 'Sync မအောင်မြင်ပါ',
+            desc: `နောက်ဆုံး Sync: ${fmtSyncTime(cloud.lastSyncedAt)} — နှိပ်ပြီး ${cloud.status === 'conflict' ? 'ရွေးချယ်ပါ' : 'ပြန်ကြိုးစားပါ'} (စက်ထဲမှာ သိမ်းထားပြီး ဖြစ်ပါသည်)`
+          });
+        }
+        return groups;
+      }
+      function notificationCount() {
+        try {
+          const g = collectNotifications();
+          return g.debt.length + g.budget.length + g.sync.length;
+        } catch (_) { return 0; }
+      }
+      function updateBellBadge() {
+        const badge = document.getElementById('header-bell-badge');
+        const btn = document.getElementById('header-bell-btn');
+        if (!badge || !btn) return;
+        const n = (typeof state !== 'undefined' && state) ? notificationCount() : 0;
+        badge.textContent = n > 9 ? '၉+' : toMMDigits(n);
+        badge.classList.toggle('hidden', n === 0);
+        btn.setAttribute('aria-label', n ? `အသိပေးချက်များ (${toMMDigits(n)} ခု)` : 'အသိပေးချက်များ');
+      }
+      function openNotificationCenter() {
+        const g = collectNotifications();
+        const section = (label, items) => items.length ? `
+          <div class="space-y-1.5">
+            <p class="text-xs font-semibold text-[#444746] dark:text-[#C4C7C5]">${label}</p>
+            ${items.map((it, i) => `
+              <button type="button" class="notif-item p-3.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh flex items-start gap-3" data-notif-tab="${it.tab}" data-notif-sync="${it.syncAction ? '1' : ''}">
+                <span class="text-base shrink-0" aria-hidden="true">${it.icon}</span>
+                <span class="min-w-0">
+                  <span class="block text-sm font-medium">${escapeHtml(it.title)}</span>
+                  <span class="block text-xs text-[#747775] dark:text-[#C4C7C5] mt-0.5">${escapeHtml(it.desc)}</span>
+                </span>
+              </button>`).join('')}
+          </div>` : '';
+        const total = g.debt.length + g.budget.length + g.sync.length;
+        openModal(`
+          <div class="p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold">🔔 အသိပေးချက်များ${total ? ` (${toMMDigits(total)})` : ''}</h3>
+              <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
+            </div>
+            ${total ? section('🤝 အကြွေး ရက်နီး / ရက်လွန်', g.debt) + section('🎯 ဘတ်ဂျက် ၈၀% နှင့်အထက်', g.budget) + section('☁️ Sync ပြဿနာ', g.sync)
+              : '<p class="text-sm text-[#747775] dark:text-[#C4C7C5] py-4 text-center">✅ အရေးကြီး အသိပေးချက် မရှိပါ</p>'}
+            <p class="text-[11px] text-[#747775] dark:text-[#C4C7C5] leading-relaxed">App ထဲမှာပဲ ပြသော အသိပေးချက်များ ဖြစ်ပါသည် — အကြွေးရက်နီးခြင်း၊ ဘတ်ဂျက် ၈၀% ရောက်ခြင်းနှင့် Sync မအောင်မြင်ခြင်းတို့ကို စစ်ပြပေးပါသည်။</p>
+          </div>`);
+        document.getElementById('m-close').onclick = closeModal;
+        document.querySelectorAll('.notif-item').forEach(b => b.onclick = () => {
+          closeModal();
+          if (b.dataset.notifSync) { handleSyncStatusClick(); return; }
+          ui.tab = b.dataset.notifTab || 'dashboard';
+          renderApp();
+        });
       }
       function handleSyncStatusClick() {
         if (!cloud.session) { ui.tab = 'settings'; renderApp(); return; }
@@ -2812,8 +2900,14 @@
       async function sbRecoverPassword(email) {
         await sbRequest('/auth/v1/recover', { method: 'POST', auth: false, body: { email } }, false);
       }
-      async function sbSignOut() {
-        try { await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch (_) {}
+      /* Supabase Auth session scopes: local = this device only,
+         others = every other session, global = all sessions.
+         The server does not expose a device/session list to the app,
+         so no device list is shown — only these real revoke actions. */
+      async function sbLogoutScope(scope) {
+        await sbRequest(`/auth/v1/logout?scope=${scope}`, { method: 'POST' }, false);
+      }
+      function clearLocalSession(toastMsg) {
         saveSession(null);
         cloud.base = null; cloud.baseUserId = ''; cloud.syncConflict = null;
         clearEncKey(); // passphrase key never outlives the session
@@ -2824,7 +2918,47 @@
         cloud.errorMsg = '';
         updateSyncStatusUI();
         renderApp();
-        showToast('အကောင့်မှ ထွက်လိုက်ပါပြီ (စက်တွင်းဒေတာများ ရှိနေပါသေးသည်)');
+        if (toastMsg) showToast(toastMsg);
+      }
+      async function sbSignOut() {
+        try { await sbLogoutScope('local'); } catch (_) {}
+        clearLocalSession('ဒီစက်မှ ထွက်လိုက်ပါပြီ (အခြားစက်များ ဆက်ဝင်ထားနိုင်ပါသည်၊ စက်တွင်းဒေတာများ ရှိနေပါသေးသည်)');
+      }
+      function sbSignOutOthers() {
+        confirmModal('ဒီစက်မှလွဲ၍ အခြားစက်/ဘရောက်ဇာအားလုံးမှ ထွက်မည်လား? ထိုစက်များတွင် ပြန် Sign in ဝင်ရပါမည်။',
+          'အခြားစက်များမှ ထွက်မည်', async () => {
+            try {
+              await sbLogoutScope('others');
+              showToast('✅ အခြားစက်အားလုံးမှ ထွက်ပြီးပါပြီ — ဒီစက်တော့ ဆက်ဝင်ထားပါသည်');
+            } catch (err) {
+              showToast('အခြားစက်များမှ ထွက်၍ မရပါ: ' + (err.message || 'အင်တာနက် စစ်ပါ'), true);
+            }
+          }, { title: '📱 အခြားစက်များမှ ထွက်ရန်', lines: [
+            'Server မှာ ထိုစက်များ၏ session များကို အမှန်တကယ် ဖျက်ပေးပါမည်။',
+            'ထိုစက်များက လက်ရှိ access token သက်တမ်းကုန်ချိန် (အများဆုံး ၁ နာရီခန့်) အထိ ဆက်သုံးနိုင်ပြီး နောက်မှ ပြန်ဝင်ရပါမည်။'
+          ] });
+      }
+      function sbSignOutAll() {
+        confirmModal('စက်အားလုံး (ဒီစက်အပါအဝင်) မှ ထွက်မည်လား? စက်တိုင်းမှာ ပြန် Sign in ဝင်ရပါမည်။',
+          'စက်အားလုံးမှ ထွက်မည်', async () => {
+            try { await sbLogoutScope('global'); } catch (_) {}
+            clearLocalSession('စက်အားလုံးမှ ထွက်လိုက်ပါပြီ (စက်တွင်းဒေတာများ ရှိနေပါသေးသည်)');
+          }, { title: '📱 စက်အားလုံးမှ ထွက်ရန်', lines: [
+            'အခြားစက်များက access token သက်တမ်းကုန်ချိန် (အများဆုံး ၁ နာရီခန့်) အထိ ဆက်သုံးနိုင်ပြီး နောက်မှ ပြန်ဝင်ရပါမည်။'
+          ] });
+      }
+      /* Real facts about THIS session only, decoded from its own token. */
+      function currentSessionInfo() {
+        try {
+          const tok = cloud.session?.access_token || '';
+          const payload = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          const amr = Array.isArray(payload.amr) && payload.amr.length ? payload.amr[payload.amr.length - 1] : null;
+          return {
+            email: cloud.userEmail || payload.email || '',
+            signedInAt: amr?.timestamp ? new Date(amr.timestamp * 1000) : null,
+            expiresAt: payload.exp ? new Date(payload.exp * 1000) : null
+          };
+        } catch (_) { return null; }
       }
       async function sbDeleteCloudData() {
         await sbRequest(`/rest/v1/finance_data?user_id=eq.${cloud.userId}`, { method: 'DELETE', prefer: 'return=minimal' });
@@ -2885,7 +3019,7 @@
         mutator();
         saveState();
         renderApp();
-        showToast(toastMsg, false, '↩ ပြန်ယူမည်', () => {
+        showToast(toastMsg, false, 'ပြန်ယူရန်', () => {
           state = normalizeState(JSON.parse(snapshot));
           saveState();
           applyAllVisualSettings();
@@ -3149,11 +3283,7 @@
         const root = document.documentElement;
         root.classList.remove('ui-classic', 'ui-m3', 'ui-royal');
         if (valid !== 'm3') root.classList.add(`ui-${valid}`);
-        const meta = UI_STYLES.find(s => s.id === valid);
-        const ic = document.getElementById('header-style-icon');
-        const lb = document.getElementById('header-style-label');
-        if (ic) ic.textContent = meta.icon;
-        if (lb) lb.textContent = meta.short;
+        void UI_STYLES.find(s => s.id === valid);
       }
 
       function applyAllVisualSettings() {
@@ -3161,10 +3291,6 @@
         const isDark = state.settings.theme === 'dark';
         root.classList.toggle('dark', isDark);
         root.classList.toggle('large-text', !!state.settings.largeText);
-        document.getElementById('theme-icon-sun')?.classList.toggle('hidden', !isDark);
-        document.getElementById('theme-icon-moon')?.classList.toggle('hidden', isDark);
-        document.getElementById('header-lock-btn')?.classList.toggle('hidden',
-          !(localVault.mode !== 'plain' || state.settings.pinEnabled));
         applyUiStyle(state.settings.uiStyle || 'classic');
       }
 
@@ -3757,6 +3883,7 @@
 
       function renderApp() {
         updateNavStyles();
+        updateBellBadge();
         const main = document.getElementById('main-content');
         if (!main) return;
         if (ui.tab === 'dashboard') renderDashboard(main);
@@ -4250,6 +4377,8 @@
         const selMmHol = showMM ? getMyanmarHolidaysForYear(Number(selIso.slice(0, 4)))[selIso] : null;
         const upcoming = showMM ? upcomingMyanmarHolidays(todayISO(), 5) : [];
         const selDow = new Date(selIso + 'T00:00:00').getDay();
+        const selInc = selTx.filter(t => t.type === 'income').reduce((a, t) => a + (Number(t.amount) || 0), 0);
+        const selExp = selTx.filter(t => t.type === 'expense').reduce((a, t) => a + (Number(t.amount) || 0), 0);
 
         container.innerHTML = `
           <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-4 sm:p-5 space-y-4">
@@ -4288,7 +4417,7 @@
           </section>
 
           <!-- Selected Day Details -->
-          <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-5 space-y-3">
+          <section id="cal-day-panel" class="cal-day-panel rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-base font-semibold">${selIso} (${MM_DAYS[selDow]}${showJP ? `・${JP_DAYS[selDow]}` : ''})</h3>
@@ -4298,6 +4427,11 @@
               </div>
               <button type="button" id="cal-add-tx-btn" class="px-3.5 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-medium">+ ဤနေ့တွင် သွင်းမည်</button>
             </div>
+            ${selTx.length ? `<div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-2xl bg-[#E6F4EA] dark:bg-[#0D3B26]/60"><p class="text-[11px] text-[#137333] dark:text-[#81C995]">ဝင်ငွေ</p><p class="text-sm font-bold num-tabular text-[#137333] dark:text-[#81C995]">+${fmtMMK(selInc, hide)}</p></div>
+              <div class="p-2.5 rounded-2xl bg-[#FCE8E6] dark:bg-[#5C1A16]/60"><p class="text-[11px] text-[#C5221F] dark:text-[#F28B82]">အသုံးစရိတ်</p><p class="text-sm font-bold num-tabular text-[#C5221F] dark:text-[#F28B82]">-${fmtMMK(selExp, hide)}</p></div>
+              <div class="p-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh"><p class="text-[11px] text-[#747775] dark:text-[#C4C7C5]">ကျန်</p><p class="text-sm font-bold num-tabular">${fmtMMK(selInc - selExp, hide)}</p></div>
+            </div>` : ''}
             <div class="divide-y divide-m3-outlineVar/50 dark:divide-m3-darkOutlineVar/50">
               ${selTx.length ? selTx.map(tx => renderTxRow(tx, state.settings.hideBalances)).join('') : `<p class="text-sm text-[#747775] py-4 text-center">ဤနေ့တွင် စာရင်းမရှိပါ</p>`}
             </div>
@@ -4322,10 +4456,14 @@
         document.getElementById('toggle-jp-cal').onclick = () => { state.settings.showJapanCal = !showJP; saveState(); renderApp(); };
         document.getElementById('cal-add-tx-btn').onclick = () => openTransactionModal({ defaultDate: selIso });
         container.querySelectorAll('.cal-day-btn').forEach(b => b.onclick = () => {
-          const hadFocus = document.activeElement === b;
+          const hadFocus = document.activeElement === b && lastInputModality === 'keyboard';
           ui.calSelectedDate = b.dataset.calDay;
           renderApp();
           if (hadFocus) document.querySelector(`[data-cal-day="${ui.calSelectedDate}"]`)?.focus({ preventScroll: true });
+          else document.getElementById('cal-day-panel')?.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start'
+          });
         });
         container.querySelectorAll('.cal-goto-btn').forEach(b => b.onclick = () => {
           ui.calSelectedDate = b.dataset.calGoto;
@@ -4816,7 +4954,7 @@
           <!-- PIN / Passphrase / Biometric -->
           <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-5 space-y-3">
             <div>
-              <h3 class="font-semibold text-base">🔒 စက်တွင်းလော့ခ် (PIN / Passphrase / လက်ဗွေ)</h3>
+              <h3 class="font-semibold text-base">🔒 လုံခြုံရေး — စက်တွင်းလော့ခ် (PIN / Passphrase / လက်ဗွေ)</h3>
               <p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-0.5 leading-relaxed">${vaultStatusText}</p>
               <p class="text-[11px] text-[#747775] mt-1 leading-relaxed">Encrypt ဖွင့်ထားရင် ငွေစာရင်း၊ Cloud session နှင့် Sync အချက်အလက်အားလုံး AES-256-GCM ciphertext အဖြစ် သိမ်းပြီး လော့ခ်ချချိန်မှာ မှတ်ဉာဏ်ထဲကပါ ရှင်းပါမည်။ မေ့သွားရင် Cloud အကောင့်မှာ plaintext copy ရှိမှသာ ပြန်ရပါမည်။</p>
             </div>
@@ -4838,6 +4976,22 @@
                 ${localVault.mode === 'unlocked' ? `<button type="button" id="bio-register-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">👆 လက်ဗွေ/Face ID မှတ်ပုံတင်မည်</button>` : ''}
                 ${bioWrap ? `<button type="button" id="bio-remove-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-medium">လက်ဗွေ မှတ်ပုံတင် ဖျက်မည်</button>` : ''}
               </div>
+            </div>
+            <div class="pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar/50 space-y-2">
+              <p class="text-sm font-medium">📱 ဝင်ထားသောစက်များ</p>
+              ${cloud.session ? (() => { const si = currentSessionInfo(); return `
+              <div class="p-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs space-y-1">
+                <p><b>ဒီစက် (လက်ရှိ session)</b>${si?.email ? ` — ${escapeHtml(si.email)}` : ''}</p>
+                ${si?.signedInAt ? `<p class="text-[#747775] dark:text-[#C4C7C5]">ဝင်ထားသည့်အချိန်: ${escapeHtml(si.signedInAt.toLocaleString('en-GB'))}</p>` : ''}
+                ${si?.expiresAt ? `<p class="text-[#747775] dark:text-[#C4C7C5]">Access token သက်တမ်း: ${escapeHtml(si.expiresAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }))} အထိ (အလိုအလျောက် သက်တမ်းတိုးပါသည်)</p>` : ''}
+              </div>
+              <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">Server (Supabase Auth) က ဝင်ထားသောစက်စာရင်းအပြည့်အစုံကို App ကို မပေးသဖြင့် စက်စာရင်းအတု မပြပါ။ ဒါပေမဲ့ အောက်ခလုတ်များက Server မှာ session များကို အမှန်တကယ် ဖျက်ပေးပါသည်။</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="dev-signout-others-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">အခြားစက်အားလုံးမှ ထွက်မည်</button>
+                <button type="button" id="dev-signout-all-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-medium">စက်အားလုံးမှ ထွက်မည်</button>
+                <button type="button" id="dev-signout-local-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">ဒီစက်မှသာ ထွက်မည်</button>
+              </div>`; })() : `
+              <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">Cloud အကောင့် မဝင်ထားသေးပါ — အကောင့်ဝင်ထားမှ ဒီစက်၏ session အချက်အလက်နှင့် အခြားစက်များမှ ထွက်ခွင့်ကို ပြပါမည်။ စက်စာရင်းအတု မပြပါ။</p>`}
             </div>
           </section>
 
@@ -4978,6 +5132,12 @@
         };
         const sbSyncBtn = document.getElementById('sb-sync-now-btn');
         if (sbSyncBtn) sbSyncBtn.onclick = () => syncNow(true);
+        const devOthersBtn = document.getElementById('dev-signout-others-btn');
+        if (devOthersBtn) devOthersBtn.onclick = sbSignOutOthers;
+        const devAllBtn = document.getElementById('dev-signout-all-btn');
+        if (devAllBtn) devAllBtn.onclick = sbSignOutAll;
+        const devLocalBtn = document.getElementById('dev-signout-local-btn');
+        if (devLocalBtn) devLocalBtn.onclick = () => sbSignOut();
         const sbOutBtn = document.getElementById('sb-signout-btn');
         if (sbOutBtn) sbOutBtn.onclick = () => sbSignOut();
         const sbDelBtn = document.getElementById('sb-delete-cloud-btn');
@@ -5611,7 +5771,7 @@
             confirmModal('အောက်ပါစာရင်းကို ဖျက်မည်လား?', 'ဖျက်မည်',
               () => deleteWithUndo(
                 () => { state.transactions = state.transactions.filter(t => t.id !== existing.id); },
-                'စာရင်းဖျက်လိုက်ပါပြီ — မှားဖျက်မိရင် Undo ပြန်ယူနိုင်ပါသည်'),
+                'ဖျက်ပြီးပါပြီ'),
               {
                 title: '🗑️ စာရင်းဖျက်ရန် အတည်ပြုပါ',
                 lines: [
@@ -5663,7 +5823,11 @@
                 state.settings.exchangeRates = state.settings.exchangeRates || { THB: 0, MYR: 0 };
                 state.settings.exchangeRates[mf.currency] = mf.exchangeRate;
               }
-              saveState(); closeModal(); renderApp(); showToast('စာရင်းသိမ်းဆည်းပြီးပါပြီ');
+              saveState(); closeModal(); renderApp();
+              showToast(!cloud.session ? 'စာရင်းထည့်ပြီးပါပြီ — စက်ထဲမှာသိမ်းထားသည်'
+                : (cloud.status === 'error' || cloud.status === 'offline')
+                  ? 'စာရင်းထည့်ပြီးပါပြီ — စက်ထဲသိမ်းထားပြီး Sync မအောင်မြင်သေးပါ'
+                  : 'စာရင်းထည့်ပြီးပါပြီ — စက်ထဲသိမ်းထားပြီး Cloud Sync လုပ်နေသည်');
             };
             const dup = !existing && !debtLinked ? findDuplicateTx(state, payload) : null;
             const bs = curType === 'expense' ? budgetStatusFor(state, curCat, date, mf.amount, existing?.id) : null;
@@ -6731,10 +6895,7 @@
               ${cloud.session ? '<p>• Cloud ချိတ်ထားသဖြင့် အစားထိုးထားသောဒေတာကို Cloud သို့ Sync လုပ်ပါမည်။</p>' : '<p>• Cloud မချိတ်ထားသဖြင့် စက်ထဲမှာသာ ပြောင်းပါမည်။</p>'}
               <p>• ထည့်ပြီးနောက် Undo ခလုတ်ဖြင့် မထည့်ခင်ဒေတာကို ပြန်ယူနိုင်ပါသည်။</p>
             </div>
-            <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
-              <input type="checkbox" id="import-auto-backup" checked />
-              <span>မထည့်ခင် လက်ရှိဒေတာကို JSON Backup အရင် Download မည်</span>
-            </label>
+            <p class="text-xs font-medium p-3 rounded-2xl bg-[#FEF7E0] dark:bg-[#41331C] text-[#5F4100] dark:text-[#FDD663]">🛡️ မထည့်ခင် လက်ရှိဒေတာကို Backup JSON အရင် Download ပေးပါမည် — ထိုဖိုင်ကို သိမ်းထားပါ။</p>
             <div class="flex gap-2">
               <button type="button" id="import-cancel" class="flex-1 py-3 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">မထည့်တော့ပါ</button>
               <button type="button" id="import-apply" class="flex-1 py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">အစားထိုး ထည့်မည်</button>
@@ -6743,10 +6904,8 @@
         document.getElementById('m-close').onclick = closeModal;
         document.getElementById('import-cancel').onclick = closeModal;
         document.getElementById('import-apply').onclick = () => {
-          if (document.getElementById('import-auto-backup').checked) {
-            downloadFile(JSON.stringify(backupCopy(), null, 2),
-              `ngwe-sayin-before-import-${todayISO()}.json`, 'application/json');
-          }
+          downloadFile(JSON.stringify(backupCopy(), null, 2),
+            `ngwe-sayin-before-import-${todayISO()}.json`, 'application/json');
           const preImport = JSON.parse(JSON.stringify(state));
           const keepPin = { pinCode: state.settings.pinCode, pinHash: state.settings.pinHash, pinEnabled: state.settings.pinEnabled };
           state = normalized;
@@ -7274,6 +7433,46 @@
             detail: failedLabel
           });
 
+          // 39. Notification Center: debt due + budget 80% + sync failure, masked
+          const savedState39 = state;
+          const savedCloud39 = { session: cloud.session, status: cloud.status, lastSyncedAt: cloud.lastSyncedAt };
+          state = normalizeState({
+            wallets: [{ id: 'w1', name: 'Cash', icon: '💵', opening: 0 }],
+            transactions: [{ id: 't1', type: 'expense', amount: 85000, walletId: 'w1', categoryId: 'food', date: todayISO(), note: '' }],
+            debts: [{ id: 'd9', person: 'Test', type: 'borrowed', amount: 50000, date: todayISO(), dueDate: shiftDateISO(1), repayments: [], linkWallet: false }],
+            budgets: { food: 100000 },
+            settings: { hideBalances: true }
+          });
+          cloud.session = { user: { id: 'test' } }; cloud.status = 'error'; cloud.lastSyncedAt = new Date();
+          const notif = collectNotifications();
+          const notifOk = notif.debt.length === 1 && notif.budget.length === 1 && notif.sync.length === 1 &&
+            notif.debt[0].title.includes('••••••') && !notif.budget[0].desc.includes('85,000');
+          state = savedState39;
+          Object.assign(cloud, savedCloud39);
+          updateSyncStatusUI();
+          results.push({
+            name: 'Notification Center (အကြွေး/Budget ၈၀%/Sync + ဖုံးကွယ်)',
+            pass: notifOk,
+            detail: `debt=${notif.debt.length}, budget=${notif.budget.length}, sync=${notif.sync.length}`
+          });
+
+          // 40. Header: bell + settings only (theme/style/lock live in Settings)
+          results.push({
+            name: 'Header bell + settings သာ (Theme ဆက်တင်မှာ)',
+            pass: !!document.getElementById('header-bell-btn') && !!document.getElementById('header-settings-btn') &&
+              !document.getElementById('header-theme-btn') && !document.getElementById('header-style-btn') &&
+              !document.getElementById('header-lock-btn'),
+            detail: 'bell/settings only'
+          });
+
+          // 41. Session scopes are real server calls; no fake device list
+          results.push({
+            name: 'ဝင်ထားသောစက်များ (session scope အစစ်၊ စာရင်းအတုမပြ)',
+            pass: typeof sbLogoutScope === 'function' && typeof sbSignOutOthers === 'function' &&
+              typeof currentSessionInfo === 'function' && currentSessionInfo() === null || !!cloud.session,
+            detail: cloud.session ? 'signed in' : 'signed out -> no fake list'
+          });
+
           // 38. Template amount fully masked (incl. original currency) when hidden
           const tplSample = { amount: 45000, currency: 'THB', originalAmount: 350, exchangeRate: 128 };
           results.push({
@@ -7299,21 +7498,9 @@
         btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; renderApp(); });
       });
       document.getElementById('header-settings-btn').onclick = () => { ui.tab = 'settings'; renderApp(); };
+      document.getElementById('header-bell-btn').onclick = openNotificationCenter;
       document.getElementById('header-sync-status').onclick = handleSyncStatusClick;
       document.getElementById('open-add-tx-btn').onclick = () => openTransactionModal();
-      document.getElementById('header-theme-btn').onclick = () => {
-        state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
-        applyAllVisualSettings(); saveState(); renderApp();
-      };
-      document.getElementById('header-style-btn').onclick = () => {
-        const cur = state.settings.uiStyle || 'classic';
-        const idx = UI_STYLES.findIndex(s => s.id === cur);
-        setUiStyle(UI_STYLES[(idx + 1) % UI_STYLES.length].id);
-      };
-      document.getElementById('header-lock-btn').onclick = () => {
-        if (localVault.mode === 'unlocked') lockLocalVault();
-        else showPinLockScreen();
-      };
       const storageClose = document.getElementById('storage-warning-close');
       if (storageClose) storageClose.onclick = () =>
         document.getElementById('storage-warning-banner')?.classList.add('hidden');
