@@ -411,7 +411,9 @@
         <button type="button" data-pin-key="0" class="pin-key h-16 rounded-full bg-[#1E1F20] hover:bg-[#282A2C] active:bg-[#0842A0] text-2xl transition">0</button>
         <button type="button" id="pin-back-btn" class="h-16 rounded-full hover:bg-[#282A2C] flex items-center justify-center text-[#C4C7C5] transition" aria-label="ဖျက်ရန်">⌫</button>
       </div>
-      <button type="button" id="pin-forgot-btn" class="mt-6 text-sm font-medium text-[#A8C7FA] underline underline-offset-4 px-4 py-2">PIN / Passphrase မေ့နေပါသလား?</button>
+      <button type="button" id="pin-remove-lock-btn" aria-pressed="false" class="mt-6 w-full py-3 px-4 rounded-full bg-[#5C1A16] border border-[#F2B8B5]/50 text-sm font-semibold text-[#F2B8B5] leading-relaxed">🔓 Lock ဖြုတ်မည် — ဒီတစ်ခါ ဖွင့်ပြီးရင် နောက်ဝင်ချိန် မတောင်းတော့ပါ</button>
+      <p class="mt-2 text-[11px] leading-relaxed text-[#8E918F]">ဒီ Lock က စက်တွင်း AppLock ပါ။ Cloud Sync Passphrase က သီးခြားဖြစ်ပြီး Sync လုပ်ချိန်သာ လိုပါသည် — Lock ဖြုတ်လည်း Cloud Sync မပျက်ပါ။</p>
+      <button type="button" id="pin-forgot-btn" class="mt-4 text-sm font-medium text-[#A8C7FA] underline underline-offset-4 px-4 py-2">PIN / Passphrase မေ့နေပါသလား?</button>
       <div id="pin-recovery" class="hidden w-full mt-3 p-4 rounded-3xl bg-[#1E1F20] border border-[#3C4043] text-left space-y-3">
         <p id="pin-recovery-text" class="text-xs leading-relaxed text-[#C4C7C5]"></p>
         <div id="pin-recovery-cloud" class="hidden space-y-2.5">
@@ -4712,7 +4714,37 @@
           { name: 'AES-GCM', iv: b64ToBytes(wrap.iv) }, wrapKey, b64ToBytes(wrap.ct));
         return new TextDecoder().decode(pt);
       }
+      /* "Lock ဖြုတ်မည်" armed on the lock screen: the next successful
+         PIN / passphrase / biometric unlock decrypts the local vault
+         back to plaintext and removes AppLock for good, so entry never
+         asks again. The Cloud Sync passphrase is separate and stays. */
+      let removeLockAfterUnlock = false;
+      function updateRemoveLockBtn() {
+        const btn = document.getElementById('pin-remove-lock-btn');
+        if (!btn) return;
+        btn.setAttribute('aria-pressed', String(removeLockAfterUnlock));
+        btn.textContent = removeLockAfterUnlock
+          ? '✅ Lock ဖြုတ်ရန် ရွေးထားပါသည် — အပေါ်မှာ PIN / Passphrase ရိုက်ဖွင့်ပါ၊ ဖွင့်ပြီးတာနဲ့ Lock ပျက်ပါမည် (ပယ်ဖျက်ရန် ထပ်နှိပ်ပါ)'
+          : '🔓 Lock ဖြုတ်မည် — ဒီတစ်ခါ ဖွင့်ပြီးရင် နောက်ဝင်ချိန် မတောင်းတော့ပါ';
+        btn.style.background = removeLockAfterUnlock ? '#F2B8B5' : '';
+        btn.style.color = removeLockAfterUnlock ? '#5C1A16' : '';
+      }
+      let removeLockAfterUnlockDone = false;
+      async function removeAppLockNow() {
+        removeLockAfterUnlock = false;
+        updateRemoveLockBtn();
+        try {
+          await disableLocalVault();
+          clearBiometricWrap();
+          removeLockAfterUnlockDone = true;
+        } catch (_) {
+          removeLockAfterUnlockDone = false;
+          showToast('⚠️ Lock ဖြုတ်မရပါ — ဆက်တင် → AppLock → “AppLock ဖြုတ်မည်” မှ ထပ်စမ်းပါ', true);
+        }
+      }
       function showPinLockScreen() {
+        removeLockAfterUnlock = false;
+        updateRemoveLockBtn();
         ui.pinInput = '';
         updatePinDots();
         document.getElementById('pin-error-msg').textContent = '';
@@ -4791,10 +4823,24 @@
         try {
           if (localVault.mode === 'locked') {
             await unlockLocalVault(secret);
+            if (removeLockAfterUnlock) await removeAppLockNow();
             await afterVaultUnlock();
+            if (removeLockAfterUnlockDone) {
+              removeLockAfterUnlockDone = false;
+              showToast('🔓 AppLock ဖြုတ်ပြီးပါပြီ — နောက်တစ်ခါ App ဝင်ချိန် PIN / Passphrase မတောင်းတော့ပါ။ Cloud Sync Passphrase က Sync အတွက်သာ ကျန်ပါသည်');
+            }
             return true;
           }
           if (await verifyPin(secret)) {
+            if (removeLockAfterUnlock) {
+              await removeAppLockNow();
+              await afterVaultUnlock();
+              if (removeLockAfterUnlockDone) {
+                removeLockAfterUnlockDone = false;
+                showToast('🔓 AppLock ဖြုတ်ပြီးပါပြီ — နောက်တစ်ခါ App ဝင်ချိန် PIN / Passphrase မတောင်းတော့ပါ။ Cloud Sync Passphrase က Sync အတွက်သာ ကျန်ပါသည်');
+              }
+              return true;
+            }
             /* Legacy plaintext PIN: migrate local data to encrypted vault. */
             if (state.settings.pinEnabled && window.crypto?.subtle) {
               try {
@@ -6470,7 +6516,7 @@
                 : `<button type="button" id="pin-change-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">${localVault.kind === 'passphrase' ? 'PIN သို့ ပြောင်းမည်' : 'PIN ပြောင်းမည်'}</button>
                    <button type="button" id="vault-pass-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">${localVault.kind === 'passphrase' ? 'Passphrase ပြောင်းမည်' : '🔐 Passphrase သို့ ပြောင်းမည်'}</button>
                    <button type="button" id="pin-test-lock-btn" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">🔒 ယခုလော့ခ်ချမည်</button>
-                   <button type="button" id="pin-disable-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-medium">လော့ခ်/Encrypt ပိတ်မည်</button>`}
+                   <button type="button" id="pin-disable-btn" class="px-4 py-2 rounded-full bg-[#FCE8E6] text-[#C5221F] text-xs font-semibold">🔓 AppLock ဖြုတ်မည် (နောက်ဝင်ချိန် မတောင်းတော့ပါ)</button>`}
             </div>
             <div class="pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar/50 space-y-2">
               <p class="text-sm font-medium">👆 လက်ဗွေ / Face ID (WebAuthn)</p>
@@ -8344,7 +8390,7 @@
       function openPinModal(mode) {
         const currentKind = localVault.kind;
         const needCurrent = mode !== 'enable' || localVault.mode === 'unlocked' || state.settings.pinEnabled;
-        const title = mode === 'disable' ? 'လော့ခ်/Encrypt ပိတ်ရန်'
+        const title = mode === 'disable' ? 'AppLock ဖြုတ်ရန် — နောက်ဝင်ချိန် မတောင်းတော့ပါ'
           : currentKind === 'passphrase' ? 'PIN သို့ ပြောင်းရန်'
           : mode === 'enable' ? 'PIN အသစ်သတ်မှတ်ရန်' : 'PIN ပြောင်းလဲရန်';
         openModal(`
@@ -8358,7 +8404,7 @@
             <div><label for="pin-new" class="text-xs">PIN အသစ် (ဂဏန်း ၄ လုံး)</label><input type="password" inputmode="numeric" maxlength="4" id="pin-new" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
             <div><label for="pin-confirm" class="text-xs">PIN အသစ်ကို ထပ်ရိုက်ပြီး အတည်ပြုပါ</label><input type="password" inputmode="numeric" maxlength="4" id="pin-confirm" required autocomplete="new-password" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-center tracking-widest text-lg" /></div>
             <p class="text-[11px] text-[#747775] leading-relaxed">စက်တွင်းဒေတာကို PIN ဖြင့် Encrypt ထားပါမည်။ ⚠️ ဂဏန်း ၄ လုံးသာ ဖြစ်သဖြင့် storage ကို ကူးယူနိုင်သူက အချိန်ယူ ခန့်မှန်းဖြေနိုင်ပါသည် — ပိုလုံခြုံချင်ရင် Passphrase သုံးပါ။ PIN မေ့ရင် Cloud မှာ plaintext copy ရှိမှသာ ပြန်ရပါမည်။</p>` : `
-            <p class="text-xs leading-relaxed">ပိတ်လိုက်ရင် စက်တွင်းဒေတာ plaintext အဖြစ် ပြန်သိမ်းပါမည်။ လက်ဗွေ မှတ်ပုံတင်လည်း ပျက်ပါမည်။</p>`}
+            <p class="text-xs leading-relaxed">ဖြုတ်လိုက်ရင် နောက်တစ်ခါ App ဝင်ချိန် PIN / Passphrase လုံးဝ မတောင်းတော့ပါ။ စက်တွင်းဒေတာ plaintext အဖြစ် ပြန်သိမ်းပြီး လက်ဗွေ မှတ်ပုံတင်လည်း ပျက်ပါမည်။ Cloud Sync Passphrase က သီးခြားဖြစ်ပြီး Sync အတွက် ဆက်ရှိနေပါမည်။</p>`}
             <button type="submit" class="w-full py-3 rounded-full bg-m3-primary text-white text-sm font-semibold">အတည်ပြုမည်</button>
           </form>
         `);
@@ -8377,7 +8423,7 @@
               await disableLocalVault();
               clearBiometricWrap();
               closeModal(); renderApp();
-              showToast('လော့ခ်/Encrypt ပိတ်လိုက်ပါပြီ — ဒေတာ plaintext ဖြစ်သွားပါသည်');
+              showToast('🔓 AppLock ဖြုတ်ပြီးပါပြီ — နောက်တစ်ခါ App ဝင်ချိန် PIN / Passphrase မတောင်းတော့ပါ');
               return;
             }
             const np = normalizeDigits(document.getElementById('pin-new').value);
@@ -9583,6 +9629,32 @@
             pass: entryOk && gateOk && fallbackOk,
             detail: `noEntryPrompt=${entryOk}, appLockGate=${gateOk}, fallbackWrap=${fallbackOk}`
           });
+
+          // 52. Lock-screen "Lock ဖြုတ်မည်" toggle arms one-time removal:
+          // next successful unlock disables AppLock (entry never asks
+          // again) while the Cloud Sync passphrase stays separate.
+          const rlBtn = document.getElementById('pin-remove-lock-btn');
+          let rlOk = false;
+          if (rlBtn && typeof updateRemoveLockBtn === 'function' &&
+              typeof removeAppLockNow === 'function') {
+            const wasArmed = removeLockAfterUnlock;
+            removeLockAfterUnlock = false; updateRemoveLockBtn();
+            const offOk = rlBtn.getAttribute('aria-pressed') === 'false' &&
+              rlBtn.textContent.includes('Lock ဖြုတ်မည်');
+            rlBtn.click();
+            const onOk = removeLockAfterUnlock === true &&
+              rlBtn.getAttribute('aria-pressed') === 'true';
+            rlBtn.click();
+            const backOk = removeLockAfterUnlock === false &&
+              rlBtn.getAttribute('aria-pressed') === 'false';
+            removeLockAfterUnlock = wasArmed; updateRemoveLockBtn();
+            rlOk = offOk && onOk && backOk;
+          }
+          results.push({
+            name: 'Lock မျက်နှာပြင်မှ AppLock ဖြုတ်နိုင်သည် (တစ်ခါဖွင့်ပြီး Lock ပျက်)',
+            pass: rlOk,
+            detail: `removeLockToggle=${rlOk}`
+          });
         } catch (err) {
 
           results.push({ name: 'Unexpected Error', pass: false, detail: err.message });
@@ -9627,6 +9699,15 @@
 
       // PIN keypad
       document.querySelectorAll('.pin-key').forEach(b => b.onclick = () => handlePinKey(b.dataset.pinKey));
+      const removeLockBtn = document.getElementById('pin-remove-lock-btn');
+      if (removeLockBtn) removeLockBtn.onclick = () => {
+        removeLockAfterUnlock = !removeLockAfterUnlock;
+        updateRemoveLockBtn();
+        if (removeLockAfterUnlock) {
+          const isPass = localVault.mode === 'locked' && localVault.kind === 'passphrase';
+          if (isPass) document.getElementById('pin-passphrase-input')?.focus();
+        }
+      };
       document.getElementById('pin-clear-btn').onclick = () => { ui.pinInput = ''; updatePinDots(); };
       document.getElementById('pin-back-btn').onclick = () => { ui.pinInput = ui.pinInput.slice(0, -1); updatePinDots(); };
       document.getElementById('pin-forgot-btn').onclick = () => {
