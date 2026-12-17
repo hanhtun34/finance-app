@@ -569,6 +569,8 @@
       const LOCAL_CORRUPT_KEY = 'ngwe_sayin_data_v2_corrupt_backup';
       const LOCAL_SESSION_KEY = 'ngwe_sayin_supabase_session_v1';
       const LOCAL_SYNC_META_KEY = 'ngwe_sayin_sync_meta_v1';
+      const LOCAL_ENC_REMEMBER_KEY = 'ngwe_sayin_enc_remember_v1';
+      const LOCAL_ENC_DEVICE_KEY = 'ngwe_sayin_enc_device_v1';
 
       const DEFAULT_EXPENSE_CATS = [
         { id: 'food', name: 'အစားအသောက်', icon: '🍜' },
@@ -1559,6 +1561,8 @@
           window.localStorage.removeItem(LOCAL_SYNC_META_KEY);
           window.localStorage.removeItem(LOCAL_CORRUPT_KEY);
           window.localStorage.removeItem(ADMIN_NOTI_LOG_KEY);
+          window.localStorage.removeItem(LOCAL_ENC_REMEMBER_KEY);
+          window.localStorage.removeItem(LOCAL_ENC_DEVICE_KEY);
         } catch (_) {}
       }
       function lockedPlaceholderState() {
@@ -1660,6 +1664,10 @@
         clearPlaintextSideKeys();
         queueVaultSave(state);
         await flushLocalVault();
+        /* AppLock now guards entry, so keep the remembered Cloud Sync
+           key inside the encrypted vault: opening the app then never
+           asks the sync passphrase. Only when "remember" was chosen. */
+        if (cloud.enc.key && cloud.enc.remembered) await rememberEncKey();
       }
       async function disableLocalVault() {
         await flushLocalVault();
@@ -1678,6 +1686,10 @@
           if (cloud.session) window.localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(cloud.session));
           window.localStorage.setItem(LOCAL_SYNC_META_KEY, JSON.stringify(syncMetaSnapshot()));
         } catch (_) {}
+        /* The vault copy is gone with AppLock off; re-store the
+           remembered sync key (device-key wrap) so entry still never
+           asks the sync passphrase. */
+        if (cloud.enc.key && cloud.enc.remembered) await rememberEncKey();
       }
       function applyVaultBundle(bundle) {
         state = normalizeState(bundle?.state || {});
@@ -1712,6 +1724,7 @@
         cloud.session = null; cloud.userId = ''; cloud.userEmail = '';
         cloud.status = 'local'; cloud.errorMsg = '';
         clearEncKey();
+        cloud.enc.keyRawCache = ''; // remembered copy stays encrypted in the vault
         cloud.enc.remoteEncrypted = false;
         cloud.enc.conflict = false;
         cloud.syncConflict = null;
@@ -2071,11 +2084,18 @@
         syncConflict: null, // {remote, conflicts, remoteHash} awaiting user choice
         pendingReplace: null, // {userId, at, reason} authoritative restore awaiting cloud replace
         rls: null, // {checkedAt, anonBlocked, detail}
-        /* Encrypted Sync (opt-in). The passphrase itself is never stored.
-           With "remember on this device" (default at unlock) the derived
-           key is stored only wrapped by a non-extractable device key in
-           IndexedDB, so reopening the app auto-unlocks + auto-syncs
-           instead of asking for the passphrase every time. Explicit
+        /* Encrypted Sync (opt-in). The passphrase is ONLY for cloud
+           sync encryption — it is never asked on app entry. Entry is
+           guarded by AppLock (PIN / local passphrase / biometric) when
+           enabled, and by nothing when it is off. The passphrase itself
+           is never stored. With "remember on this device" (default at
+           unlock) the derived key is kept on this device — inside the
+           AppLock-encrypted vault when AppLock is on, otherwise wrapped
+           by a non-extractable device key in IndexedDB (localStorage
+           wrap only where IndexedDB is unavailable) — so reopening the
+           app auto-syncs with no passphrase prompt. If the key is not
+           remembered, sync stays passively locked (header/Settings
+           status only) until the user taps Sync / Unlock. Explicit
            lock / sign-out / passphrase change forgets or re-wraps it.
            Salt is public, verifier is ciphertext only. */
         enc: {
@@ -2084,12 +2104,12 @@
           salt: '',
           verifier: null, // {iv, ct} ciphertext of a known constant
           key: null, // CryptoKey in memory; wrapped copy may be remembered
-          remembered: false, // wrapped key stored on this device
+          remembered: false, // key kept on this device (vault / device-key wrap)
+          keyRawCache: '', // raw key b64 in memory; persisted only inside the AppLock vault
           decryptKeys: [], // [{key, salt}] tried against the remote envelope
           remoteEncrypted: false,
           conflict: false, // remote envelope does not fit the unlocked key
-          pendingDisable: false,
-          notified: false
+          pendingDisable: false
         }
       };
       function syncMetaSnapshot() {
@@ -2105,7 +2125,10 @@
             enabled: cloud.enc.enabled,
             userId: cloud.enc.userId,
             salt: cloud.enc.salt,
-            verifier: cloud.enc.verifier
+            verifier: cloud.enc.verifier,
+            /* Raw remembered sync key: written ONLY into the
+               AppLock-encrypted vault bundle, never plaintext meta. */
+            keyRaw: localVault.mode === 'unlocked' ? (cloud.enc.keyRawCache || '') : ''
           }
         };
       }
@@ -2128,6 +2151,12 @@
           cloud.enc.salt = typeof meta.enc.salt === 'string' ? meta.enc.salt : '';
           cloud.enc.verifier = (meta.enc.verifier && typeof meta.enc.verifier.iv === 'string' && typeof meta.enc.verifier.ct === 'string')
             ? { iv: meta.enc.verifier.iv, ct: meta.enc.verifier.ct } : null;
+          /* Only trust a stored raw key when it came out of the
+             AppLock vault (mode already 'unlocked' while applying). */
+          if (localVault.mode === 'unlocked' && typeof meta.enc.keyRaw === 'string' && meta.enc.keyRaw) {
+            cloud.enc.keyRawCache = meta.enc.keyRaw;
+            cloud.enc.remembered = true;
+          }
         }
       }
       if (localVault.mode === 'plain') {
@@ -2168,7 +2197,7 @@
         const encMark = isEncEnabled() ? '🔐 ' : '';
         const last = fmtSyncTime(cloud.lastSyncedAt);
         if (!cloud.session) return `${localPart} • Cloud မချိတ်ရသေး`;
-        if (cloud.status === 'enc-locked' || isEncLocked()) return `${localPart} • 🔐 Encrypted Sync လော့ခ်ကျနေ — နှိပ်ပြီး ဖွင့်ပါ`;
+        if (cloud.status === 'enc-locked' || isEncLocked()) return `${localPart} • 🔐 Encrypted Sync လော့ခ်ကျနေ — Cloud Sync လုပ်ရန် နှိပ်ပြီး ဖွင့်ပါ`;
         if (cloud.status === 'syncing') return `${localPart} • ${encMark}☁️ Cloud ချိတ်ပြီး — Sync လုပ်နေသည်...`;
         if (cloud.status === 'connecting') return `${localPart} • ☁️ Cloud ချိတ်ဆက်နေသည်...`;
         if (cloud.status === 'offline') return `${localPart} • ⚠️ Sync မအောင်မြင် (အော့ဖ်လိုင်း) — နောက်ဆုံး Sync: ${last} • နှိပ်ပြီး ပြန်ကြိုးစားပါ`;
@@ -2947,25 +2976,33 @@
         cloud.enc.decryptKeys = [{ key, salt: saltB64 }];
         cloud.enc.remoteEncrypted = false;
         cloud.enc.conflict = false;
-        cloud.enc.notified = false;
       }
       function clearEncKey() {
         cloud.enc.key = null;
         cloud.enc.decryptKeys = [];
+        /* keyRawCache intentionally kept: it is only ever persisted
+           inside the AppLock vault, and lockLocalVault /
+           forgetRememberedEncKey wipe it explicitly. */
       }
-      function notifyEncLockedOnce() {
-        if (cloud.enc.notified) return;
-        const pinScreen = document.getElementById('pin-lock-screen');
-        if (pinScreen && !pinScreen.classList.contains('hidden')) return; // retry after PIN unlock
-        cloud.enc.notified = true;
-        showToast('🔐 Encrypted Sync လော့ခ်ကျနေပါသည် — Passphrase ဖွင့်မှ Sync ဆက်လုပ်ပါမည်', true, 'ဖွင့်မည်', () => openEncModal('unlock'));
-      }
+      /* No entry prompt for the sync passphrase, ever: when the
+         remembered key is unavailable, Encrypted Sync simply stays
+         passively locked (header + Settings status). The passphrase
+         is asked only on an explicit user action — tapping the sync
+         status, Settings unlock, or a manual Sync. */
       /* ---- Remember Encrypted Sync key on this device ----
-         The derived key is AES-GCM-wrapped with a device key that lives
-         only in IndexedDB as a non-extractable CryptoKey. A copy of
-         localStorage alone cannot unwrap it; the passphrase is never
-         stored anywhere. Restoring is refused while the local PIN /
-         passphrase vault is locked, so the vault still gates everything. */
+         Layers, strongest first:
+         1. AppLock on: the raw key lives inside the AppLock-encrypted
+            vault bundle (sync meta keyRaw, gated to vault mode), so
+            unlocking AppLock also unlocks sync — entry asks AppLock
+            only, never the sync passphrase.
+         2. IndexedDB: AES-GCM-wrapped with a non-extractable device
+            key; a copy of localStorage alone cannot unwrap it.
+         3. IndexedDB unavailable (some in-app webviews) and AppLock
+            off: wrapped copy in localStorage. Plain mode already
+            stores the finance data + session in plaintext there, so
+            this adds no new exposure; AppLock is the real gate.
+         The passphrase is never stored anywhere. Restoring is refused
+         while the AppLock vault is locked. */
       function idbKv(mode, run) {
         return new Promise((resolve, reject) => {
           if (!window.indexedDB) { reject(new Error('no-idb')); return; }
@@ -3011,33 +3048,119 @@
           deviceKey, b64ToBytes(wrapped.ct));
         return subtle.importKey('raw', raw, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
       }
+      async function exportEncKeyRawB64(key) {
+        const raw = new Uint8Array(await requireSubtle().exportKey('raw', key));
+        const b64 = bytesToB64(raw);
+        raw.fill(0);
+        return b64;
+      }
+      function importEncKeyRawB64(b64) {
+        return requireSubtle().importKey('raw', b64ToBytes(b64),
+          { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+      }
+      /* localStorage fallback wrap (layer 3): device key raw is kept
+         beside the wrapped key, so this only avoids casual exposure —
+         see the layer note above. Removed whenever AppLock is on. */
+      async function getFallbackDeviceKey() {
+        const subtle = requireSubtle();
+        try {
+          const stored = window.localStorage.getItem(LOCAL_ENC_DEVICE_KEY);
+          if (stored) {
+            return await subtle.importKey('raw', b64ToBytes(stored),
+              { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+          }
+        } catch (_) {}
+        const raw = window.crypto.getRandomValues(new Uint8Array(32));
+        const dk = await subtle.importKey('raw', raw,
+          { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+        window.localStorage.setItem(LOCAL_ENC_DEVICE_KEY, bytesToB64(raw));
+        raw.fill(0);
+        return dk;
+      }
+      function loadEncFallback() {
+        try {
+          const w = JSON.parse(window.localStorage.getItem(LOCAL_ENC_REMEMBER_KEY) || 'null');
+          if (w && w.v === 1 && typeof w.userId === 'string' && w.iv && w.ct) return w;
+        } catch (_) {}
+        return null;
+      }
+      function clearEncFallback() {
+        try {
+          window.localStorage.removeItem(LOCAL_ENC_REMEMBER_KEY);
+          window.localStorage.removeItem(LOCAL_ENC_DEVICE_KEY);
+        } catch (_) {}
+      }
       async function rememberEncKey() {
         if (!cloud.enc.key || !cloud.userId) return false;
+        let stored = false;
+        try { cloud.enc.keyRawCache = await exportEncKeyRawB64(cloud.enc.key); } catch (_) {}
+        if (localVault.mode === 'unlocked') {
+          /* Layer 1: inside the AppLock vault bundle. */
+          clearEncFallback();
+          queueVaultSave(state);
+          stored = !!cloud.enc.keyRawCache;
+        }
         try {
+          /* Layer 2: IndexedDB device-key wrap. */
           const wrapped = await wrapEncKeyWith(await getDeviceKey(), cloud.enc.key);
           await idbSet('encKeyWrap', { v: 1, userId: cloud.userId, salt: cloud.enc.salt, ...wrapped });
-          cloud.enc.remembered = true;
-          return true;
-        } catch (_) { return false; }
+          stored = true;
+        } catch (_) {
+          if (localVault.mode !== 'unlocked') {
+            try {
+              /* Layer 3: localStorage wrap where IndexedDB is absent. */
+              const wrapped = await wrapEncKeyWith(await getFallbackDeviceKey(), cloud.enc.key);
+              window.localStorage.setItem(LOCAL_ENC_REMEMBER_KEY,
+                JSON.stringify({ v: 1, userId: cloud.userId, salt: cloud.enc.salt, ...wrapped }));
+              stored = true;
+            } catch (_) {}
+          }
+        }
+        cloud.enc.remembered = stored;
+        return stored;
       }
       async function forgetRememberedEncKey() {
         cloud.enc.remembered = false;
+        cloud.enc.keyRawCache = '';
+        clearEncFallback();
+        if (localVault.mode === 'unlocked') queueVaultSave(state); // purge vault copy
         try { await idbDel('encKeyWrap'); } catch (_) {}
       }
       async function restoreRememberedEncKey() {
         if (cloud.enc.key) return true;
         if (!cloud.session || !cloud.userId) return false;
-        if (localVault.mode === 'locked') return false; // PIN vault gates first
-        try {
-          const w = await idbGet('encKeyWrap');
-          if (!w || w.v !== 1 || w.userId !== cloud.userId || !w.iv || !w.ct) return false;
-          const key = await unwrapEncKeyWith(await getDeviceKey(), w);
+        if (localVault.mode === 'locked') return false; // AppLock gates first
+        const adopt = (key, salt) => {
           cloud.enc.enabled = true;
           cloud.enc.userId = cloud.userId;
-          setEncKey(key, typeof w.salt === 'string' ? w.salt : cloud.enc.salt);
+          setEncKey(key, typeof salt === 'string' && salt ? salt : cloud.enc.salt);
           cloud.enc.remembered = true;
           return true;
-        } catch (_) { return false; }
+        };
+        /* Layer 1: key that came out of the AppLock vault bundle
+           (or was remembered earlier this session). */
+        if (cloud.enc.keyRawCache && (!cloud.enc.userId || cloud.enc.userId === cloud.userId)) {
+          try { return adopt(await importEncKeyRawB64(cloud.enc.keyRawCache), cloud.enc.salt); }
+          catch (_) { cloud.enc.keyRawCache = ''; }
+        }
+        try {
+          /* Layer 2: IndexedDB device-key wrap. */
+          const w = await idbGet('encKeyWrap');
+          if (w && w.v === 1 && w.userId === cloud.userId && w.iv && w.ct) {
+            return adopt(await unwrapEncKeyWith(await getDeviceKey(), w), w.salt);
+          }
+        } catch (_) {}
+        try {
+          /* Layer 3: localStorage fallback wrap (AppLock off only —
+             clearPlaintextSideKeys removes it when AppLock is on). */
+          if (localVault.mode === 'plain') {
+            const w = loadEncFallback();
+            if (w && w.userId === cloud.userId) {
+              return adopt(await unwrapEncKeyWith(await getFallbackDeviceKey(), w), w.salt);
+            }
+          }
+        } catch (_) {}
+        return false;
       }
       const DEMO_TX_IDS = new Set(['tx_1', 'tx_2', 'tx_3', 'tx_4', 'tx_5', 'tx_debt_d_1_origin', 'tx_debt_d_1_repay_r_1', 'tx_debt_d_2_origin']);
       const DEMO_DEBT_IDS = new Set(['d_1', 'd_2']);
@@ -3264,7 +3387,7 @@
           updateSyncStatusUI();
           refreshSettingsIfVisible();
           if (manual) showToast(cloud.errorMsg, true, 'ဖွင့်မည်', () => openEncModal('unlock'));
-          else notifyEncLockedOnce();
+          /* auto path: passive locked status only, no entry prompt */
           return false;
         }
         cloud.syncing = true;
@@ -3316,7 +3439,7 @@
                   updateSyncStatusUI();
                   refreshSettingsIfVisible();
                   if (manual) showToast(cloud.errorMsg, true, 'ဖွင့်မည်', () => openEncModal('unlock'));
-                  else notifyEncLockedOnce();
+                  /* auto path: passive locked status only, no entry prompt */
                   return false;
                 }
               }
@@ -3408,7 +3531,7 @@
                 updateSyncStatusUI();
                 refreshSettingsIfVisible();
                 if (manual) showToast(cloud.errorMsg, true, 'ဖွင့်မည်', () => openEncModal('unlock'));
-                else notifyEncLockedOnce();
+                /* auto path: passive locked status only, no entry prompt */
                 return false;
               }
               remote = decrypted;
@@ -3618,10 +3741,12 @@
           showToast('Cloud မှာ Encrypted ဒေတာ ရှိနှင့်ပြီးသားပါ — မူလ Passphrase ဖြင့် ဖွင့်ပါ', true, 'ဖွင့်မည်', () => openEncModal('unlock'));
           return false;
         }
-        if (remember) await rememberEncKey(); else await forgetRememberedEncKey();
+        const rememberedOk = remember ? await rememberEncKey() : (await forgetRememberedEncKey(), false);
         renderApp();
-        if (ok) showToast('🔐 Encrypted Sync ဖွင့်ပြီးပါပြီ — Cloud မှာ Ciphertext သာ သိမ်းပါမည်');
-        else showToast('🔐 Encrypted Sync ဖွင့်ထားပါသည် — အင်တာနက်ပြန်ရရင် Ciphertext သာ တင်ပါမည်');
+        const rememberWarn = remember && !rememberedOk
+          ? ' (ဒီစက်မှာ key မှတ်မရပါ — နောက် Cloud Sync မှာ Passphrase ပြန်ရိုက်ရနိုင်ပါသည်)' : '';
+        if (ok) showToast('🔐 Encrypted Sync ဖွင့်ပြီးပါပြီ — Cloud မှာ Ciphertext သာ သိမ်းပါမည်' + rememberWarn);
+        else showToast('🔐 Encrypted Sync ဖွင့်ထားပါသည် — အင်တာနက်ပြန်ရရင် Ciphertext သာ တင်ပါမည်' + rememberWarn);
         return true;
       }
       /* Returns {ok:true} | {ok:false, reason:'wrong'|'need-confirm'|'error', message} */
@@ -3646,9 +3771,9 @@
           cloud.enc.userId = cloud.userId;
           setEncKey(key, remoteRaw.salt);
           cloud.enc.verifier = await makeEncVerifier(key, remoteRaw.salt);
-          if (remember) await rememberEncKey(); else await forgetRememberedEncKey();
+          const rememberedOk = remember ? await rememberEncKey() : (await forgetRememberedEncKey(), false);
           saveSyncMeta();
-          return { ok: true };
+          return { ok: true, remembered: rememberedOk };
         }
         if (cloud.enc.verifier && cloud.enc.salt) {
           const key = await deriveEncKey(passphrase, cloud.enc.salt, ENC_ITER);
@@ -3661,9 +3786,9 @@
           cloud.enc.enabled = true;
           cloud.enc.userId = cloud.userId;
           setEncKey(key, cloud.enc.salt);
-          if (remember) await rememberEncKey(); else await forgetRememberedEncKey();
+          const rememberedOk = remember ? await rememberEncKey() : (await forgetRememberedEncKey(), false);
           saveSyncMeta();
-          return { ok: true };
+          return { ok: true, remembered: rememberedOk };
         }
         if (fetchOk) return { ok: false, reason: 'need-confirm' };
         return { ok: false, reason: 'error', message: 'အင်တာနက် မချိတ်နိုင်ပါ — ချိတ်ပြီးမှ Passphrase ဖွင့်ပါ' };
@@ -3695,10 +3820,11 @@
           return false;
         }
         cloud.enc.verifier = await makeEncVerifier(newKey, newSalt);
-        if (cloud.enc.remembered) await rememberEncKey();
+        const rewrapOk = cloud.enc.remembered ? await rememberEncKey() : true;
         saveSyncMeta();
         renderApp();
-        showToast('🔐 Passphrase အသစ် ပြောင်းပြီးပါပြီ — အခြားစက်များမှာ Passphrase အသစ် သုံးပါ');
+        showToast('🔐 Passphrase အသစ် ပြောင်းပြီးပါပြီ — အခြားစက်များမှာ Passphrase အသစ် သုံးပါ' +
+          (rewrapOk ? '' : ' (ဒီစက်မှာ key အသစ် မှတ်မရပါ — နောက် Cloud Sync မှာ Passphrase အသစ် ပြန်ရိုက်ရနိုင်ပါသည်)'));
         return true;
       }
       async function disableEncryption() {
@@ -3736,7 +3862,6 @@
       function lockEncryptionNow() {
         forgetRememberedEncKey(); // explicit lock = ask again next time
         clearEncKey();
-        cloud.enc.notified = false;
         cloud.status = 'enc-locked';
         cloud.dirty = true;
         saveSyncMeta();
@@ -3758,7 +3883,7 @@
         };
         const descs = {
           enable: 'Passphrase အသစ် သတ်မှတ်ပါ။ Cloud မှာ Ciphertext သာ သိမ်းပြီး Passphrase မသိသူ (Server အပါအဝင်) ဖတ်မရပါ။ အကောင့် Password / PIN နှင့် မတူသော ရှည်သည့် စကားစု သုံးပြီး သီးခြား သိမ်းထားပါ။ <b>Passphrase မေ့ရင် Cloud backup ပြန်မရပါ</b> (စက်ထဲကဒေတာတော့ ကျန်ပါမည်)။',
-          unlock: 'Encrypted Sync Passphrase ရိုက်ထည့်ပါ။ မှားရင် Cloud ဒေတာကို လုံးဝ မထိပါ။ “ဒီစက်မှာ မှတ်ထားမည်” ရွေးထားရင် နောက်တစ်ခါတွေ ပြန်ရိုက်စရာ မလိုတော့ပါ။',
+          unlock: 'ဒီ Passphrase က Cloud Sync Encrypt အတွက်သာ ဖြစ်ပါသည် — App ဝင်ချိန် မတောင်းပါ (App ဝင်ခွင့်ကို AppLock ကသာ ထိန်းပါသည်)။ မှားရင် Cloud ဒေတာကို လုံးဝ မထိပါ။ “ဒီစက်မှာ မှတ်ထားမည်” ရွေးထားရင် နောက်တစ်ခါတွေ ပြန်ရိုက်စရာ မလိုတော့ပါ။',
           change: 'Passphrase အသစ် သတ်မှတ်ပါ။ ပြီးရင် အခြားစက်များမှာ Passphrase အသစ်ဖြင့်သာ ဖွင့်နိုင်ပါမည်။ <b>မေ့ရင် Cloud backup ပြန်မရပါ။</b>'
         };
         const needConfirm = mode === 'enable' || mode === 'change';
@@ -3775,7 +3900,7 @@
             ${mode !== 'change' ? `
             <label class="flex items-start gap-2.5 text-sm leading-relaxed cursor-pointer">
               <input type="checkbox" id="enc-remember" checked class="mt-1 w-4 h-4 shrink-0" />
-              <span>ဒီစက်မှာ မှတ်ထားမည် — နောက်တစ်ခါ App ဖွင့်တိုင်း Passphrase ပြန်မရိုက်ရဘဲ အလိုအလျောက် Sync မည် <span class="text-[#747775] dark:text-[#C4C7C5]">(Passphrase ကို မသိမ်းပါ၊ key ကို စက်ရဲ့ device key ဖြင့် ထုပ်ပိုးသိမ်းပါသည်။ ဆက်တင်မှာ အချိန်မရွေး ဖျက်နိုင်ပါသည်)</span></span>
+              <span>ဒီစက်မှာ မှတ်ထားမည် — နောက်တစ်ခါ App ဖွင့်တိုင်း Passphrase ပြန်မရိုက်ရဘဲ အလိုအလျောက် Sync မည် <span class="text-[#747775] dark:text-[#C4C7C5]">(Passphrase ကို မသိမ်းပါ။ AppLock ဖွင့်ထားရင် key ကို Encrypt ထားသော AppLock vault ထဲမှာ၊ မဖွင့်ထားရင် device key ဖြင့် ထုပ်ပိုးပြီး သိမ်းပါသည်။ ဆက်တင်မှာ အချိန်မရွေး ဖျက်နိုင်ပါသည်)</span></span>
             </label>` : ''}
             ${needConfirm ? `
             <input type="password" id="enc-pass2" required aria-label="Passphrase အတည်ပြုရန် ထပ်ရိုက်ပါ" autocomplete="new-password" placeholder="Passphrase အတည်ပြုရန် ထပ်ရိုက်ပါ"
@@ -3818,7 +3943,9 @@
               const result = await unlockEncryption(pass, remember);
               if (result.ok) {
                 closeModal();
-                showToast('🔓 Passphrase မှန်ပါသည် — Sync လုပ်နေသည်');
+                showToast('🔓 Passphrase မှန်ပါသည် — Sync လုပ်နေသည်' +
+                  (remember && !result.remembered
+                    ? ' (ဒီစက်မှာ key မှတ်မရပါ — နောက် Cloud Sync မှာ Passphrase ပြန်ရိုက်ရနိုင်ပါသည်)' : ''));
                 renderApp();
                 await syncNow(true);
                 renderApp();
@@ -3882,7 +4009,6 @@
         clearEncKey(); // passphrase key never outlives the session
         cloud.enc.remoteEncrypted = false;
         cloud.enc.conflict = false;
-        cloud.enc.notified = false;
         cloud.status = 'local';
         cloud.errorMsg = '';
         updateSyncStatusUI();
@@ -4652,7 +4778,9 @@
         checkWeeklySundayReminder();
         if (!state.settings.onboardingDone) showOnboarding();
         if (cloud.session) await initSupabase();
-        if (isEncLocked()) notifyEncLockedOnce();
+        /* Encrypted Sync unlocks from the remembered key inside the
+           AppLock vault; if it cannot, it stays passively locked —
+           the sync passphrase is never asked on entry. */
       }
       async function attemptUnlock(secret) {
         if (Date.now() < pinLockUntil) {
@@ -6139,7 +6267,7 @@
         const lastSyncStr = fmtSyncTime(cloud.lastSyncedAt);
         const syncFailed = cloud.session && (cloud.status === 'error' || cloud.status === 'offline');
         const statusText = cloud.session
-          ? (cloud.status === 'enc-locked' || isEncLocked() ? '🔐 Cloud ချိတ်ပြီး — Encrypted Sync လော့ခ်ကျနေ၊ Passphrase ဖွင့်မှ Sync မည်'
+          ? (cloud.status === 'enc-locked' || isEncLocked() ? '🔐 Cloud ချိတ်ပြီး — Encrypted Sync လော့ခ်ကျနေ၊ Cloud Sync လုပ်ချိန်မှ Passphrase ဖွင့်ပါ (App ဝင်ချိန် မတောင်းပါ)'
             : cloud.status === 'syncing' ? '☁️ Cloud ချိတ်ပြီး — Sync လုပ်နေသည်...'
             : cloud.status === 'offline' ? `⚠️ Sync မအောင်မြင် (အော့ဖ်လိုင်း) — စက်ထဲမှာ သိမ်းထားပြီး ပြန်ချိတ်ရင် Sync မည်<br/>နောက်ဆုံး Sync: ${lastSyncStr}`
             : cloud.status === 'conflict' ? '⚠️ စက်နှစ်လုံးမှာ ပြိုင်တူပြင်ထားသော စာရင်းရှိပါသည် — ရွေးချယ်မှု လိုအပ်ပါသည်'
@@ -6157,17 +6285,17 @@
                 ? '🔐 ဖွင့်ထား၊ ဒီစက်မှာ မှတ်ထားပြီး — App ဖွင့်တိုင်း အလိုအလျောက် Sync မည်'
                 : '🔐 ဖွင့်ထား၊ ဖွင့်ပြီး (Ciphertext သာ တက်ပါမည်)')
               : encOn
-                ? '🔐 ဖွင့်ထား၊ လော့ခ်ကျနေ — Passphrase ဖွင့်မှ Sync မည်'
+                ? '🔐 ဖွင့်ထား၊ Sync လော့ခ်ကျနေ — Cloud Sync လုပ်ချိန်မှ Passphrase ဖွင့်ပါ (App ဝင်ချိန် မတောင်းပါ)'
                 : cloud.enc.remoteEncrypted
                   ? '🔐 Cloud ဒေတာ Encrypted ဖြစ်နေပါသည် — Passphrase ဖွင့်ပါ'
                   : '🔓 မဖွင့်ရသေး (Plaintext Sync)';
         const vaultStatusText = localVault.mode === 'unlocked'
           ? (localVault.kind === 'passphrase'
-            ? '🔐 Passphrase ဖြင့် စက်တွင်းဒေတာ Encrypt ထားသည် (အပြင်းထန်ဆုံး)'
-            : '🔐 PIN ဖြင့် စက်တွင်းဒေတာ Encrypt ထားသည် — သတိပြုရန်: ဂဏန်း ၄ လုံးသာ ဖြစ်သဖြင့် storage ကို ကူးယူနိုင်သူက အချိန်ယူ ခန့်မှန်းဖြေနိုင်ပါသည်။ ပိုလုံခြုံချင်ရင် Passphrase သုံးပါ')
+            ? '🔐 AppLock (Passphrase) ဖွင့်ထားသည် — App ဝင်တိုင်း Passphrase တောင်းပြီး စက်တွင်းဒေတာ Encrypt ထားသည် (အပြင်းထန်ဆုံး၊ Cloud Sync Passphrase ကို ဝင်ချိန် မတောင်းပါ)'
+            : '🔐 AppLock (PIN) ဖွင့်ထားသည် — App ဝင်တိုင်း PIN တောင်းပြီး စက်တွင်းဒေတာ Encrypt ထားသည် (Cloud Sync Passphrase ကို ဝင်ချိန် မတောင်းပါ)။ သတိပြုရန်: ဂဏန်း ၄ လုံးသာ ဖြစ်သဖြင့် storage ကို ကူးယူနိုင်သူက အချိန်ယူ ခန့်မှန်းဖြေနိုင်ပါသည်။ ပိုလုံခြုံချင်ရင် Passphrase သုံးပါ')
           : state.settings.pinEnabled
             ? '🔒 PIN screen-lock သာ ရှိသေးသည် — နောက်တစ်ခါ PIN ဖြင့် ဖွင့်ရင် ဒေတာပါ Encrypt ဖြစ်သွားပါမည်'
-            : '🔓 စက်တွင်းဒေတာ Encrypt မထားပါ — PIN သို့မဟုတ် Passphrase ဖွင့်နိုင်ပါသည်';
+            : '🔓 AppLock မဖွင့်ရသေးပါ — App ဝင်ချိန် ဘာမှ မတောင်းပါ (Cloud Sync Passphrase ကလည်း ဝင်ချိန် မတောင်းပါ)။ AppLock ဖွင့်ထားရင်တော့ ဝင်တိုင်း PIN / Passphrase / လက်ဗွေ တောင်းပြီး စက်တွင်းဒေတာပါ Encrypt ဖြစ်ပါမည်';
         const bioWrap = loadBiometricWrap();
         const rlsText = cloud.rls
           ? `${cloud.rls.anonBlocked ? '✅' : '⚠️'} ${escapeHtml(cloud.rls.detail)} (စစ်သည့်အချိန် ${escapeHtml(new Date(cloud.rls.checkedAt).toLocaleString('en-GB'))})`
@@ -6304,7 +6432,7 @@
                 <p class="text-xs font-semibold">🔐 အဆင့် ၂ — Encrypted Sync / Passphrase — ${encStatusText}</p>
                 ${cloud.session && !encOn && !cloud.enc.remoteEncrypted ? '<p class="text-xs font-medium text-[#8D5B00] dark:text-[#FDD663] mt-1">အကြံပြုချက်: RLS စစ်ပြီးရင် အောက်ခလုတ်ဖြင့် Passphrase သတ်မှတ်ပြီး Encrypted Sync ဖွင့်ပါ — Cloud မှာ Ciphertext သာ ရှိပါမည်။</p>' : ''}
                 ${cloud.pendingReplace && cloud.pendingReplace.userId === cloud.userId ? '<p class="text-xs font-medium text-[#8D5B00] dark:text-[#FDD663] mt-1">↩ Restore တစ်ခုကို Cloud အထိ အစားထိုးရန် မှတ်ထားပါသည် — အင်တာနက်ချိတ်ပြီး Sync အောင်မြင်ရင် ပြီးစီးပါမည်။</p>' : ''}
-                <p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-1 leading-relaxed">ဖွင့်ထားရင် Passphrase ဖြင့် ဒီစက်ထဲမှာပဲ Encrypt လုပ်ပြီး Cloud မှာ Ciphertext သာ သိမ်းပါမည် (PBKDF2-SHA256 600,000 + AES-256-GCM)။ Passphrase ကို စက်ထဲ/Cloud မှာ မသိမ်းပါ (မှတ်ထားရန် ရွေးရင် key ကိုသာ device key ဖြင့် ထုပ်ပိုးသိမ်းပြီး App ဖွင့်တိုင်း အလိုအလျောက် ဖွင့်+Sync မည်)၊ PIN hash လည်း Sync မလုပ်ပါ။ စက်ထဲကဒေတာကတော့ ပုံမှန်အတိုင်းဖြစ်ပြီး PIN လော့ခ်က ကာကွယ်ပါသည်။ <b>Passphrase မေ့ရင် Cloud backup ပြန်မရပါ</b> — သီးခြား သိမ်းထားပါ။</p>
+                <p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-1 leading-relaxed">ဖွင့်ထားရင် Passphrase ဖြင့် ဒီစက်ထဲမှာပဲ Encrypt လုပ်ပြီး Cloud မှာ Ciphertext သာ သိမ်းပါမည် (PBKDF2-SHA256 600,000 + AES-256-GCM)။ Passphrase က Cloud Sync အတွက်သာ ဖြစ်ပြီး App ဝင်ချိန် လုံးဝ မတောင်းပါ — App ဝင်ခွင့်ကို အောက်က AppLock (PIN / Passphrase / လက်ဗွေ) ကသာ ထိန်းပါသည်။ Passphrase ကို စက်ထဲ/Cloud မှာ မသိမ်းပါ (မှတ်ထားရန် ရွေးရင် key ကိုသာ AppLock vault ထဲမှာ သို့မဟုတ် device key ဖြင့် ထုပ်ပိုးသိမ်းပြီး App ဖွင့်တိုင်း အလိုအလျောက် Sync မည်)၊ PIN hash လည်း Sync မလုပ်ပါ။ <b>Passphrase မေ့ရင် Cloud backup ပြန်မရပါ</b> — သီးခြား သိမ်းထားပါ။</p>
               </div>
               ${cloud.session ? `
               <div class="flex flex-wrap gap-2">
@@ -6331,7 +6459,7 @@
           <!-- PIN / Passphrase / Biometric -->
           <section class="rounded-[24px] bg-white dark:bg-m3-darkLow border border-m3-outlineVar/80 dark:border-m3-darkOutlineVar/70 p-5 space-y-3">
             <div>
-              <h3 class="font-semibold text-base">🔒 လုံခြုံရေး — စက်တွင်းလော့ခ် (PIN / Passphrase / လက်ဗွေ)</h3>
+              <h3 class="font-semibold text-base">🔒 လုံခြုံရေး — AppLock (စက်တွင်းလော့ခ်: PIN / Passphrase / လက်ဗွေ)</h3>
               <p class="text-xs text-[#444746] dark:text-[#C4C7C5] mt-0.5 leading-relaxed">${vaultStatusText}</p>
               <p class="text-[11px] text-[#747775] mt-1 leading-relaxed">Encrypt ဖွင့်ထားရင် ငွေစာရင်း၊ Cloud session နှင့် Sync အချက်အလက်အားလုံး AES-256-GCM ciphertext အဖြစ် သိမ်းပြီး လော့ခ်ချချိန်မှာ မှတ်ဉာဏ်ထဲကပါ ရှင်းပါမည်။ မေ့သွားရင် Cloud အကောင့်မှာ plaintext copy ရှိမှသာ ပြန်ရပါမည်။</p>
             </div>
@@ -6618,7 +6746,7 @@
         if (encForgetBtn) encForgetBtn.onclick = async () => {
           await forgetRememberedEncKey();
           renderApp();
-          showToast('မှတ်ထားတာ ဖျက်လိုက်ပါပြီ — နောက်တစ်ခါ App ဖွင့်ရင် Passphrase ပြန်ရိုက်ရပါမည်');
+          showToast('မှတ်ထားတာ ဖျက်လိုက်ပါပြီ — နောက် Cloud Sync လုပ်ချိန်မှ Passphrase ပြန်ရိုက်ရပါမည် (App ဝင်ချိန် မတောင်းပါ)');
         };
         const encLockBtn = document.getElementById('enc-lock-btn');
         if (encLockBtn) encLockBtn.onclick = () => lockEncryptionNow();
@@ -9402,6 +9530,59 @@
             pass: rlsLive.anonBlocked === true,
             detail: rlsLive.detail
           });
+
+          // 51. Sync passphrase is never asked on entry: no auto prompt
+          // helper remains, the remembered key is persisted only inside
+          // the AppLock vault (never plaintext meta), the localStorage
+          // fallback wrap round-trips, and restore refuses while
+          // AppLock is locked.
+          const savedMode51 = localVault.mode;
+          const savedCache51 = cloud.enc.keyRawCache;
+          const savedKey51 = cloud.enc.key;
+          const savedRemember51 = (() => { try { return window.localStorage.getItem(LOCAL_ENC_REMEMBER_KEY); } catch (_) { return null; } })();
+          const savedDevice51 = (() => { try { return window.localStorage.getItem(LOCAL_ENC_DEVICE_KEY); } catch (_) { return null; } })();
+          let entryOk = false, gateOk = false, fallbackOk = false;
+          try {
+            cloud.enc.keyRawCache = 'self-test-raw-key';
+            localVault.mode = 'plain';
+            const plainMeta51 = syncMetaSnapshot();
+            localVault.mode = 'unlocked';
+            const vaultMeta51 = syncMetaSnapshot();
+            entryOk = typeof notifyEncLockedOnce === 'undefined' &&
+              plainMeta51.enc.keyRaw === '' &&
+              vaultMeta51.enc.keyRaw === 'self-test-raw-key' &&
+              typeof handleSyncStatusClick === 'function';
+            cloud.enc.key = null;
+            localVault.mode = 'locked';
+            gateOk = (await restoreRememberedEncKey()) === false;
+            localVault.mode = 'plain';
+            const salt51 = bytesToB64(window.crypto.getRandomValues(new Uint8Array(16)));
+            const key51 = await deriveEncKey('fallback-test-pass', salt51, ENC_ITER);
+            const wrapped51 = await wrapEncKeyWith(await getFallbackDeviceKey(), key51);
+            window.localStorage.setItem(LOCAL_ENC_REMEMBER_KEY,
+              JSON.stringify({ v: 1, userId: 'self-test-user', salt: salt51, ...wrapped51 }));
+            const loaded51 = loadEncFallback();
+            const restored51 = await unwrapEncKeyWith(await getFallbackDeviceKey(), loaded51);
+            const env51 = await encryptWithKey(key51, salt51, { check: 'fallback-ok' });
+            fallbackOk = loaded51.userId === 'self-test-user' &&
+              (await decryptEnvelope(env51, restored51)).check === 'fallback-ok' &&
+              !JSON.stringify(loaded51).includes('fallback-test-pass');
+          } finally {
+            localVault.mode = savedMode51;
+            cloud.enc.keyRawCache = savedCache51;
+            cloud.enc.key = savedKey51;
+            try {
+              if (savedRemember51 === null) window.localStorage.removeItem(LOCAL_ENC_REMEMBER_KEY);
+              else window.localStorage.setItem(LOCAL_ENC_REMEMBER_KEY, savedRemember51);
+              if (savedDevice51 === null) window.localStorage.removeItem(LOCAL_ENC_DEVICE_KEY);
+              else window.localStorage.setItem(LOCAL_ENC_DEVICE_KEY, savedDevice51);
+            } catch (_) {}
+          }
+          results.push({
+            name: 'App ဝင်ချိန် Sync Passphrase မတောင်း (AppLock သာ)',
+            pass: entryOk && gateOk && fallbackOk,
+            detail: `noEntryPrompt=${entryOk}, appLockGate=${gateOk}, fallbackWrap=${fallbackOk}`
+          });
         } catch (err) {
 
           results.push({ name: 'Unexpected Error', pass: false, detail: err.message });
@@ -9545,6 +9726,7 @@
         try {
           for (const k of [LOCAL_DATA_KEY, LOCAL_BACKUP_KEY, LOCAL_CORRUPT_KEY,
                            LOCAL_SESSION_KEY, LOCAL_SYNC_META_KEY, BIOMETRIC_KEY,
+                           LOCAL_ENC_REMEMBER_KEY, LOCAL_ENC_DEVICE_KEY,
                            'ngwe_sayin_pin_lock_v1']) {
             window.localStorage.removeItem(k);
           }
@@ -9557,6 +9739,9 @@
         cloud.session = null; cloud.userId = ''; cloud.userEmail = '';
         cloud.base = null; cloud.baseUserId = ''; cloud.syncConflict = null;
         clearEncKey();
+        cloud.enc.keyRawCache = '';
+        cloud.enc.remembered = false;
+        forgetRememberedEncKey();
         pinFailCount = 0; pinLockUntil = 0;
         state = createDefaultState(true);
         state.settings.onboardingDone = true;
