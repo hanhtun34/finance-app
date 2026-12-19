@@ -8,7 +8,7 @@
    cannot cache/control the page itself — the app says so honestly.
    Finance data is never cached here: Supabase API traffic always
    goes to the network, and data lives in local storage / vault. */
-const CACHE = 'ngwe-sayin-shell-v9';
+const CACHE = 'ngwe-sayin-shell-v10';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -74,31 +74,143 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+/* Admin inbox: every received push is also stored in IndexedDB so
+   the app can import it into the bell Notification Center on next
+   open/focus — including pushes received while the app was fully
+   closed. The page reads the same database (same origin), dedupes
+   by id, and owns the read/unread flag from then on. Only the
+   admin title/body/time are stored here, never finance data. */
+const ADMIN_INBOX_DB = 'ngwe-sayin-admin-noti-v1';
+const ADMIN_INBOX_STORE = 'inbox';
+const ADMIN_INBOX_MAX = 50;
+const ADMIN_INBOX_MAX_AGE_MS = 90 * 86400000;
+
+function adminInboxDb() {
+  return new Promise((resolve, reject) => {
+    if (!self.indexedDB) { reject(new Error('no-idb')); return; }
+    const open = self.indexedDB.open(ADMIN_INBOX_DB, 1);
+    open.onupgradeneeded = () => {
+      if (!open.result.objectStoreNames.contains(ADMIN_INBOX_STORE)) {
+        open.result.createObjectStore(ADMIN_INBOX_STORE, { keyPath: 'id' });
+      }
+    };
+    open.onerror = () => reject(open.error || new Error('idb-open'));
+    open.onsuccess = () => resolve(open.result);
+  });
+}
+
+async function storeAdminNoti(item) {
+  const db = await adminInboxDb();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(ADMIN_INBOX_STORE, 'readwrite');
+      const store = tx.objectStore(ADMIN_INBOX_STORE);
+      const getReq = store.get(item.id);
+      getReq.onsuccess = () => {
+        // Redelivery of the same id must not reset the read flag.
+        if (!getReq.result) store.put(item);
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error('idb-tx'));
+      tx.onabort = () => reject(tx.error || new Error('idb-abort'));
+    });
+    // Prune: newest ADMIN_INBOX_MAX, nothing older than 90 days.
+    const all = await new Promise((resolve, reject) => {
+      const tx = db.transaction(ADMIN_INBOX_STORE, 'readonly');
+      const req = tx.objectStore(ADMIN_INBOX_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error || new Error('idb-getall'));
+    });
+    const cutoff = Date.now() - ADMIN_INBOX_MAX_AGE_MS;
+    const sorted = all
+      .filter((x) => x && typeof x.id === 'string')
+      .sort((a, b) => (Number(b.receivedAt) || 0) - (Number(a.receivedAt) || 0));
+    const drop = sorted.filter((x, i) =>
+      i >= ADMIN_INBOX_MAX || (Number(x.receivedAt) || 0) < cutoff);
+    if (drop.length) {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(ADMIN_INBOX_STORE, 'readwrite');
+        const store = tx.objectStore(ADMIN_INBOX_STORE);
+        for (const x of drop) store.delete(x.id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('idb-prune'));
+        tx.onabort = () => reject(tx.error || new Error('idb-abort'));
+      });
+    }
+  } finally {
+    db.close();
+  }
+}
+
+function adminNotiId(data, title, body, receivedAt) {
+  const given = String(data.id || data.notificationId || '').trim();
+  if (/^[A-Za-z0-9_-]{1,80}$/.test(given)) return given;
+  let h = 0x811c9dc5;
+  const text = title + '|' + body;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  }
+  return 'push-' + receivedAt + '-' + (h >>> 0).toString(16);
+}
+
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (_) {
     try { data = { title: 'ငွေစာရင်း Finance', body: event.data ? event.data.text() : '' }; } catch (_) {}
   }
+  if (!data || typeof data !== 'object') data = {};
   const title = String(data.title || 'ငွေစာရင်း Finance').slice(0, 80);
   const body = String(data.body || '').slice(0, 240);
-  event.waitUntil(
+  const receivedAt = Date.now();
+  const item = {
+    id: adminNotiId(data, title, body, receivedAt),
+    title,
+    body,
+    url: typeof data.url === 'string' && data.url ? data.url.slice(0, 300) : './',
+    receivedAt,
+    read: false
+  };
+  event.waitUntil(Promise.all([
+    // Store first-class: a storage failure must never swallow the
+    // visible notification, and vice versa.
+    storeAdminNoti(item).catch(() => {}),
     self.registration.showNotification(title, {
       body,
       icon: './icon-192.png',
       badge: './icon-192.png',
-      tag: 'ngwe-sayin-admin',
-      data: { url: typeof data.url === 'string' && data.url ? data.url : './' }
-    })
-  );
+      tag: 'ngwe-sayin-admin-' + item.id,
+      data: { url: item.url, id: item.id }
+    }),
+    // Live-update any open app window (badge + Notification Center).
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((clients) => {
+        for (const client of clients) {
+          try { client.postMessage({ type: 'admin-noti-received', item }); } catch (_) {}
+        }
+      })
+      .catch(() => {})
+  ]));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || './';
+  const data = event.notification.data || {};
+  const id = typeof data.id === 'string' ? data.id : '';
+  let target = data.url || './';
+  if (id) {
+    try {
+      const u = new URL(target, self.registration.scope);
+      u.searchParams.set('adminNoti', id);
+      target = u.href;
+    } catch (_) {}
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if ('focus' in client) return client.focus();
+        if ('focus' in client) {
+          try { client.postMessage({ type: 'admin-noti-click', id }); } catch (_) {}
+          return client.focus();
+        }
       }
       if (self.clients.openWindow) return self.clients.openWindow(target);
       return undefined;

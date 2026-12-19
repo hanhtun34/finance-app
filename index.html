@@ -813,11 +813,13 @@
 
       /* ==================== APP ICON + PROFILE AVATAR ====================
          Preset icons/avatars are drawn as inline SVG (offline-safe).
-         A user-uploaded photo is square-cropped on-device and kept in
-         settings as a data URL; photos stay on this device (stripped
-         from cloud payloads, like receipt photos) but travel inside
-         local/encrypted backups. The chosen preset id + profile name
-         sync like other visual settings. */
+         Profile name + avatar preset + uploaded photo sync through
+         Cloud Sync as one unit with its own profileTs (newer edit
+         wins, explicit clear/remove respected); the photo is resized
+         and capped before it can enter a sync payload, and with
+         Encrypted Sync it travels inside the encrypted envelope like
+         the rest of the ledger. Receipt photos and the custom app
+         icon photo still stay on this device. */
       const APP_ICONS = [
         { id: 'emerald', label: 'Emerald', glyph: 'wallet', from: '#10B981', to: '#059669', theme: '#059669' },
         { id: 'ocean', label: 'Ocean', glyph: 'coin', from: '#0EA5E9', to: '#2563EB', theme: '#2563EB' },
@@ -842,6 +844,15 @@
         const str = typeof v === 'string' ? v : '';
         return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(str) && str.length <= 600000 ? str : '';
       };
+      /* Profile photo sync cap: 160k data-URL chars (~120KB binary).
+         Uploads are encoded at 256px and stepped down until they fit,
+         so one photo can never bloat every sync payload. A legacy
+         oversized photo is recompressed before upload; if that fails
+         the key is omitted from the payload (old-version semantics:
+         omission never erases another device's photo). */
+      const PROFILE_PHOTO_SYNC_MAX_CHARS = 160000;
+      const isSyncableProfilePhoto = (v) =>
+        !!cleanPhotoDataUrl(v) && v.length <= PROFILE_PHOTO_SYNC_MAX_CHARS;
       function appIconGlyph(glyph) {
         const paths = {
           wallet: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="15" r="1.4" fill="#fff" stroke="none"/>',
@@ -933,8 +944,104 @@
         const w = winnerRawSettings || {};
         if (!('profileName' in w) && fallbackSettings.profileName) outSettings.profileName = fallbackSettings.profileName;
         if (!('profileAvatar' in w) && fallbackSettings.profileAvatar) outSettings.profileAvatar = fallbackSettings.profileAvatar;
+        if (!('profilePhoto' in w) && fallbackSettings.profilePhoto && !outSettings.profilePhoto) {
+          outSettings.profilePhoto = fallbackSettings.profilePhoto;
+        }
+        if (!('profileTs' in w) && fallbackSettings.profileTs) {
+          outSettings.profileTs = Math.max(Number(outSettings.profileTs) || 0,
+            Number(fallbackSettings.profileTs) || 0);
+        }
+        if (!('profilePhotoTs' in w) && fallbackSettings.profilePhotoTs) {
+          outSettings.profilePhotoTs = Math.max(Number(outSettings.profilePhotoTs) || 0,
+            Number(fallbackSettings.profilePhotoTs) || 0);
+        }
         if (!('appIcon' in w) && fallbackSettings.appIcon) outSettings.appIcon = fallbackSettings.appIcon;
         if (!outSettings.profileAvatar && outSettings.profilePhoto) outSettings.profileAvatar = 'custom';
+        return outSettings;
+      }
+      /* Profile merges as ONE unit by its own profileTs, independent
+         of the winner-take-all settings merge, so a theme change on
+         one device can never revert a newer profile edit from
+         another. Legacy payloads (no profileTs; older ones also have
+         no profilePhoto key, oldest have no profile keys at all) can
+         never erase a profile: a missing key keeps the other side's
+         value, an empty legacy profile never beats a set one, and a
+         profile stamped by this version (profileTs > 0) is never
+         reverted by a legacy copy whose settingsTs merely moved for
+         an unrelated setting. An explicit clear/remove from this
+         version carries profileTs and wins when it is the newer
+         profile edit. */
+      function profileSide(settings, rawSettings, settingsTs) {
+        const raw = rawSettings || {};
+        const name = settings?.profileName || '';
+        const avatar = settings?.profileAvatar || '';
+        const photo = cleanPhotoDataUrl(settings?.profilePhoto);
+        const empty = !name && !avatar && !photo;
+        const rawTs = Number(settings?.profileTs) || 0;
+        const photoTs = Number(settings?.profilePhotoTs) || 0;
+        return {
+          name, avatar, photo, empty, rawTs, photoTs,
+          hasName: 'profileName' in raw,
+          hasAvatar: 'profileAvatar' in raw,
+          hasPhoto: 'profilePhoto' in raw,
+          hasAny: ('profileName' in raw) || ('profileAvatar' in raw) ||
+            ('profilePhoto' in raw) || ('profileTs' in raw),
+          stamped: ('profileTs' in raw) && rawTs > 0,
+          effTs: rawTs || (empty ? 0 : (Number(settingsTs) || 0))
+        };
+      }
+      function mergeProfileInto(outSettings, localSettings, remoteSettings,
+          localRaw, remoteRaw, localSettingsTs, remoteSettingsTs, preferRemote) {
+        if (!outSettings) return outSettings;
+        const L = profileSide(localSettings, rawSettingsOf(localRaw), localSettingsTs);
+        const R = profileSide(remoteSettings, rawSettingsOf(remoteRaw), remoteSettingsTs);
+        let winner, loser;
+        if (!L.hasAny && R.hasAny) { winner = R; loser = L; }
+        else if (!R.hasAny && L.hasAny) { winner = L; loser = R; }
+        else if (L.empty !== R.empty) {
+          const emptySide = L.empty ? L : R;
+          const fullSide = L.empty ? R : L;
+          const clearWins = emptySide.stamped &&
+            (!fullSide.stamped || emptySide.rawTs > fullSide.rawTs);
+          winner = clearWins ? emptySide : fullSide;
+          loser = clearWins ? fullSide : emptySide;
+        } else if (L.stamped !== R.stamped) {
+          winner = L.stamped ? L : R;
+          loser = L.stamped ? R : L;
+        } else if (L.effTs !== R.effTs) {
+          winner = L.effTs > R.effTs ? L : R;
+          loser = L.effTs > R.effTs ? R : L;
+        } else {
+          winner = preferRemote ? R : L;
+          loser = preferRemote ? L : R;
+        }
+        outSettings.profileName = winner.hasName ? winner.name : loser.name;
+        outSettings.profileAvatar = winner.hasAvatar ? winner.avatar : loser.avatar;
+        /* Photo resolves by profilePhotoTs (last explicit set/remove
+           on a current version). A device that merely adopted a
+           legacy profile carries photo '' with profilePhotoTs 0, so
+           it can never erase the photo still living on the device
+           that uploaded it; an explicit remove carries a timestamp
+           and does propagate. With no timestamps either side, a
+           present photo beats an absent one. */
+        if (winner.empty && winner.stamped && winner.hasPhoto &&
+            winner.rawTs > loser.photoTs) {
+          outSettings.profilePhoto = ''; // explicit clear-all clears the photo too
+        } else if (L.photoTs !== R.photoTs) {
+          outSettings.profilePhoto = L.photoTs > R.photoTs ? L.photo : R.photo;
+        } else if (!!L.photo !== !!R.photo) {
+          outSettings.profilePhoto = L.photo || R.photo;
+        } else {
+          outSettings.profilePhoto = winner.hasPhoto ? winner.photo : loser.photo;
+        }
+        outSettings.profilePhotoTs = Math.max(L.photoTs, R.photoTs);
+        /* Only a real profile edit stamps profileTs; adopting a
+           legacy profile must not manufacture a stamped copy that
+           then outranks the originating device. */
+        outSettings.profileTs = Math.max(L.rawTs, R.rawTs);
+        if (!outSettings.profileAvatar && outSettings.profilePhoto) {
+          outSettings.profileAvatar = 'custom';
+        }
         return outSettings;
       }
       /* Square-crop an uploaded photo on-device (profile / app icon). */
@@ -962,6 +1069,78 @@
           img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ပုံဖတ်မရပါ')); };
           img.src = url;
         });
+      }
+      /* Encode an image as a sync-sized profile photo: square crop,
+         256px first, then smaller/lower quality until the data URL
+         fits PROFILE_PHOTO_SYNC_MAX_CHARS. */
+      function compressProfileImage(img) {
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        const sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+        const steps = [[256, 0.85], [256, 0.74], [224, 0.72], [192, 0.68], [160, 0.64], [128, 0.6]];
+        let out = '';
+        for (const [size, quality] of steps) {
+          const canvas = document.createElement('canvas');
+          canvas.width = size; canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+          out = canvas.toDataURL('image/jpeg', quality);
+          if (out.length <= PROFILE_PHOTO_SYNC_MAX_CHARS) break;
+        }
+        return out;
+      }
+      function profilePhotoDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+            reject(new Error('JPEG/PNG/WebP ပုံသာ ရပါသည်')); return;
+          }
+          if (file.size > 20 * 1024 * 1024) { reject(new Error('ပုံ 20MB ထက် ကြီးနေပါသည်')); return; }
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try { const out = compressProfileImage(img); URL.revokeObjectURL(url); resolve(out); }
+            catch (e) { URL.revokeObjectURL(url); reject(e); }
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ပုံဖတ်မရပါ')); };
+          img.src = url;
+        });
+      }
+      function recompressProfilePhoto(dataUrl) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            try { resolve(compressProfileImage(img)); } catch (e) { reject(e); }
+          };
+          img.onerror = reject;
+          img.src = dataUrl;
+        });
+      }
+      /* A photo saved by an older version (512px) may exceed the sync
+         cap. Recompress it in place before upload — same picture, so
+         profileTs does not move — and refresh the stamp snapshot so
+         the byte change is not mistaken for a new profile edit. */
+      let profilePhotoCompressInFlight = null;
+      async function ensureProfilePhotoSyncReady() {
+        const photo = state?.settings?.profilePhoto;
+        if (!photo || isSyncableProfilePhoto(photo) || !cleanPhotoDataUrl(photo)) return true;
+        if (profilePhotoCompressInFlight) return profilePhotoCompressInFlight;
+        profilePhotoCompressInFlight = (async () => {
+          try {
+            const smaller = await recompressProfilePhoto(photo);
+            if (smaller && smaller.length < photo.length &&
+                state.settings.profilePhoto === photo) {
+              state.settings.profilePhoto = smaller;
+              stampSnapshot = entitySnapshot(state);
+              saveToLocalStorage(state);
+            }
+            return isSyncableProfilePhoto(state.settings.profilePhoto);
+          } catch (_) {
+            return false; // payload omits the key; sync itself proceeds
+          } finally {
+            profilePhotoCompressInFlight = null;
+          }
+        })();
+        return profilePhotoCompressInFlight;
       }
       function imageToPngDataUrl(src, size) {
         return new Promise((resolve, reject) => {
@@ -1608,6 +1787,8 @@
             profileName: '',
             profileAvatar: '',
             profilePhoto: '',
+            profileTs: 0,
+            profilePhotoTs: 0,
             exchangeRates: { THB: 0, MYR: 0 },
             reportYear: y
           }
@@ -2174,6 +2355,8 @@
           profileName: cleanText(rs.profileName, 40).trim(),
           profileAvatar: (rs.profileAvatar === 'custom' || AVATAR_PRESETS.some(a => a.id === rs.profileAvatar)) ? rs.profileAvatar : '',
           profilePhoto: cleanPhotoDataUrl(rs.profilePhoto),
+          profileTs: ts(rs.profileTs),
+          profilePhotoTs: ts(rs.profilePhotoTs),
           exchangeRates: {
             THB: cleanRate(rs.exchangeRates?.THB) ?? 0,
             MYR: cleanRate(rs.exchangeRates?.MYR) ?? 0
@@ -2319,6 +2502,7 @@
           navigator.serviceWorker.addEventListener('controllerchange', () => {
             pwaSwReady = !!navigator.serviceWorker.controller;
             refreshPwaCard();
+            if (typeof importAdminInbox === 'function') importAdminInbox();
           });
         });
       }
@@ -2807,15 +2991,222 @@
         }
       }
 
+      /* ==================== ADMIN NOTI INBOX (bell) ====================
+         The service worker stores every received admin push in
+         IndexedDB (title/body/time/id) — including pushes that
+         arrive while the app is fully closed. On open/focus/resume
+         (and live via SW postMessage) the app imports them here:
+         dedupe by id, unread items feed the bell badge, and the
+         Notification Center lists them until marked read. Only the
+         admin message itself is stored, never finance data; the
+         list is capped and pruned so it cannot grow unbounded. */
+      const ADMIN_INBOX_DB = 'ngwe-sayin-admin-noti-v1';
+      const ADMIN_INBOX_STORE = 'inbox';
+      const ADMIN_INBOX_MAX = 50;
+      const ADMIN_INBOX_MAX_AGE_MS = 90 * 86400000;
+      const ADMIN_INBOX_LS_KEY = 'ngwe_sayin_admin_inbox_v1';
+      let adminInboxItems = [];
+      let adminInboxImportInFlight = null;
+      function cleanAdminNotiItem(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const id = String(raw.id || '').trim();
+        if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) return null;
+        const title = cleanText(raw.title, 80).trim() || 'ငွေစာရင်း Finance';
+        const body = cleanText(raw.body, 240).trim();
+        const receivedAt = Number(raw.receivedAt) || 0;
+        if (!receivedAt || receivedAt > Date.now() + 86400000) return null;
+        return {
+          id, title, body, receivedAt,
+          url: typeof raw.url === 'string' ? raw.url.slice(0, 300) : './',
+          read: !!raw.read
+        };
+      }
+      function dedupeAdminInbox(items) {
+        const byId = new Map();
+        for (const raw of (Array.isArray(items) ? items : [])) {
+          const item = cleanAdminNotiItem(raw);
+          if (!item) continue;
+          const cur = byId.get(item.id);
+          if (!cur) { byId.set(item.id, item); continue; }
+          cur.read = cur.read || item.read; // read never un-reads
+          if (item.receivedAt > cur.receivedAt) {
+            cur.title = item.title; cur.body = item.body;
+            cur.url = item.url; cur.receivedAt = item.receivedAt;
+          }
+        }
+        const cutoff = Date.now() - ADMIN_INBOX_MAX_AGE_MS;
+        return [...byId.values()]
+          .filter(x => x.receivedAt >= cutoff)
+          .sort((a, b) => b.receivedAt - a.receivedAt)
+          .slice(0, ADMIN_INBOX_MAX);
+      }
+      function unreadAdminNotiCount() {
+        return adminInboxItems.filter(x => !x.read).length;
+      }
+      function adminInboxIdb(mode, run) {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) { reject(new Error('no-idb')); return; }
+          const open = window.indexedDB.open(ADMIN_INBOX_DB, 1);
+          open.onupgradeneeded = () => {
+            if (!open.result.objectStoreNames.contains(ADMIN_INBOX_STORE)) {
+              open.result.createObjectStore(ADMIN_INBOX_STORE, { keyPath: 'id' });
+            }
+          };
+          open.onerror = () => reject(open.error || new Error('idb-open'));
+          open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction(ADMIN_INBOX_STORE, mode);
+            const req = run(tx.objectStore(ADMIN_INBOX_STORE));
+            tx.oncomplete = () => { db.close(); resolve(req ? req.result : undefined); };
+            tx.onerror = () => { db.close(); reject(tx.error || new Error('idb-tx')); };
+            tx.onabort = () => { db.close(); reject(tx.error || new Error('idb-abort')); };
+          };
+        });
+      }
+      function adminInboxLoadLocal() {
+        try {
+          const rows = JSON.parse(window.localStorage.getItem(ADMIN_INBOX_LS_KEY) || '[]');
+          return Array.isArray(rows) ? rows : [];
+        } catch (_) { return []; }
+      }
+      async function adminInboxLoadStored() {
+        let stored = [];
+        try {
+          stored = await adminInboxIdb('readonly', (st) => st.getAll()) || [];
+        } catch (_) { /* localStorage fallback below still applies */ }
+        return dedupeAdminInbox([...stored, ...adminInboxLoadLocal()]);
+      }
+      async function adminInboxPersist(items) {
+        const clean = dedupeAdminInbox(items);
+        if (!clean.length) return;
+        try {
+          await adminInboxIdb('readwrite', (st) => {
+            for (const item of clean) st.put(item);
+            return null;
+          });
+        } catch (_) {
+          try {
+            const merged = dedupeAdminInbox([...adminInboxLoadLocal(), ...clean]);
+            window.localStorage.setItem(ADMIN_INBOX_LS_KEY, JSON.stringify(merged));
+          } catch (_) {}
+        }
+      }
+      async function adminInboxDelete(ids) {
+        const drop = new Set(ids || []);
+        if (!drop.size) return;
+        try {
+          await adminInboxIdb('readwrite', (st) => {
+            for (const id of drop) st.delete(id);
+            return null;
+          });
+        } catch (_) {}
+        try {
+          const kept = adminInboxLoadLocal().filter(x => !drop.has(x?.id));
+          window.localStorage.setItem(ADMIN_INBOX_LS_KEY, JSON.stringify(kept));
+        } catch (_) {}
+      }
+      function refreshNotificationCenterIfOpen() {
+        if (document.getElementById('notification-center')) openNotificationCenter();
+      }
+      /* Import SW-stored pushes into memory + bell badge. Safe to
+         call repeatedly (open, focus, resume, SW message): dedupe by
+         id and the read flag is sticky, so nothing double-counts. */
+      async function importAdminInbox() {
+        if (adminInboxImportInFlight) return adminInboxImportInFlight;
+        adminInboxImportInFlight = (async () => {
+          try {
+            const stored = await adminInboxLoadStored();
+            const beforeIds = new Set(adminInboxItems.map(x => x.id));
+            const merged = dedupeAdminInbox([...adminInboxItems, ...stored]);
+            const keptIds = new Set(merged.map(x => x.id));
+            const pruned = stored.filter(x => !keptIds.has(x.id)).map(x => x.id);
+            adminInboxItems = merged;
+            if (pruned.length) adminInboxDelete(pruned).catch(() => {});
+            updateBellBadge();
+            if (merged.some(x => !beforeIds.has(x.id))) {
+              refreshNotificationCenterIfOpen();
+            }
+            return adminInboxItems;
+          } catch (_) {
+            return adminInboxItems;
+          } finally {
+            adminInboxImportInFlight = null;
+          }
+        })();
+        return adminInboxImportInFlight;
+      }
+      async function receiveAdminNotiItem(raw) {
+        const item = cleanAdminNotiItem(raw);
+        if (!item) return;
+        const isNew = !adminInboxItems.some(x => x.id === item.id);
+        adminInboxItems = dedupeAdminInbox([...adminInboxItems, item]);
+        await adminInboxPersist([item]);
+        updateBellBadge();
+        if (isNew) refreshNotificationCenterIfOpen();
+      }
+      async function markAdminNotiRead(id) {
+        const item = adminInboxItems.find(x => x.id === id);
+        if (!item || item.read) return;
+        item.read = true;
+        await adminInboxPersist([item]);
+        updateBellBadge();
+        refreshNotificationCenterIfOpen();
+      }
+      async function markAllAdminNotiRead() {
+        const unread = adminInboxItems.filter(x => !x.read);
+        if (!unread.length) return;
+        for (const item of unread) item.read = true;
+        await adminInboxPersist(unread);
+        updateBellBadge();
+        /* No center refresh here: opening the center already shows
+           the messages with their "အသစ်" markers; re-rendering now
+           would erase the markers while the user is reading. */
+      }
+      let adminInboxInitDone = false;
+      function initAdminInbox() {
+        if (adminInboxInitDone) return;
+        adminInboxInitDone = true;
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.addEventListener('message', (event) => {
+            const data = event.data || {};
+            if (data.type === 'admin-noti-received' && data.item) {
+              receiveAdminNotiItem(data.item);
+            } else if (data.type === 'admin-noti-click') {
+              importAdminInbox().then(() => {
+                if (localVault.mode !== 'locked') openNotificationCenter();
+              });
+            }
+          });
+        }
+        importAdminInbox().then(() => {
+          /* Opened by tapping the phone notification: land on the
+             bell list (unless AppLock/onboarding is in the way). */
+          try {
+            const params = new URLSearchParams(window.location.search);
+            if (!params.has('adminNoti')) return;
+            params.delete('adminNoti');
+            const qs = params.toString();
+            window.history.replaceState(null, '',
+              window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+            const onboardingOpen = !document.getElementById('onboarding-modal')
+              ?.classList.contains('hidden');
+            if (localVault.mode !== 'locked' && !onboardingOpen) {
+              openNotificationCenter();
+            }
+          } catch (_) {}
+        });
+      }
+
       /* ==================== NOTIFICATION CENTER ====================
-         Rule-based in-app reminders only (never Gemini): bill due,
-         debt due/overdue, budget at 80%+, and sync failure. Amounts
-         follow the hide-balances setting everywhere. The user can
-         turn the finance rules off and choose the daily check time
-         in the Dashboard assistant section / Settings. */
+         Admin push inbox (above) plus rule-based in-app reminders
+         (never Gemini): bill due, debt due/overdue, budget at 80%+,
+         and sync failure. Amounts follow the hide-balances setting
+         everywhere. The user can turn the finance rules off and
+         choose the daily check time in the Dashboard assistant
+         section / Settings. */
       function collectNotifications() {
         const hide = !!state.settings.hideBalances;
-        const groups = { bill: [], debt: [], budget: [], sync: [] };
+        const groups = { admin: [...adminInboxItems], bill: [], debt: [], budget: [], sync: [] };
         const financeRulesOn = state.settings.financeAiNotifyEnabled !== false;
         const reminders = financeRulesOn ? upcomingReminders() : [];
         try {
@@ -2876,18 +3267,51 @@
         } catch (_) {}
         if (cloud.session && (cloud.status === 'error' || cloud.status === 'offline' || cloud.status === 'conflict')) {
           groups.sync.push({
-            icon: '☁️', tab: 'settings', syncAction: true,
+            key: `sync:${cloud.status}`, icon: '☁️', tab: 'settings', syncAction: true,
             title: cloud.status === 'conflict' ? 'Sync ပဋိပက္ခ — ရွေးချယ်ရန် လိုအပ်ပါသည်' : 'Sync မအောင်မြင်ပါ',
             desc: `နောက်ဆုံး Sync: ${fmtSyncTime(cloud.lastSyncedAt)} — နှိပ်ပြီး ${cloud.status === 'conflict' ? 'ရွေးချယ်ပါ' : 'ပြန်ကြိုးစားပါ'} (စက်ထဲမှာ သိမ်းထားပြီး ဖြစ်ပါသည်)`
           });
         }
         return groups;
       }
+      /* Bell badge = unread admin messages + urgent reminders not
+         yet seen in the Notification Center. Opening the center
+         marks both read/seen, so the count clears; a condition that
+         resolves and later recurs (or a new admin push) counts
+         again. Seen urgent keys are device-local and pruned to the
+         currently-active set, so they cannot accumulate or
+         double-count. */
+      const NOTIF_SEEN_LS_KEY = 'ngwe_sayin_notif_seen_v1';
+      function loadNotifSeenKeys() {
+        try {
+          const rows = JSON.parse(window.localStorage.getItem(NOTIF_SEEN_LS_KEY) || '[]');
+          return Array.isArray(rows) ? rows.filter(x => typeof x === 'string') : [];
+        } catch (_) { return []; }
+      }
+      function saveNotifSeenKeys(keys) {
+        try {
+          window.localStorage.setItem(NOTIF_SEEN_LS_KEY,
+            JSON.stringify([...new Set(keys)].slice(-200)));
+        } catch (_) {}
+      }
+      function urgentNotifKeys(g) {
+        return [...g.bill, ...g.debt, ...g.budget, ...g.sync]
+          .map(it => it.key).filter(Boolean);
+      }
+      function notificationBadgeCount(unreadAdmin, urgentKeys, seenKeys) {
+        const seen = new Set(seenKeys || []);
+        return (Number(unreadAdmin) || 0) +
+          (urgentKeys || []).filter(k => !seen.has(k)).length;
+      }
       function notificationCount() {
         try {
           const g = collectNotifications();
-          return g.bill.length + g.debt.length + g.budget.length + g.sync.length;
-        } catch (_) { return 0; }
+          const keys = urgentNotifKeys(g);
+          const seen = loadNotifSeenKeys();
+          const pruned = seen.filter(k => keys.includes(k));
+          if (pruned.length !== seen.length) saveNotifSeenKeys(pruned);
+          return notificationBadgeCount(unreadAdminNotiCount(), keys, pruned);
+        } catch (_) { return unreadAdminNotiCount(); }
       }
       function updateBellBadge() {
         const badge = document.getElementById('header-bell-badge');
@@ -2900,6 +3324,29 @@
       }
       function openNotificationCenter() {
         const g = collectNotifications();
+        /* Opening the list is reading it: capture what was new for
+           the "အသစ်" markers, then clear the badge (admin read +
+           urgent seen) without removing anything from the list. */
+        const newAdminIds = new Set(g.admin.filter(x => !x.read).map(x => x.id));
+        const urgentKeys = urgentNotifKeys(g);
+        const seenBefore = new Set(loadNotifSeenKeys());
+        const newUrgentKeys = new Set(urgentKeys.filter(k => !seenBefore.has(k)));
+        const adminSection = g.admin.length ? `
+          <div class="space-y-1.5" id="admin-noti-section">
+            <p class="text-xs font-semibold text-[#444746] dark:text-[#C4C7C5]">📣 Admin အသိပေးချက်</p>
+            ${g.admin.map(it => `
+              <div class="p-3.5 rounded-2xl ${newAdminIds.has(it.id)
+                ? 'bg-m3-primaryCont/60 dark:bg-m3-darkPrimaryCont/40'
+                : 'bg-m3-surfaceLow dark:bg-m3-darkHigh'} flex items-start gap-3">
+                <span class="text-base shrink-0" aria-hidden="true">📣</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block text-sm font-medium">${escapeHtml(it.title)}${newAdminIds.has(it.id)
+                    ? ' <span class="text-[10px] font-bold text-[#B3261E]">● အသစ်</span>' : ''}</span>
+                  ${it.body ? `<span class="block text-xs text-[#444746] dark:text-[#C4C7C5] mt-0.5 leading-relaxed">${escapeHtml(it.body)}</span>` : ''}
+                  <span class="block text-[11px] text-[#747775] dark:text-[#C4C7C5] mt-1">🕐 ${escapeHtml(new Date(it.receivedAt).toLocaleString('en-GB'))}</span>
+                </span>
+              </div>`).join('')}
+          </div>` : '';
         const section = (label, items) => items.length ? `
           <div class="space-y-1.5">
             <p class="text-xs font-semibold text-[#444746] dark:text-[#C4C7C5]">${label}</p>
@@ -2916,21 +3363,26 @@
                 </span>
               </div>`).join('')}
           </div>` : '';
-        const total = g.bill.length + g.debt.length + g.budget.length + g.sync.length;
+        const urgentTotal = g.bill.length + g.debt.length + g.budget.length + g.sync.length;
+        const badgeTotal = newAdminIds.size + newUrgentKeys.size;
         openModal(`
-          <div class="p-6 space-y-4">
+          <div class="p-6 space-y-4" id="notification-center">
             <div class="flex items-center justify-between">
-              <h3 class="text-lg font-semibold">🔔 အသိပေးချက်များ${total ? ` (${toMMDigits(total)})` : ''}</h3>
+              <h3 class="text-lg font-semibold">🔔 အသိပေးချက်များ${badgeTotal ? ` (${toMMDigits(badgeTotal)} အသစ်)` : ''}</h3>
               <button type="button" id="m-close" class="w-9 h-9 rounded-full hover:bg-black/10" aria-label="ပိတ်ရန်">✕</button>
             </div>
-            ${total ? section('🧾 ဘေလ် ပေးရမည့်ရက်', g.bill) + section('🤝 အကြွေး ရက်နီး / ရက်လွန်', g.debt) + section('🎯 ဘတ်ဂျက် သတ်မှတ် % နှင့်အထက်', g.budget) + section('☁️ Sync ပြဿနာ', g.sync)
-              : '<p class="text-sm text-[#747775] dark:text-[#C4C7C5] py-4 text-center">✅ အရေးကြီး အသိပေးချက် မရှိပါ</p>'}
+            ${(g.admin.length || urgentTotal) ? adminSection + section('🧾 ဘေလ် ပေးရမည့်ရက်', g.bill) + section('🤝 အကြွေး ရက်နီး / ရက်လွန်', g.debt) + section('🎯 ဘတ်ဂျက် သတ်မှတ် % နှင့်အထက်', g.budget) + section('☁️ Sync ပြဿနာ', g.sync)
+              : '<p class="text-sm text-[#747775] dark:text-[#C4C7C5] py-4 text-center">✅ အသိပေးချက် မရှိပါ</p>'}
             <div class="pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar/50 space-y-2">
               <p class="text-sm font-semibold">⚙️ သတိပေးချက် ဆက်တင်</p>
               ${financeNotifyControlsHtml('notif-center')}
             </div>
-            <p class="text-[11px] text-[#747775] dark:text-[#C4C7C5] leading-relaxed">App rule ဖြင့်သာ စစ်သော အသိပေးချက်များ ဖြစ်ပါသည်။ Gemini ကို သင်နှိပ်မှ ရှင်းပြဖို့သာ သုံးပြီး ဘယ်နေ့ပို့မလဲ မဆုံးဖြတ်စေပါ။ App လုံးဝပိတ်ထားချိန်ရဖို့ HTTPS PWA + service worker + Web Push + server scheduler လိုပါသည်။</p>
+            <p class="text-[11px] text-[#747775] dark:text-[#C4C7C5] leading-relaxed">📣 Admin အသိပေးချက်များသည် App ပိတ်ထားချိန် ဖုန်းမှာပေါ်ပြီး ဒီ bell စာရင်းထဲလည်း ဝင်ပါသည် — ဖွင့်ဖတ်လိုက်ရင် အရေအတွက် ရှင်းသွားပါမည်။ ကျန်တာများသည် App rule ဖြင့်သာ စစ်သော သတိပေးချက်များ ဖြစ်ပြီး Gemini ကို သင်နှိပ်မှ ရှင်းပြဖို့သာ သုံးပါသည်။</p>
           </div>`);
+        /* Mark read/seen now that the list is on screen. */
+        saveNotifSeenKeys(urgentKeys);
+        if (newAdminIds.size) markAllAdminNotiRead();
+        else updateBellBadge();
         document.getElementById('m-close').onclick = closeModal;
         document.querySelectorAll('.notif-item').forEach(b => b.onclick = () => {
           closeModal();
@@ -4416,7 +4868,7 @@
                 </div>` : ''}
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" id="finance-ai-notify-open" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">🔔 သတိပေးချက်များ${ruleItems.length ? ` (${toMMDigits(ruleItems.length)})` : ''}</button>
+              <button type="button" id="finance-ai-notify-open" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">🔔 သတိပေးချက်များ${notificationCount() ? ` (${toMMDigits(notificationCount())})` : ''}</button>
               <button type="button" id="finance-ai-memory-open" class="px-4 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">🧠 AI မှတ်ဉာဏ် (${toMMDigits((state.aiMemories || []).length)})</button>
               <label class="text-xs font-medium">တစ်နေ့ AI ကန့်သတ်ချက်
                 <select id="finance-ai-daily-limit" aria-label="တစ်နေ့ AI ကန့်သတ်ချက်" class="ml-1 px-3 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm">
@@ -5718,11 +6170,23 @@
           }
         }
         snap.budgets = Object.fromEntries(Object.entries(s.budgets || {}).sort(([a], [b]) => a.localeCompare(b)));
-        const { pinCode, pinHash, pinEnabled, profilePhoto, appIconCustom,
+        /* Profile is stamped/conflict-checked separately from the
+           rest of settings: a profile-only edit must not look like a
+           whole-settings change (and vice versa). The photo enters
+           the snapshot as a hash, never as bytes. */
+        const ps = s.settings || {};
+        snap.profilePhotoHash = ps.profilePhoto ? hashString(ps.profilePhoto) : '';
+        snap.profile = JSON.stringify({
+          profileName: ps.profileName || '',
+          profileAvatar: ps.profileAvatar || '',
+          profilePhoto: snap.profilePhotoHash
+        });
+        const { pinCode, pinHash, pinEnabled, profileName, profileAvatar,
+          profilePhoto, profileTs, profilePhotoTs, appIconCustom,
           financeAiConsent, smartSuggestionsEnabled, smartGeminiAutoEnabled,
           financeAiUsageDate, financeAiUsageCount,
           financeAiNotifySeen, financeAiNotifyLastFor, aiMemoryStorage, aiMemoryEnabled,
-          ...settingsRest } = s.settings || {};
+          ...settingsRest } = ps;
         snap.settings = JSON.stringify(settingsRest);
         return snap;
       }
@@ -5750,6 +6214,10 @@
           }
         }
         if (stampSnapshot.settings !== next.settings) state.settingsTs = now;
+        if (stampSnapshot.profile !== next.profile) state.settings.profileTs = now;
+        if (stampSnapshot.profilePhotoHash !== next.profilePhotoHash) {
+          state.settings.profilePhotoTs = now;
+        }
         /* Tombstone cleanup only when safe: at least 90 days old AND a
            successful sync happened after the deletion was recorded (so
            the tombstone reached the cloud row). A single-row JSONB
@@ -5767,9 +6235,11 @@
       /* Device-local settings never travel: AppLock PIN, AI consent,
          Smart toggles, AI usage/notify-seen, AI-memory storage choice
          (default local; an existing explicit choice is preserved) and
-         device photos. Every path that adopts remote/backup settings
-         wholesale (merge, conflict choice, pristine-demo adoption,
-         backup import) must re-apply these from this device. */
+         the custom app-icon photo. Every path that adopts
+         remote/backup settings wholesale (merge, conflict choice,
+         pristine-demo adoption, backup import) must re-apply these
+         from this device. Profile name/avatar/photo DO travel and
+         are merged separately by mergeProfileInto. */
       function preserveDeviceLocalSettings(target, local) {
         if (!target || !local) return target;
         target.pinCode = local.pinCode || '';
@@ -5784,7 +6254,6 @@
         target.financeAiNotifyLastFor = local.financeAiNotifyLastFor || '';
         target.aiMemoryStorage = local.aiMemoryStorage === 'cloud' ? 'cloud' : 'local';
         target.aiMemoryEnabled = local.aiMemoryEnabled !== false;
-        target.profilePhoto = local.profilePhoto || '';
         target.appIconCustom = local.appIconCustom || '';
         return target;
       }
@@ -5868,6 +6337,8 @@
         preserveMissingProfileFields(out.settings,
           remoteSettingsWin ? L.settings : R.settings,
           rawSettingsOf(remoteSettingsWin ? remoteRaw : localRaw));
+        mergeProfileInto(out.settings, L.settings, R.settings,
+          localRaw, remoteRaw, L.settingsTs, R.settingsTs, preferRemote);
         out.settingsTs = Math.max(L.settingsTs || 0, R.settingsTs || 0);
         out.updatedAt = Math.max(L.updatedAt || 0, R.updatedAt || 0);
         out.version = 2;
@@ -5881,7 +6352,15 @@
           delete copy.settings.pinCode;
           delete copy.settings.pinHash;
           delete copy.settings.pinEnabled;
-          delete copy.settings.profilePhoto; // photos stay on this device
+          /* Profile name/avatar/photo sync (inside the encrypted
+             envelope when Encrypted Sync is on, since the envelope
+             wraps this payload). An oversized/invalid photo omits
+             the key instead of sending '' — omission is the
+             old-version shape and never erases another device. */
+          if (copy.settings.profilePhoto &&
+              !isSyncableProfilePhoto(copy.settings.profilePhoto)) {
+            delete copy.settings.profilePhoto;
+          }
           delete copy.settings.appIconCustom;
           delete copy.settings.financeAiConsent;
           delete copy.settings.smartSuggestionsEnabled;
@@ -5922,7 +6401,8 @@
       }
       function snapshotHashes(s) {
         const snap = entitySnapshot(normalizeState(s));
-        const out = { budgets: {}, settings: hashString(snap.settings) };
+        const out = { budgets: {}, settings: hashString(snap.settings),
+          profile: hashString(snap.profile) };
         for (const coll of ENTITY_COLLECTIONS) {
           out[coll] = {};
           for (const [id, json] of Object.entries(snap[coll])) out[coll][id] = hashString(json);
@@ -6031,14 +6511,14 @@
       function canonicalSettingsForConflict(settings) {
         const out = { ...(settings || {}) };
         for (const key of [
-          'pinCode', 'pinHash', 'pinEnabled', 'profilePhoto', 'appIconCustom',
+          'pinCode', 'pinHash', 'pinEnabled', 'profileName', 'profileAvatar',
+          'profilePhoto', 'profileTs', 'profilePhotoTs', 'appIconCustom',
           'financeAiConsent', 'smartSuggestionsEnabled', 'smartGeminiAutoEnabled',
           'financeAiUsageDate', 'financeAiUsageCount', 'financeAiNotifySeen',
           'financeAiNotifyLastFor', 'aiMemoryStorage', 'aiMemoryEnabled',
           'onboardingDone', 'demoBannerDismissed', 'lastWeeklyReminderFor',
           'reportYear'
         ]) delete out[key];
-        if (typeof out.profileName === 'string') out.profileName = conflictText(out.profileName);
         if (out.categoryIcons && typeof out.categoryIcons === 'object') {
           out.categoryIcons = Object.fromEntries(
             Object.entries(out.categoryIcons)
@@ -6155,7 +6635,6 @@
           financeBudgetWarnPct: 'ဘတ်ဂျက်သတိ %',
           financeAiDailyLimit: 'AI တစ်နေ့အကြိမ်',
           categoryIcons: 'အမျိုးအစား Icon', appIcon: 'App Icon',
-          profileName: 'အမည်', profileAvatar: 'Profile ပုံ',
           exchangeRates: 'လဲလှယ်နှုန်း'
         };
         const fmtValue = (key, value) => {
@@ -6285,6 +6764,11 @@
             }
           }
         }
+        /* Profile is not part of the settings choice: the newer
+           profile edit wins either way. */
+        mergeProfileInto(out.settings, L.settings, R.settings,
+          localRaw, remoteRaw, L.settingsTs, R.settingsTs,
+          (R.updatedAt || 0) > (L.updatedAt || 0));
         preserveWalletReconcileMetadata(out, L, R);
         if (L.settings.aiMemoryStorage !== 'cloud') out.aiMemories = L.aiMemories;
         if (!out.wallets.length) out.wallets = L.wallets.length ? L.wallets : createDefaultState(true).wallets;
@@ -6367,8 +6851,9 @@
 
       /* ---- Encrypted Sync crypto: PBKDF2-SHA256 600k -> AES-256-GCM ----
          The envelope is all that ever reaches Supabase when enabled.
-         Plaintext inside is cloudPayload(state), so the PIN code/hash and
-         PIN on/off flag are stripped before encryption and never synced. */
+         Plaintext inside is cloudPayload(state) — profile name/avatar/
+         photo included — so the PIN code/hash and PIN on/off flag are
+         stripped before encryption and never synced. */
       function bytesToB64(bytes) {
         let s = '';
         for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -6880,6 +7365,7 @@
         cloud.errorMsg = '';
         updateSyncStatusUI();
         try {
+          await ensureProfilePhotoSyncReady();
           /* Access-rules gate: before uploading anything, verify on the
              live database that anonymous requests cannot read finance
              rows (rechecked weekly). If rows are exposed, refuse to
@@ -7048,7 +7534,11 @@
                 preserveDeviceLocalSettings(merged.settings, state.settings);
                 if (state.settings.aiMemoryStorage !== 'cloud') merged.aiMemories = state.aiMemories || [];
                 reconcileDebtTransactions(merged);
+                const remoteProfileSettings = { ...merged.settings };
+                const remoteSettingsTs = merged.settingsTs;
                 preserveMissingProfileFields(merged.settings, state.settings, rawSettingsOf(remote));
+                mergeProfileInto(merged.settings, state.settings, remoteProfileSettings,
+                  state, remote, state.settingsTs, remoteSettingsTs, true);
                 const localReceipts = new Map(state.transactions.filter(t => t.receipt).map(t => [t.id, t.receipt]));
                 for (const t of merged.transactions) if (!t.receipt && localReceipts.has(t.id)) t.receipt = localReceipts.get(t.id);
               } else {
@@ -7898,6 +8388,10 @@
           if (!(cat in resSnap.budgets)) restored.tombstones[`budget:${cat}`] = now;
         }
         if (curSnap.settings !== resSnap.settings) restored.settingsTs = now;
+        if (curSnap.profile !== resSnap.profile) restored.settings.profileTs = now;
+        if (curSnap.profilePhotoHash !== resSnap.profilePhotoHash) {
+          restored.settings.profilePhotoTs = now;
+        }
         restored.updatedAt = now;
         state = restored;
         stampSnapshot = entitySnapshot(state);
@@ -10353,7 +10847,7 @@
                     <span class="pick-label">ကိုယ်ပိုင်ပုံ${state.settings.profileAvatar === 'custom' ? ' ✓' : ''}</span>
                   </button>` : ''}
               </div>
-              <p class="text-xs text-[#747775] dark:text-[#C4C7C5] mt-2">တင်ထားသော Profile ပုံက ဒီစက်ထဲမှာပဲ သိမ်းပါမည် (Cloud Sync မတက်ပါ)။ အမည်နှင့် Avatar ရွေးချယ်မှုကတော့ Sync ဖြစ်ပါမည်။</p>
+              <p class="text-xs text-[#747775] dark:text-[#C4C7C5] mt-2">အမည်၊ Avatar နှင့် တင်ထားသော Profile ပုံ (အရွယ်ချုံ့ပြီး) က Cloud Sync ဖြင့် အခြားစက်များသို့ Sync ဖြစ်ပါမည် — အကောင့်ဝင်ထားမှ တက်ပြီး၊ Encrypted Sync ဖွင့်ထားရင် ပုံပါ Encrypt လုပ်ထားသော အထဲမှာသာ ပါပါမည်။ နောက်ဆုံးပြင်ထားသော Profile က အနိုင်ရပြီး၊ အမည်/ပုံ ဖျက်ရင်လည်း အခြားစက်မှာ လိုက်ဖျက်ပါမည်။</p>
             </div>
           </section>
 
@@ -10533,7 +11027,7 @@
               <button type="button" id="notify-perm-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">${('Notification' in window && Notification.permission === 'granted') ? '✅ Notification ခွင့်ပြုပြီး' : '🔔 Notification ခွင့်ပြုမည်'}</button>
               <div class="pt-2 space-y-2">
                 <p class="text-sm font-medium">🗓️ Sunday အပတ်စဉ် အနှစ်ချုပ်</p>
-                <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">တနင်္ဂနွေနေ့ App ဖွင့်ချိန် (လွတ်သွားရင် တနင်္လာ–ဗုဒ္ဓဟူး ပထမဖွင့်ချိန်) မှာ ပြီးခဲ့သည့် ၇ ရက် ဝင်ငွေ/အသုံးစရိတ်အစစ်၊ ငွေဝင်/ငွေထွက်၊ လာမည့် အကြွေးရက်နှင့် ဘတ်ဂျက် ၈၀% ကျော်တာကို တစ်ပတ်တစ်ခါ ပြပါမည်။ Header bell Notification Center မှာတော့ ဘေလ်၊ အကြွေး၊ ဘတ်ဂျက် ၈၀% နှင့် Sync ပြဿနာသာ ထားပါသည်။ App ပိတ်ထားချိန် အလိုအလျောက် မပေါ်ပါ — ဖွင့်ချိန်မှသာ ပြပါမည်။</p>
+                <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">တနင်္ဂနွေနေ့ App ဖွင့်ချိန် (လွတ်သွားရင် တနင်္လာ–ဗုဒ္ဓဟူး ပထမဖွင့်ချိန်) မှာ ပြီးခဲ့သည့် ၇ ရက် ဝင်ငွေ/အသုံးစရိတ်အစစ်၊ ငွေဝင်/ငွေထွက်၊ လာမည့် အကြွေးရက်နှင့် ဘတ်ဂျက် ၈၀% ကျော်တာကို တစ်ပတ်တစ်ခါ ပြပါမည်။ Header bell Notification Center မှာတော့ Admin အသိပေးချက်၊ ဘေလ်၊ အကြွေး၊ ဘတ်ဂျက် ၈၀% နှင့် Sync ပြဿနာတို့ ထားပါသည်။ App ပိတ်ထားချိန် အလိုအလျောက် မပေါ်ပါ — ဖွင့်ချိန်မှသာ ပြပါမည်။</p>
                 <div class="flex flex-wrap gap-2">
                   <button type="button" id="weekly-toggle-btn" class="px-4 py-2 rounded-full text-xs font-medium ${state.settings.weeklySundayReminder !== false ? 'bg-m3-primary text-white' : 'bg-m3-surfaceLow dark:bg-m3-darkHigh'}">${state.settings.weeklySundayReminder !== false ? '✅ ဖွင့်ထားသည်' : 'ပိတ်ထားသည် — ဖွင့်မည်'}</button>
                   <button type="button" id="weekly-preview-btn" class="px-4 py-2 rounded-full bg-m3-primaryCont text-m3-onPrimaryCont text-xs font-medium">🗓️ ယခုအပတ် အနှစ်ချုပ် ကြည့်မည်</button>
@@ -10542,7 +11036,7 @@
             </div>
             <div class="pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar/50 space-y-2">
               <p class="text-sm font-medium">📣 Admin အသိပေးချက် (Push)</p>
-              <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">ခွင့်ပြုထားရင် Admin ပို့သော အရေးကြီးသတင်းများ (ဥပမာ - version အသစ်၊ ပြင်ဆင်မှု) ကို App ပိတ်ထားချိန်လည်း ဖုန်းမှာ ပေါ်ပါမည်။ ခွင့်ပြုချက်သည် ဒီစက်အတွက်သာ ဖြစ်ပြီး အချိန်မရွေး ပြန်ပိတ်နိုင်ပါသည်။ ငွေစာရင်းဒေတာ လုံးဝ မပါဝင်ပါ။</p>
+              <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">ခွင့်ပြုထားရင် Admin ပို့သော အရေးကြီးသတင်းများ (ဥပမာ - version အသစ်၊ ပြင်ဆင်မှု) ကို App ပိတ်ထားချိန်လည်း ဖုန်းမှာ ပေါ်ပြီး၊ App ဖွင့်ရင် အပေါ်က 🔔 bell မှာ အရေအတွက်ပြကာ နှိပ်ဖတ်နိုင်ပါမည် (ဖတ်ပြီးရင် အရေအတွက် ရှင်းသွားပါမည်)။ ခွင့်ပြုချက်သည် ဒီစက်အတွက်သာ ဖြစ်ပြီး အချိန်မရွေး ပြန်ပိတ်နိုင်ပါသည်။ ငွေစာရင်းဒေတာ လုံးဝ မပါဝင်ပါ။</p>
               <p class="text-xs text-[#444746] dark:text-[#C4C7C5]" id="push-status-text">အခြေအနေ စစ်နေသည်...</p>
               <div class="flex flex-wrap gap-2">
                 <button type="button" id="push-enable-btn" class="px-4 py-2 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-xs font-medium disabled:opacity-50">📣 Admin noti ခွင့်ပြုမည်</button>
@@ -10898,10 +11392,12 @@
           e.target.value = '';
           if (!file) return;
           try {
-            state.settings.profilePhoto = await squareImageDataUrl(file, 512);
+            state.settings.profilePhoto = await profilePhotoDataUrl(file);
             state.settings.profileAvatar = 'custom';
             saveState(); renderApp();
-            showToast('📷 Profile ပုံ တင်ပြီးပါပြီ (ဒီစက်ထဲမှာသာ)');
+            showToast(cloud.session
+              ? '📷 Profile ပုံ တင်ပြီးပါပြီ — Cloud Sync ဖြင့် အခြားစက်သို့ ပို့ပါမည်'
+              : '📷 Profile ပုံ တင်ပြီးပါပြီ — အကောင့်ဝင်ပြီး Sync လုပ်ရင် အခြားစက်သို့ ပို့ပါမည်');
           } catch (err) { showToast(err.message || 'ပုံတင်မရပါ', true); }
         };
         const profilePhotoRemove = document.getElementById('profile-photo-remove');
@@ -10909,7 +11405,9 @@
           state.settings.profilePhoto = '';
           if (state.settings.profileAvatar === 'custom') state.settings.profileAvatar = 'mint';
           saveState(); renderApp();
-          showToast('Profile ပုံ ဖျက်ပြီးပါပြီ');
+          showToast(cloud.session
+            ? 'Profile ပုံ ဖျက်ပြီးပါပြီ — အခြားစက်မှာလည်း လိုက်ဖျက်ပါမည်'
+            : 'Profile ပုံ ဖျက်ပြီးပါပြီ');
         };
         const appIconInput = document.getElementById('app-icon-input');
         if (appIconInput) appIconInput.onchange = async (e) => {
@@ -10986,13 +11484,14 @@
                 applyVaultBundle(bundle);
               } else {
                 const keepPin = { pinCode: state.settings.pinCode, pinHash: state.settings.pinHash, pinEnabled: state.settings.pinEnabled };
-                const keepPhotos = { profilePhoto: state.settings.profilePhoto || '', appIconCustom: state.settings.appIconCustom || '' };
+                const keepPhotos = { appIconCustom: state.settings.appIconCustom || '' };
                 const keepProfileSettings = { ...state.settings };
                 state = normalizeState(parsed);
                 Object.assign(state.settings, keepPin);
-                if (!state.settings.profilePhoto) state.settings.profilePhoto = keepPhotos.profilePhoto;
                 if (!state.settings.appIconCustom) state.settings.appIconCustom = keepPhotos.appIconCustom;
                 preserveMissingProfileFields(state.settings, keepProfileSettings, rawSettingsOf(parsed));
+                state.settings.profileTs = Date.now(); // restored profile wins sync
+                state.settings.profilePhotoTs = Date.now();
               }
               requestCloudReplace('local-backup-restore');
               saveState(true); applyAllVisualSettings(); renderApp();
@@ -13497,14 +13996,15 @@
             `ngwe-sayin-before-import-${todayISO()}.json`, 'application/json');
           const preImport = JSON.parse(JSON.stringify(state));
           const keepPin = { pinCode: state.settings.pinCode, pinHash: state.settings.pinHash, pinEnabled: state.settings.pinEnabled };
-                const keepPhotos = { profilePhoto: state.settings.profilePhoto || '', appIconCustom: state.settings.appIconCustom || '' };
+          const keepPhotos = { appIconCustom: state.settings.appIconCustom || '' };
           const keepProfileSettings = { ...state.settings };
           state = normalized;
           Object.assign(state.settings, keepPin);
           preserveDeviceLocalSettings(state.settings, keepProfileSettings);
-                if (!state.settings.profilePhoto) state.settings.profilePhoto = keepPhotos.profilePhoto;
-                if (!state.settings.appIconCustom) state.settings.appIconCustom = keepPhotos.appIconCustom;
+          if (!state.settings.appIconCustom) state.settings.appIconCustom = keepPhotos.appIconCustom;
           preserveMissingProfileFields(state.settings, keepProfileSettings, rawSettingsOf(rawParsed));
+          state.settings.profileTs = Date.now(); // imported profile wins sync
+          state.settings.profilePhotoTs = Date.now();
           state.settings.onboardingDone = true;
           requestCloudReplace('backup-import');
           applyAllVisualSettings(); saveState(true); closeModal(); renderApp();
@@ -13754,6 +14254,11 @@
             const encState = createDefaultState(true);
             encState.settings.pinEnabled = true;
             encState.settings.pinHash = 'sha256:must-never-sync';
+            encState.settings.profileName = 'SECRET_PROFILE_NAME';
+            encState.settings.profileAvatar = 'custom';
+            encState.settings.profilePhoto = 'data:image/jpeg;base64,U0VDUkVUX1BIT1RP';
+            encState.settings.profileTs = 500;
+            encState.settings.appIconCustom = 'data:image/jpeg;base64,QVBQX0lDT04=';
             encState.transactions = [{ id: 'tx_enc', type: 'expense', amount: 7777, walletId: 'w_cash', categoryId: 'food', date: '2026-01-01', note: 'SECRET_NOTE_XYZ', _ts: 500 }];
             encState.updatedAt = 500;
             const envelope = await encryptWithKey(encKey, encSalt, cloudPayload(encState));
@@ -13764,7 +14269,12 @@
               pass: isEncryptedEnvelope(envelope) && envelope.iter === 600000 &&
                 !envelopeJson.includes('SECRET_NOTE_XYZ') && !envelopeJson.includes('pinHash') &&
                 !envelopeJson.includes('must-never-sync') && !envelopeJson.includes('7777') &&
+                !envelopeJson.includes('SECRET_PROFILE_NAME') &&
+                !envelopeJson.includes('U0VDUkVUX1BIT1RP') &&
                 decrypted.transactions[0].note === 'SECRET_NOTE_XYZ' &&
+                decrypted.settings.profileName === 'SECRET_PROFILE_NAME' &&
+                decrypted.settings.profilePhoto === 'data:image/jpeg;base64,U0VDUkVUX1BIT1RP' &&
+                decrypted.settings.appIconCustom === undefined &&
                 decrypted.settings.pinHash === undefined && decrypted.settings.pinEnabled === undefined,
               detail: `iter=${envelope.iter}, ct=${envelope.ct.length} chars`
             });
@@ -14072,7 +14582,8 @@
             detail: 'bell/settings only'
           });
 
-          // 42. App icon + profile avatar: presets, whitelist, photo privacy
+          // 42. App icon + profile avatar: presets, whitelist, profile
+          // photo syncs (capped), custom app-icon photo stays local
           const iconTest = normalizeState({ settings: {
             appIcon: 'ocean', appIconCustom: 'javascript:evil',
             profileName: '  မောင်မောင်  ', profileAvatar: 'peach',
@@ -14084,7 +14595,7 @@
             { settings: { theme: 'dark' }, settingsTs: 2000 });
           const profilePhotoRepair = normalizeState({ settings: { profilePhoto: 'data:image/jpeg;base64,QUJD' } });
           results.push({
-            name: 'App Icon + Profile Avatar (ရွေးချယ်မှု/ပုံ Cloud မတက်)',
+            name: 'App Icon + Profile Avatar (Profile ပုံ Sync တက်၊ Icon ပုံ စက်ထဲသာ)',
             pass: APP_ICONS.length === 8 && AVATAR_PRESETS.length === 8 &&
               APP_ICONS.every(i => appIconSvg(i).includes('<svg')) &&
               AVATAR_PRESETS.every(a => avatarSvg(a).includes('<svg')) &&
@@ -14095,8 +14606,153 @@
               profileMerge.settings.appIcon === 'ocean' && !!profileMerge.settings.profilePhoto &&
               profilePhotoRepair.settings.profileAvatar === 'custom' &&
               !!document.getElementById('header-profile-btn') &&
-              !iconPayload.includes('data:image') && !iconPayload.includes('profilePhoto'),
+              iconPayload.includes('profilePhoto') && iconPayload.includes('QUJD') &&
+              !iconPayload.includes('appIconCustom') && !iconPayload.includes('javascript:evil'),
             detail: `icons=${APP_ICONS.length}, avatars=${AVATAR_PRESETS.length}, mergeProfile=${profileMerge.settings.profileName}/${profileMerge.settings.profileAvatar}`
+          });
+
+          // 42b. Profile sync: name+avatar+photo as one unit by
+          // profileTs; newer wins independent of settings, explicit
+          // clear/remove respected, legacy/old payloads never erase,
+          // oversized photo omitted (not sent as ''), no conflict
+          // prompt for profile-vs-settings edits.
+          const profPhotoA = 'data:image/jpeg;base64,QUJD';
+          const profPhotoB = 'data:image/jpeg;base64,REVG';
+          const profNewer = mergeStates(
+            { settings: { theme: 'light', profileName: 'အသစ်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 2000 }, settingsTs: 2000, updatedAt: 2000 },
+            { settings: { theme: 'dark', profileName: 'အဟောင်း', profileAvatar: 'custom',
+                profilePhoto: profPhotoB, profileTs: 1000 }, settingsTs: 9000, updatedAt: 9000 });
+          const profCleared = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 1000 }, settingsTs: 1000 },
+            { settings: { profileName: '', profileAvatar: '', profilePhoto: '',
+                profileTs: 2000 }, settingsTs: 2000 });
+          const profClearStays = mergeStates(
+            { settings: { profileName: '', profileAvatar: '', profilePhoto: '',
+                profileTs: 2000 }, settingsTs: 2000 },
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 1000 }, settingsTs: 9000 });
+          const profPhotoRemoved = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 1000 }, settingsTs: 1000 },
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'mint',
+                profilePhoto: '', profileTs: 2000, profilePhotoTs: 2000 },
+              settingsTs: 2000 });
+          const profLegacyStale = mergeStates(
+            { settings: { profileName: 'အသစ်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 2000 }, settingsTs: 2000 },
+            { settings: { theme: 'dark', profileName: 'အဟောင်း', profileAvatar: 'peach' },
+              settingsTs: 9000 });
+          const profLegacyEmpty = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA }, settingsTs: 1000 },
+            { settings: { theme: 'dark', profileName: '', profileAvatar: '' },
+              settingsTs: 9000 });
+          const profOldOld = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 2000 }, settingsTs: 2000 },
+            { settings: { theme: 'dark' }, settingsTs: 9000 });
+          const profAdoptLegacy = mergeStates(
+            { settings: { profileName: '', profileAvatar: '', profilePhoto: '',
+                profileTs: 0 }, settingsTs: 500 },
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'peach' },
+              settingsTs: 1000 });
+          const profAdoptedEmptyPhoto = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 0, profilePhotoTs: 0 },
+              settingsTs: 1000 },
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'peach',
+                profilePhoto: '', profileTs: 0, profilePhotoTs: 0 },
+              settingsTs: 9000 });
+          const profRemoveVsLegacy = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoA, profileTs: 0, profilePhotoTs: 0 },
+              settingsTs: 9000 },
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'mint',
+                profilePhoto: '', profileTs: 2000, profilePhotoTs: 2000 },
+              settingsTs: 2000 });
+          const profNewPhotoVsOldRemove = mergeStates(
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'custom',
+                profilePhoto: profPhotoB, profileTs: 3000, profilePhotoTs: 3000 },
+              settingsTs: 3000 },
+            { settings: { profileName: 'မောင်မောင်', profileAvatar: 'mint',
+                profilePhoto: '', profileTs: 2000, profilePhotoTs: 2000 },
+              settingsTs: 2000 });
+          const profOversized = cloudPayload(normalizeState({ settings: {
+            profileName: 'မောင်မောင်', profileAvatar: 'custom', profileTs: 2000,
+            profilePhoto: 'data:image/jpeg;base64,' + 'A'.repeat(170000) } }));
+          const profBase = normalizeState({ settings: { theme: 'light',
+            profileName: 'အခြေခံ', profileAvatar: 'mint', profilePhoto: '', profileTs: 1000 },
+            settingsTs: 1000 });
+          const profLocalEdit = normalizeState({ settings: { theme: 'light',
+            profileName: 'ပြင်ထား', profileAvatar: 'custom', profilePhoto: profPhotoA,
+            profileTs: 2000 }, settingsTs: 1000 });
+          const profRemoteTheme = normalizeState({ settings: { theme: 'dark',
+            profileName: 'အခြေခံ', profileAvatar: 'mint', profilePhoto: '', profileTs: 1000 },
+            settingsTs: 2000 });
+          const profNoConflict = detectSyncConflicts(profLocalEdit, profRemoteTheme,
+            snapshotHashes(profBase));
+          const profMergedBoth = mergeStates(profLocalEdit, profRemoteTheme);
+          const profSnapA = entitySnapshot(profBase);
+          const profSnapB = entitySnapshot(profLocalEdit);
+          results.push({
+            name: 'Profile Sync (အမည်/Avatar/ပုံ၊ အသစ်နိုင်း၊ ဖျက်တာလိုက်၊ အဟောင်းမဖျက်)',
+            pass: profNewer.settings.profileName === 'အသစ်' &&
+              profNewer.settings.profilePhoto === profPhotoA &&
+              profNewer.settings.theme === 'dark' &&
+              profCleared.settings.profileName === '' &&
+              profCleared.settings.profilePhoto === '' &&
+              profCleared.settings.profileTs === 2000 &&
+              profClearStays.settings.profileName === '' &&
+              profClearStays.settings.profilePhoto === '' &&
+              profPhotoRemoved.settings.profilePhoto === '' &&
+              profPhotoRemoved.settings.profileAvatar === 'mint' &&
+              profLegacyStale.settings.profileName === 'အသစ်' &&
+              profLegacyStale.settings.profilePhoto === profPhotoA &&
+              profLegacyEmpty.settings.profileName === 'မောင်မောင်' &&
+              profLegacyEmpty.settings.profilePhoto === profPhotoA &&
+              profOldOld.settings.profileName === 'မောင်မောင်' &&
+              profOldOld.settings.profilePhoto === profPhotoA &&
+              profOldOld.settings.theme === 'dark' &&
+              profAdoptLegacy.settings.profileName === 'မောင်မောင်' &&
+              profAdoptLegacy.settings.profileAvatar === 'peach' &&
+              profAdoptedEmptyPhoto.settings.profilePhoto === profPhotoA &&
+              profRemoveVsLegacy.settings.profilePhoto === '' &&
+              profNewPhotoVsOldRemove.settings.profilePhoto === profPhotoB &&
+              profAdoptLegacy.settings.profileTs === 0 &&
+              !('profilePhoto' in profOversized.settings) &&
+              profOversized.settings.profileName === 'မောင်မောင်' &&
+              profOversized.settings.profileTs === 2000 &&
+              PROFILE_PHOTO_SYNC_MAX_CHARS <= 160000 &&
+              isSyncableProfilePhoto(profPhotoA) &&
+              profNoConflict.length === 0 &&
+              profMergedBoth.settings.profileName === 'ပြင်ထား' &&
+              profMergedBoth.settings.profilePhoto === profPhotoA &&
+              profMergedBoth.settings.theme === 'dark' &&
+              profSnapA.settings === profSnapB.settings &&
+              profSnapA.profile !== profSnapB.profile,
+            detail: `newer=${profNewer.settings.profileName}/${profNewer.settings.theme}, clearedTs=${profCleared.settings.profileTs}, conflicts=${profNoConflict.length}, flags=${[
+              profNewer.settings.profilePhoto === profPhotoA,
+              profCleared.settings.profileName === '', profCleared.settings.profilePhoto === '',
+              profClearStays.settings.profileName === '', profClearStays.settings.profilePhoto === '',
+              profPhotoRemoved.settings.profilePhoto === '', profPhotoRemoved.settings.profileAvatar === 'mint',
+              profLegacyStale.settings.profileName === 'အသစ်', profLegacyStale.settings.profilePhoto === profPhotoA,
+              profLegacyEmpty.settings.profileName === 'မောင်မောင်', profLegacyEmpty.settings.profilePhoto === profPhotoA,
+              profOldOld.settings.profileName === 'မောင်မောင်', profOldOld.settings.profilePhoto === profPhotoA,
+              profOldOld.settings.theme === 'dark',
+              profAdoptLegacy.settings.profileName === 'မောင်မောင်',
+              profAdoptLegacy.settings.profileAvatar === 'peach', profAdoptLegacy.settings.profileTs === 0,
+              profAdoptedEmptyPhoto.settings.profilePhoto === profPhotoA,
+              profRemoveVsLegacy.settings.profilePhoto === '',
+              profNewPhotoVsOldRemove.settings.profilePhoto === profPhotoB,
+              !('profilePhoto' in profOversized.settings),
+              profMergedBoth.settings.profileName === 'ပြင်ထား',
+              profMergedBoth.settings.profilePhoto === profPhotoA,
+              profMergedBoth.settings.theme === 'dark',
+              profSnapA.settings === profSnapB.settings,
+              profSnapA.profile !== profSnapB.profile
+            ].map(x => x ? '1' : '0').join('')}`
           });
 
           // 41. Session scopes are real server calls; no fake device list
@@ -14178,6 +14834,48 @@
               pushDeviceLabel().includes('·'),
             detail: `vapid=${vapidBytes.length}B, device=${pushDeviceLabel()}, status=${pushState.status}`
           });
+          // 43b. Admin noti inbox: SW-stored push imports into the
+          // bell list, dedupe by id, badge = unread admin + unseen
+          // urgent (no double count), opening/reading clears it.
+          const inboxNow = Date.now();
+          const inboxDeduped = dedupeAdminInbox([
+            { id: 'selftest-a', title: 'Version အသစ်', body: 'စမ်းသပ်', receivedAt: inboxNow - 1000, read: false },
+            { id: 'selftest-a', title: 'Version အသစ်', body: 'စမ်းသပ်', receivedAt: inboxNow - 1000, read: true },
+            { id: 'selftest-b', title: 'နောက်တစ်ခု', body: '', receivedAt: inboxNow - 2000, read: false },
+            { id: 'bad id!', title: 'x', body: 'y', receivedAt: inboxNow },
+            null
+          ]);
+          const inboxCleaned = cleanAdminNotiItem({
+            id: 'selftest-c', title: 'T'.repeat(120), body: 'B'.repeat(300),
+            receivedAt: Date.now(), read: false });
+          const badgeBefore = notificationBadgeCount(2, ['bill:1', 'debt:2'], ['bill:1']);
+          const badgeAfterRead = notificationBadgeCount(0, ['bill:1', 'debt:2'],
+            ['bill:1', 'debt:2']);
+          let inboxRoundtripOk = false;
+          try {
+            const probeItem = cleanAdminNotiItem({
+              id: 'selftest-admin-inbox', title: 'Self-test', body: 'inbox',
+              receivedAt: Date.now(), read: false });
+            await adminInboxPersist([probeItem]);
+            const loaded1 = await adminInboxLoadStored();
+            await adminInboxDelete(['selftest-admin-inbox']);
+            const loaded2 = await adminInboxLoadStored();
+            inboxRoundtripOk = loaded1.some(x => x.id === 'selftest-admin-inbox') &&
+              !loaded2.some(x => x.id === 'selftest-admin-inbox');
+          } catch (_) { inboxRoundtripOk = false; }
+          results.push({
+            name: 'Admin Noti Bell Inbox (dedupe/badge/ဖတ်ပြီးရှင်း)',
+            pass: inboxDeduped.length === 2 &&
+              inboxDeduped[0].id === 'selftest-a' && inboxDeduped[0].read === true &&
+              inboxDeduped[1].id === 'selftest-b' &&
+              inboxCleaned.title.length === 80 && inboxCleaned.body.length === 240 &&
+              badgeBefore === 3 && badgeAfterRead === 0 &&
+              inboxRoundtripOk &&
+              typeof importAdminInbox === 'function' &&
+              typeof markAllAdminNotiRead === 'function',
+            detail: `deduped=${inboxDeduped.length}, badge=${badgeBefore}->${badgeAfterRead}, store=${inboxRoundtripOk ? 'ok' : 'fail'}`
+          });
+
           // 44. Split expense: linked receivables, true-expense share,
           // atomic delete (net worth has no phantom receivable).
           const sp = normalizeState({
@@ -14287,10 +14985,10 @@
           }), '2026-12-13');
           const centerKeys = Object.keys(collectNotifications()).sort().join(',');
           results.push({
-            name: 'Sunday အပတ်စဉ် အနှစ်ချုပ် (Center က bill/debt/budget/sync သာ)',
+            name: 'Sunday အပတ်စဉ် အနှစ်ချုပ် (Center က admin/bill/debt/budget/sync)',
             pass: wk.startISO === '2026-12-07' && wk.flow.income === 70000 &&
               wk.flow.expense === 25000 && wk.flow.cashOut === 115000 &&
-              wk.dueSoon.length === 1 && centerKeys === 'bill,budget,debt,sync',
+              wk.dueSoon.length === 1 && centerKeys === 'admin,bill,budget,debt,sync',
             detail: `${wk.startISO}~${wk.endISO}, net=${fmtNum(wk.flow.net)}, center=${centerKeys}`
           });
 
@@ -15291,6 +15989,7 @@
       document.getElementById('header-settings-btn').onclick = () => { ui.tab = 'settings'; renderApp(); };
       document.getElementById('header-profile-btn').onclick = goToProfileSettings;
       document.getElementById('header-bell-btn').onclick = openNotificationCenter;
+      initAdminInbox();
       document.getElementById('header-sync-status').onclick = handleSyncStatusClick;
       document.getElementById('open-add-tx-btn').onclick = () => openTransactionModal();
       const storageClose = document.getElementById('storage-warning-close');
@@ -15485,6 +16184,7 @@
         const posted = processRecurring();
         checkRecurringReminders();
         checkWeeklySundayReminder();
+        importAdminInbox();
         updateBellBadge();
         const modalOpen = !document.getElementById('modal-backdrop')?.classList.contains('hidden');
         if ((posted > 0 || dateChanged) && !modalOpen) renderApp();
