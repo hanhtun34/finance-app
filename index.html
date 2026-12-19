@@ -31,6 +31,15 @@
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     }
     .num-tabular { font-variant-numeric: tabular-nums; letter-spacing: -0.015em; }
+    .sync-conflict-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+    .sync-conflict-value { overflow-wrap: anywhere; }
+    .sync-conflict-list { max-height: min(42vh, 20rem); overflow-y: auto; padding-right: 0.25rem; }
+    .sync-conflict-actions {
+      position: sticky; bottom: 0; background: #FFFFFF;
+      padding-top: 0.5rem;
+      padding-bottom: max(0.25rem, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    }
+    .dark .sync-conflict-actions { background: #1E1F20; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -5764,6 +5773,34 @@
         return target;
       }
 
+      /* Monotonic/transient settings and wallet reconcile metadata are
+         not a reason to ask the user to choose: keep the furthest-
+         progressed value whichever side wins the real content. */
+      function preserveTransientSettings(target, local, remote) {
+        if (!target) return target;
+        target.onboardingDone = !!(local?.onboardingDone || remote?.onboardingDone);
+        target.demoBannerDismissed = !!(local?.demoBannerDismissed || remote?.demoBannerDismissed);
+        target.lastWeeklyReminderFor = [local?.lastWeeklyReminderFor || '', remote?.lastWeeklyReminderFor || '']
+          .sort().pop() || '';
+        return target;
+      }
+      function preserveWalletReconcileMetadata(out, local, remote) {
+        if (!out || !Array.isArray(out.wallets)) return out;
+        const byId = new Map();
+        for (const w of [...(local?.wallets || []), ...(remote?.wallets || [])]) {
+          const cur = byId.get(w.id);
+          if (w.lastReconciledAt && (!cur || w.lastReconciledAt > cur.lastReconciledAt)) byId.set(w.id, w);
+        }
+        for (const w of out.wallets) {
+          const latest = byId.get(w.id);
+          if (latest && (!w.lastReconciledAt || latest.lastReconciledAt > w.lastReconciledAt)) {
+            w.lastReconciledAt = latest.lastReconciledAt;
+            w.lastReconciledActual = latest.lastReconciledActual;
+          }
+        }
+        return out;
+      }
+
       /* ---- Merge: union by id, newer _ts wins, tombstones propagate deletions ---- */
       function mergeStates(localRaw, remoteRaw) {
         const L = normalizeState(localRaw);
@@ -5809,6 +5846,8 @@
           ((R.settingsTs || 0) === (L.settingsTs || 0) && preferRemote);
         out.settings = { ...(remoteSettingsWin ? R.settings : L.settings) };
         preserveDeviceLocalSettings(out.settings, L.settings);
+        preserveTransientSettings(out.settings, L.settings, R.settings);
+        preserveWalletReconcileMetadata(out, L, R);
         if (L.settings.aiMemoryStorage !== 'cloud') out.aiMemories = L.aiMemories; // local/default: never merge remote memory in
         preserveMissingProfileFields(out.settings,
           remoteSettingsWin ? L.settings : R.settings,
@@ -5883,19 +5922,251 @@
         }
         return (s.tombstones || {})[`${coll}:${id}`] ? 'deleted' : null;
       }
-      function describeEntity(coll, e) {
+      /* Semantic equality for auto-resolution: records that differ only
+         in timestamps, receipt photos, derived float mirrors of the
+         integer minor/micro money fields, cosmetic wallet colour,
+         reconcile metadata, approval time, repayment order, internal
+         linkage IDs (presence still counts), or invisible text
+         padding/Unicode form are the SAME record.
+         They merge by the normal newer-wins rule instead of asking
+         the user to choose between two identical-looking options.
+         Every money-bearing and user-visible field still counts. */
+      const conflictText = (v) => String(v ?? '').normalize('NFC').trim();
+      const conflictIcon = (v) => conflictText(v).replace(/\uFE0F/g, '');
+      function canonicalMoneyForConflict(e, baseAmount = e?.amount) {
+        const currency = cleanCurrency(e?.currency);
+        if (currency === 'MMK') return {
+          currency,
+          originalMinor: Math.abs(Number(baseAmount) || 0) * 100,
+          exchangeRateMicro: 1000000
+        };
+        return {
+          currency,
+          originalMinor: Number.isSafeInteger(e?.originalMinor) ? e.originalMinor : 0,
+          exchangeRateMicro: Number.isSafeInteger(e?.exchangeRateMicro) ? e.exchangeRateMicro : 0
+        };
+      }
+      function canonicalEntityForConflict(coll, e) {
+        if (!e) return null;
+        const money = canonicalMoneyForConflict(e);
+        if (coll === 'wallets') return {
+          id: e.id, name: conflictText(e.name), icon: conflictIcon(e.icon),
+          openingBalance: Number(e.openingBalance) || 0,
+          currency: money.currency,
+          openingOriginalMinor: money.currency === 'MMK'
+            ? (Number(e.openingBalance) || 0) * 100
+            : (Number.isSafeInteger(e.openingOriginalMinor) ? e.openingOriginalMinor : 0),
+          exchangeRateMicro: money.currency === 'MMK' ? 1000000 : money.exchangeRateMicro
+        };
+        if (coll === 'transactions') return {
+          id: e.id, type: e.type, amount: Number(e.amount) || 0,
+          walletId: e.walletId || '', toWalletId: e.toWalletId || '',
+          categoryId: e.categoryId || '', date: e.date || '',
+          note: conflictText(e.note), shop: conflictText(e.shop), ...money,
+          debtLinked: !!e.debtId, debtRole: e.debtRole || '',
+          repaymentLinked: !!e.repaymentId, splitLinked: !!e.splitGroupId,
+          feeAmount: Number(e.feeAmount) || 0, toAmount: Number(e.toAmount) || 0,
+          transferRateMicro: Number(e.transferRateMicro) || 0
+        };
+        if (coll === 'debts') return {
+          id: e.id, type: e.type, person: conflictText(e.person),
+          amount: Number(e.amount) || 0, ...money,
+          date: e.date || '', walletId: e.walletId || '', linkWallet: !!e.linkWallet,
+          originLinked: !!e.originTxId, splitLinked: !!e.splitGroupId,
+          debtGrouped: !!e.debtGroupId, debtKind: e.debtKind || '',
+          splitTxLinked: !!e.splitTxId, dueDate: e.dueDate || '',
+          note: conflictText(e.note),
+          writeoffAmount: Number(e.writeoffAmount) || 0,
+          writeoffDate: e.writeoffDate || '', writeoffNote: conflictText(e.writeoffNote),
+          repayments: [...(e.repayments || [])]
+            .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+            .map(r => ({
+              id: r.id, amount: Number(r.amount) || 0,
+              ...canonicalMoneyForConflict(r),
+              date: r.date || '', note: conflictText(r.note),
+              walletId: r.walletId || '', linkWallet: !!r.linkWallet,
+              txLinked: !!r.txId, kind: r.kind || ''
+            }))
+        };
+        if (coll === 'templates') return {
+          id: e.id, name: conflictText(e.name), type: e.type,
+          amount: Number(e.amount) || 0, ...money,
+          walletId: e.walletId || '', categoryId: e.categoryId || '',
+          shop: conflictText(e.shop)
+        };
+        if (coll === 'customCategories') return {
+          id: e.id, icon: conflictIcon(e.icon), name: conflictText(e.name), type: e.type
+        };
+        if (coll === 'recurring') return {
+          id: e.id, name: conflictText(e.name), type: e.type,
+          amount: Number(e.amount) || 0, ...money,
+          walletId: e.walletId || '', categoryId: e.categoryId || '',
+          shop: conflictText(e.shop), freq: e.freq || '',
+          day: Number(e.day) || 0, nextDue: e.nextDue || '',
+          active: e.active !== false, remindDays: Number(e.remindDays) || 0,
+          autoAdd: e.autoAdd !== false
+        };
+        if (coll === 'aiMemories') return {
+          id: e.id, kind: e.kind || '', text: conflictText(e.text),
+          amount: Number(e.amount) || 0, date: e.date || ''
+        };
+        return { id: e.id };
+      }
+      function canonicalSettingsForConflict(settings) {
+        const out = { ...(settings || {}) };
+        for (const key of [
+          'pinCode', 'pinHash', 'pinEnabled', 'profilePhoto', 'appIconCustom',
+          'financeAiConsent', 'smartSuggestionsEnabled', 'smartGeminiAutoEnabled',
+          'financeAiUsageDate', 'financeAiUsageCount', 'financeAiNotifySeen',
+          'financeAiNotifyLastFor', 'aiMemoryStorage', 'aiMemoryEnabled',
+          'onboardingDone', 'demoBannerDismissed', 'lastWeeklyReminderFor',
+          'reportYear'
+        ]) delete out[key];
+        if (typeof out.profileName === 'string') out.profileName = conflictText(out.profileName);
+        if (out.categoryIcons && typeof out.categoryIcons === 'object') {
+          out.categoryIcons = Object.fromEntries(
+            Object.entries(out.categoryIcons)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([k, v]) => [k, conflictIcon(v)]));
+        }
+        return out;
+      }
+      const sameForConflict = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      function conflictWalletName(context, id) {
+        return context?.wallets?.find(w => w.id === id)?.name || id || 'ငွေအိတ်မရှိ';
+      }
+      function conflictCategoryName(context, id, type) {
+        return context?.customCategories?.find(c => c.id === id)?.name ||
+          getCategoryById(id, type).name;
+      }
+      function describeEntity(coll, e, context = null) {
         if (!e) return '🗑️ ဖျက်ထားသည်';
-        if (coll === 'wallets') return `${e.icon || ''} ${e.name} • စဖွင့် ${fmtNum(e.openingBalance)} ကျပ်`;
-        if (coll === 'transactions') return `${e.date} • ${e.type} ${fmtNum(e.amount)} ကျပ် • ${e.note || e.categoryId}`;
-        if (coll === 'debts') return `${e.person} • ${e.type === 'lent' ? 'ရရန်ရှိ' : 'ပေးရန်ရှိ'} ${fmtNum(e.amount)} ကျပ် • ဆပ်ပြီး ${fmtNum((e.repayments || []).reduce((a, r) => a + r.amount, 0))}`;
-        if (coll === 'templates' || coll === 'recurring') return `${e.name} • ${fmtNum(e.amount)} ကျပ်`;
-        if (coll === 'customCategories') return `${e.icon || ''} ${e.name}`;
+        const hide = !!state.settings.hideBalances;
+        if (coll === 'wallets') {
+          const parts = [
+            `${e.icon || ''} ${e.name}`,
+            `စဖွင့် ${fmtMMK(e.openingBalance, hide)}`
+          ];
+          if (cleanCurrency(e.currency) !== 'MMK') {
+            parts.push(`${(Number(e.openingOriginal) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} ${cleanCurrency(e.currency)} × ${Number(e.exchangeRate) || 0}`);
+          }
+          if (context) parts.push(`လက်ရှိ ${fmtMMK(computeWalletBalance(e.id, context), hide)}`);
+          if (e.color) parts.push(`အရောင် ${e.color}`);
+          return parts.join(' • ');
+        }
+        if (coll === 'transactions') {
+          const typeLabel = e.type === 'income' ? 'ဝင်ငွေ' : e.type === 'transfer' ? 'ငွေလွှဲ' : 'အသုံးစရိတ်';
+          const parts = [
+            e.date, `${typeLabel} ${fmtMMK(e.amount, hide)}`,
+            e.type === 'transfer'
+              ? `${conflictWalletName(context, e.walletId)} → ${conflictWalletName(context, e.toWalletId)}`
+              : conflictWalletName(context, e.walletId),
+            conflictCategoryName(context, e.categoryId, e.type)
+          ];
+          if (e.note) parts.push(e.note);
+          if (e.shop) parts.push(`ဆိုင်: ${e.shop}`);
+          if (fmtOriginal(e) && !hide) parts.push(fmtOriginal(e));
+          if (e.feeAmount) parts.push(`လွှဲခ ${fmtMMK(e.feeAmount, hide)}`);
+          if (e.toAmount) parts.push(`ရောက်မည့် ${fmtMMK(e.toAmount, hide)}`);
+          if (e.transferRateMicro) parts.push(`နှုန်း ${(e.transferRateMicro / 1e6).toLocaleString('en-US', { maximumFractionDigits: 6 })}`);
+          if (e.debtId) parts.push(e.debtRole === 'repayment' ? 'အကြွေးပြန်ဆပ်ချိတ်' : 'အကြွေးချိတ်');
+          if (e.splitGroupId) parts.push('ခွဲဝေချိတ်');
+          return parts.filter(Boolean).join(' • ');
+        }
+        if (coll === 'debts') {
+          const summary = computeDebtSummary(e);
+          const kindLabel = e.debtKind === 'debt_take' ? 'ယူထားငွေ'
+            : e.debtKind === 'debt_borrow' ? 'ချေးယူငွေ' : 'ချေးပေးငွေ';
+          const parts = [
+            e.person, e.type === 'lent' ? 'ရရန်ရှိ' : 'ပေးရန်ရှိ', kindLabel,
+            fmtMMK(e.amount, hide),
+            `ဆပ်ပြီး ${fmtMMK(summary.paid, hide)}`,
+            `ကျန် ${fmtMMK(summary.remaining, hide)}`
+          ];
+          if (fmtOriginal(e) && !hide) parts.push(fmtOriginal(e));
+          if (e.walletId) parts.push(conflictWalletName(context, e.walletId));
+          parts.push(e.linkWallet ? 'ငွေအိတ်ချိတ်' : 'ငွေအိတ်မချိတ်');
+          if (e.date) parts.push(`စတင် ${e.date}`);
+          if (e.dueDate) parts.push(`ရက်ချိန်း ${e.dueDate}`);
+          if (e.note) parts.push(e.note);
+          if (summary.writeoff) parts.push(`လျှော်ပြီး ${fmtMMK(summary.writeoff, hide)}`);
+          parts.push(`ပြန်ဆပ် ${toMMDigits((e.repayments || []).length)} ကြိမ်`);
+          return parts.join(' • ');
+        }
+        if (coll === 'templates' || coll === 'recurring') {
+          const parts = [
+            e.name, e.type === 'income' ? 'ဝင်ငွေ' : 'အသုံးစရိတ်',
+            fmtMMK(e.amount, hide),
+            conflictWalletName(context, e.walletId),
+            conflictCategoryName(context, e.categoryId, e.type)
+          ];
+          if (e.shop) parts.push(`ဆိုင်: ${e.shop}`);
+          if (fmtOriginal(e) && !hide) parts.push(fmtOriginal(e));
+          if (coll === 'recurring') {
+            parts.push(e.freq === 'weekly' ? 'အပတ်စဉ်' : 'လစဉ်');
+            if (e.day) parts.push(`ရက် ${toMMDigits(e.day)}`);
+            if (e.nextDue) parts.push(`နောက် ${e.nextDue}`);
+            parts.push(`ကြိုသတိပေး ${toMMDigits(e.remindDays ?? 3)} ရက်`);
+            parts.push(e.active === false ? 'ပိတ်ထား' : 'ဖွင့်ထား');
+            parts.push(e.autoAdd === false ? 'သတိပေးရုံသာ' : 'အလိုအလျောက်သွင်း');
+          }
+          return parts.filter(Boolean).join(' • ');
+        }
+        if (coll === 'customCategories') {
+          return `${e.icon || ''} ${e.name} • ${e.type === 'income' ? 'ဝင်ငွေ' : 'အသုံးစရိတ်'}`;
+        }
+        if (coll === 'aiMemories') {
+          const kindLabel = {
+            savings_goal: 'စုဆောင်းရန်ရည်မှန်း', budget_priority: 'ဘတ်ဂျက်ဦးစားပေး',
+            regular_bill: 'ပုံမှန်ဘေလ်', reminder_day: 'သတိပေးရက်'
+          }[e.kind] || e.kind;
+          const parts = [kindLabel, e.text];
+          if (e.amount) parts.push(fmtMMK(e.amount, hide));
+          if (e.date) parts.push(e.date);
+          return parts.join(' • ');
+        }
         return e.id;
       }
-      function detectSyncConflicts(localRaw, remoteRaw, base) {
+      function describeSettingsForConflict(local, remote, side) {
+        const l = canonicalSettingsForConflict(local);
+        const r = canonicalSettingsForConflict(remote);
+        const labels = {
+          theme: 'Theme', uiStyle: 'UI ပုံစံ', largeText: 'စာလုံးကြီး',
+          hideBalances: 'လက်ကျန်ဖုံး', showMyanmarCal: 'မြန်မာပြက္ခဒိန်',
+          showJapanCal: 'ဂျပန်ပြက္ခဒိန်', weeklySundayReminder: 'အပတ်စဉ်သတိပေး',
+          financeAiNotifyEnabled: 'AI သတိပေး', financeAiNotifyTime: 'AI သတိပေးချိန်',
+          financeNotifyLeadDays: 'ကြိုသတိပေးရက်',
+          financeBudgetWarnPct: 'ဘတ်ဂျက်သတိ %',
+          financeAiDailyLimit: 'AI တစ်နေ့အကြိမ်',
+          categoryIcons: 'အမျိုးအစား Icon', appIcon: 'App Icon',
+          profileName: 'အမည်', profileAvatar: 'Profile ပုံ',
+          exchangeRates: 'လဲလှယ်နှုန်း'
+        };
+        const fmtValue = (key, value) => {
+          if (typeof value === 'boolean') return value ? 'ဖွင့်' : 'ပိတ်';
+          if (key === 'categoryIcons') return `${toMMDigits(Object.keys(value || {}).length)} ခု`;
+          if (key === 'exchangeRates') return `THB ${value?.THB || 0} / MYR ${value?.MYR || 0}`;
+          return String(value ?? '—') || '—';
+        };
+        const diffs = Object.keys({ ...l, ...r })
+          .filter(key => !sameForConflict(l[key], r[key]));
+        if (!diffs.length) return 'တူညီသည်';
+        const source = side === 'remote' ? r : l;
+        return diffs.map(key => `${labels[key] || key}: ${fmtValue(key, source[key])}`).join(' • ');
+      }
+      function syncSideSummary(raw) {
+        const data = reconcileDebtTransactions(normalizeState(raw));
+        return {
+          data,
+          transactions: data.transactions.length,
+          totalBalance: computeTotalBalance(data)
+        };
+      }
+      function syncConflictReport(localRaw, remoteRaw, base) {
         const L = normalizeState(localRaw);
         const R = normalizeState(remoteRaw);
         const conflicts = [];
+        let autoResolved = 0;
         for (const coll of ENTITY_COLLECTIONS) {
           // Local/default AI memory is device-only: a remote copy must
           // never surface as a conflict or be adopted on this device.
@@ -5907,18 +6178,24 @@
           for (const id of ids) {
             const lt = entityToken(L, coll, id);
             const rt = entityToken(R, coll, id);
-            if (lt === rt) continue;
             const bt = base && base[coll] ? (base[coll][id] ?? null) : undefined;
+            if (lt === rt) {
+              if (bt !== undefined && lt !== bt) autoResolved++;
+              continue;
+            }
             const bothChanged = bt === undefined
               ? (lt !== null && lt !== 'deleted' && rt !== null && rt !== 'deleted')
               : (lt !== bt && rt !== bt);
-            if (bothChanged) {
-              conflicts.push({
-                key: `${coll}:${id}`, coll, id,
-                local: L[coll].find(e => e.id === id) || null,
-                remote: R[coll].find(e => e.id === id) || null
-              });
+            if (!bothChanged) continue;
+            const local = L[coll].find(e => e.id === id) || null;
+            const remote = R[coll].find(e => e.id === id) || null;
+            if ((!local && !remote) || (local && remote && sameForConflict(
+              canonicalEntityForConflict(coll, local),
+              canonicalEntityForConflict(coll, remote)))) {
+              autoResolved++;
+              continue;
             }
+            conflicts.push({ key: `${coll}:${id}`, coll, id, local, remote });
           }
         }
         const budgetCats = new Set([...Object.keys(L.budgets), ...Object.keys(R.budgets),
@@ -5926,27 +6203,35 @@
         for (const cat of budgetCats) {
           const lt = cat in L.budgets ? hashString(String(L.budgets[cat])) : ((L.tombstones || {})[`budget:${cat}`] ? 'deleted' : null);
           const rt = cat in R.budgets ? hashString(String(R.budgets[cat])) : ((R.tombstones || {})[`budget:${cat}`] ? 'deleted' : null);
-          if (lt === rt) continue;
           const bt = base && base.budgets ? (base.budgets[cat] ?? null) : undefined;
+          if (lt === rt) {
+            if (bt !== undefined && lt !== bt) autoResolved++;
+            continue;
+          }
           const bothChanged = bt === undefined ? (lt && lt !== 'deleted' && rt && rt !== 'deleted') : (lt !== bt && rt !== bt);
           if (bothChanged) {
-            conflicts.push({
-              key: `budget:${cat}`, coll: 'budget', id: cat,
-              local: cat in L.budgets ? { amount: L.budgets[cat] } : null,
-              remote: cat in R.budgets ? { amount: R.budgets[cat] } : null
-            });
+            const local = cat in L.budgets ? { amount: L.budgets[cat] } : null;
+            const remote = cat in R.budgets ? { amount: R.budgets[cat] } : null;
+            if (!local && !remote) autoResolved++;
+            else conflicts.push({ key: `budget:${cat}`, coll: 'budget', id: cat, local, remote });
           }
         }
         const lSet = hashString(entitySnapshot(L).settings);
         const rSet = hashString(entitySnapshot(R).settings);
-        if (lSet !== rSet && base && base.settings && lSet !== base.settings && rSet !== base.settings) {
-          conflicts.push({
+        const localSettings = canonicalSettingsForConflict(L.settings);
+        const remoteSettings = canonicalSettingsForConflict(R.settings);
+        if (base && base.settings &&
+            lSet !== base.settings && rSet !== base.settings) {
+          if (lSet === rSet || sameForConflict(localSettings, remoteSettings)) autoResolved++;
+          else conflicts.push({
             key: 'settings', coll: 'settings', id: 'settings',
-            local: { theme: L.settings.theme, uiStyle: L.settings.uiStyle },
-            remote: { theme: R.settings.theme, uiStyle: R.settings.uiStyle }
+            local: localSettings, remote: remoteSettings
           });
         }
-        return conflicts;
+        return { conflicts, autoResolved };
+      }
+      function detectSyncConflicts(localRaw, remoteRaw, base) {
+        return syncConflictReport(localRaw, remoteRaw, base).conflicts;
       }
       function applyConflictChoices(localRaw, remoteRaw, conflicts, choices) {
         const L = normalizeState(localRaw);
@@ -5963,6 +6248,7 @@
           } else if (c.coll === 'settings') {
             const src = useLocal ? L.settings : R.settings;
             out.settings = preserveDeviceLocalSettings({ ...src }, L.settings);
+            preserveTransientSettings(out.settings, L.settings, R.settings);
             preserveMissingProfileFields(out.settings,
               useLocal ? R.settings : L.settings,
               rawSettingsOf(useLocal ? localRaw : remoteRaw));
@@ -5983,6 +6269,7 @@
             }
           }
         }
+        preserveWalletReconcileMetadata(out, L, R);
         if (L.settings.aiMemoryStorage !== 'cloud') out.aiMemories = L.aiMemories;
         if (!out.wallets.length) out.wallets = L.wallets.length ? L.wallets : createDefaultState(true).wallets;
         out.updatedAt = now;
@@ -5993,21 +6280,42 @@
         const pending = cloud.syncConflict;
         if (!pending) return;
         const collLabel = { wallets: 'ငွေအိတ်', transactions: 'စာရင်း', debts: 'အကြွေး', templates: 'Template', customCategories: 'အမျိုးအစား', recurring: 'ပုံမှန်စာရင်း', aiMemories: 'AI မှတ်ဉာဏ်', budget: 'ဘတ်ဂျက်', settings: 'ဆက်တင်' };
+        const localSummary = syncSideSummary(state);
+        const remoteSummary = syncSideSummary(pending.remote);
+        const hide = !!state.settings.hideBalances;
+        const summaryCard = (label, summary) => `
+          <div class="p-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh min-w-0">
+            <p class="text-xs font-semibold">${label}</p>
+            <p class="text-xs mt-1">စာရင်း <b class="num-tabular">${toMMDigits(summary.transactions)}</b> ခု</p>
+            <p class="text-[11px] text-[#747775] dark:text-[#C4C7C5] mt-1">စုစုပေါင်းလက်ကျန်</p>
+            <p class="sync-conflict-value text-sm font-semibold num-tabular">${fmtMMK(summary.totalBalance, hide)}</p>
+          </div>`;
+        const describeChoice = (c, side) => {
+          const value = side === 'remote' ? c.remote : c.local;
+          if (c.coll === 'budget') return value ? fmtMMK(value.amount, hide) : '🗑️ ဖျက်ထားသည်';
+          if (c.coll === 'settings') return describeSettingsForConflict(c.local, c.remote, side);
+          return describeEntity(c.coll, value,
+            side === 'remote' ? remoteSummary.data : localSummary.data);
+        };
         openModal(`
-          <div class="p-6 space-y-4">
+          <div class="p-5 space-y-4">
             <h3 class="text-lg font-semibold">⚠️ Sync Conflict — ရွေးချယ်ပေးပါ</h3>
-            <p class="text-sm leading-relaxed text-[#444746] dark:text-[#C4C7C5]">စက်နှစ်လုံးမှာ တူညီသောစာရင်းကို ပြင်ထားကြပါသည်။ ဘယ်ဟာကို ထားမည်လဲ ရွေးပါ။ မရွေးမချင်း Cloud ကို မထိပါ၊ ဒေတာမပျောက်ပါ။</p>
-            <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
+            <p class="text-sm leading-relaxed text-[#444746] dark:text-[#C4C7C5]">စက်နှစ်လုံးမှာ တူညီသောအချက်ကို မတူအောင် ပြင်ထားကြပါသည်။ ဘယ်ဟာကို ထားမည်လဲ ရွေးပါ။ မရွေးမချင်း Cloud ကို မထိပါ၊ ဒေတာမပျောက်ပါ။${pending.autoResolved ? ` တူညီသော Conflict ${toMMDigits(pending.autoResolved)} ခုကိုတော့ အလိုအလျောက် ရှင်းထားပြီးပါပြီ။` : ''}</p>
+            <div class="sync-conflict-summary">
+              ${summaryCard('ဒီစက်', localSummary)}
+              ${summaryCard('Cloud / အခြားစက်', remoteSummary)}
+            </div>
+            <div class="space-y-3 sync-conflict-list">
               ${pending.conflicts.map((c, i) => `
                 <div class="p-3 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh space-y-2">
-                  <p class="text-xs font-semibold">${collLabel[c.coll] || c.coll}</p>
-                  <label class="flex items-start gap-2 text-xs cursor-pointer">
+                  <p class="text-xs font-semibold">${escapeHtml((collLabel[c.coll] || c.coll) + (c.coll === 'budget' ? ` • ${conflictCategoryName(localSummary.data, c.id, 'expense')}` : ''))}</p>
+                  <label class="flex items-start gap-2 text-xs leading-relaxed cursor-pointer">
                     <input type="radio" name="conflict-${i}" value="local" checked class="mt-0.5" />
-                    <span><b>ဒီစက်:</b> ${escapeHtml(c.coll === 'budget' ? (c.local ? fmtNum(c.local.amount) + ' ကျပ်' : 'ဖျက်ထားသည်') : c.coll === 'settings' ? `${c.local.theme}/${c.local.uiStyle}` : describeEntity(c.coll, c.local))}</span>
+                    <span class="sync-conflict-value min-w-0"><b>ဒီစက်:</b> ${escapeHtml(describeChoice(c, 'local'))}</span>
                   </label>
-                  <label class="flex items-start gap-2 text-xs cursor-pointer">
+                  <label class="flex items-start gap-2 text-xs leading-relaxed cursor-pointer">
                     <input type="radio" name="conflict-${i}" value="remote" class="mt-0.5" />
-                    <span><b>Cloud / အခြားစက်:</b> ${escapeHtml(c.coll === 'budget' ? (c.remote ? fmtNum(c.remote.amount) + ' ကျပ်' : 'ဖျက်ထားသည်') : c.coll === 'settings' ? `${c.remote.theme}/${c.remote.uiStyle}` : describeEntity(c.coll, c.remote))}</span>
+                    <span class="sync-conflict-value min-w-0"><b>Cloud / အခြားစက်:</b> ${escapeHtml(describeChoice(c, 'remote'))}</span>
                   </label>
                 </div>`).join('')}
             </div>
@@ -6015,7 +6323,7 @@
               <button type="button" id="conflict-all-local" class="px-3.5 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">အားလုံး ဒီစက်</button>
               <button type="button" id="conflict-all-remote" class="px-3.5 py-2 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-xs font-medium">အားလုံး Cloud</button>
             </div>
-            <div class="flex gap-2">
+            <div class="flex gap-2 sync-conflict-actions">
               <button type="button" id="conflict-cancel" class="flex-1 py-2.5 rounded-full bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm font-medium">နောက်မှရွေးမည်</button>
               <button type="button" id="conflict-apply" class="flex-1 py-2.5 rounded-full bg-m3-primary text-white dark:bg-m3-darkPrimary dark:text-[#062E6F] text-sm font-semibold">ရွေးထားသည့်အတိုင်း Sync မည်</button>
             </div>
@@ -6669,6 +6977,8 @@
              one we fetched (updated_at match). A concurrent edit from
              another device makes the conditional update match 0 rows,
              and we refetch + re-merge instead of overwriting it. */
+          let autoResolvedConflicts = 0;
+          const hadConflictResolution = !!resolution;
           for (let attempt = 0; attempt < 3; attempt++) {
             const rows = await sbRequest(`/rest/v1/finance_data?select=data,updated_at&user_id=eq.${cloud.userId}`);
             const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
@@ -6727,10 +7037,12 @@
                 for (const t of merged.transactions) if (!t.receipt && localReceipts.has(t.id)) t.receipt = localReceipts.get(t.id);
               } else {
                 const base = cloud.baseUserId === cloud.userId ? cloud.base : null;
-                const conflicts = detectSyncConflicts(state, remote, base);
+                const conflictReport = syncConflictReport(state, remote, base);
+                const conflicts = conflictReport.conflicts;
+                autoResolvedConflicts = conflictReport.autoResolved;
                 const remoteHash = hashString(JSON.stringify(remoteRaw));
                 if (conflicts.length && !(resolution && resolution.remoteHash === remoteHash)) {
-                  cloud.syncConflict = { remote, conflicts, remoteHash };
+                  cloud.syncConflict = { remote, conflicts, remoteHash, autoResolved: autoResolvedConflicts };
                   cloud.status = 'conflict';
                   cloud.errorMsg = `⚠️ Sync Conflict ${toMMDigits(conflicts.length)} ခု — ရွေးချယ်မှ Sync ဆက်လုပ်ပါမည်`;
                   cloud.dirty = true;
@@ -6809,7 +7121,16 @@
             saveSyncMeta();
             updateSyncStatusUI();
             refreshSettingsIfVisible();
-            if (manual) showToast(isEncEnabled() ? '🔐 Encrypted Sync အောင်မြင်စွာ ပြီးစီးပါပြီ' : '☁️ Sync အောင်မြင်စွာ ပြီးစီးပါပြီ');
+            if (manual) {
+              const conflictSummary = (autoResolvedConflicts || hadConflictResolution)
+                ? ` • စာရင်း ${toMMDigits(state.transactions.length)} ခု • စုစုပေါင်းလက်ကျန် ${fmtMMK(computeTotalBalance(state), state.settings.hideBalances)}`
+                : '';
+              showToast(autoResolvedConflicts
+                ? `✅ တူညီသော Conflict ${toMMDigits(autoResolvedConflicts)} ခု အလိုအလျောက် ရှင်းပြီး Sync ပြီးပါပြီ${conflictSummary}`
+                : hadConflictResolution
+                  ? `✅ Conflict ရှင်းပြီး Sync ပြီးပါပြီ${conflictSummary}`
+                  : isEncEnabled() ? '🔐 Encrypted Sync အောင်မြင်စွာ ပြီးစီးပါပြီ' : '☁️ Sync အောင်မြင်စွာ ပြီးစီးပါပြီ');
+            }
             return true;
           }
           cloud.status = 'error';
@@ -14834,6 +15155,89 @@
               csv78.planned.length === 1 && csv78.skippedDuplicate === 1 &&
               flow78a.expense === flow78b.expense && flow78a.cashOut === flow78b.cashOut,
             detail: `tx=${dup78.transactions[0]?.amount}, tomb=${Object.keys(dup78.tombstones).length}, csv=${csv78.planned.length}/${csv78.skippedDuplicate}`
+          });
+
+          // 79. Identical-looking conflicts auto-resolve: wallet
+          // colour/reconcile/derived mirrors, transaction receipt and
+          // invisible text padding, transient settings, identical
+          // budgets and both-deleted budgets never ask the user to
+          // choose. A real opening-balance difference
+          // still conflicts, and the side summary counts transactions
+          // and total balance from opening + transactions.
+          const sameBase79 = createDefaultState(true);
+          sameBase79.wallets = sameBase79.wallets.map(w => w.id === 'w_kpay'
+            ? { ...w, openingBalance: 0, color: '#0B57D0', _ts: 100 } : w);
+          sameBase79.transactions = [{
+            id: 'same79', type: 'income', amount: 110000, walletId: 'w_kpay',
+            categoryId: 'salary', date: '2026-12-01', note: 'လစာ', shop: 'Shop', _ts: 100
+          }];
+          sameBase79.settings = { ...sameBase79.settings,
+            onboardingDone: false, demoBannerDismissed: false, reportYear: 2026 };
+          sameBase79.budgets = { food: 100000, transport: 50000 };
+          sameBase79.budgetTs = { food: 100, transport: 100 };
+          const sameLocal79 = JSON.parse(JSON.stringify(sameBase79));
+          const localWallet79 = sameLocal79.wallets.find(w => w.id === 'w_kpay');
+          localWallet79.color = '#10B981';
+          localWallet79.lastReconciledAt = '2026-12-19';
+          localWallet79.lastReconciledActual = 3750;
+          localWallet79._ts = 200;
+          sameLocal79.transactions[0].note = 'လစာ ';
+          sameLocal79.transactions[0].receipt = 'data:image/jpeg;base64,QUJD';
+          sameLocal79.transactions[0]._ts = 200;
+          sameLocal79.settings.onboardingDone = true;
+          sameLocal79.settings.reportYear = 2025;
+          sameLocal79.budgets = { food: 150000 };
+          sameLocal79.budgetTs = { food: 200 };
+          sameLocal79.tombstones = { 'budget:transport': 200 };
+          const sameRemote79 = JSON.parse(JSON.stringify(sameBase79));
+          const remoteWallet79 = sameRemote79.wallets.find(w => w.id === 'w_kpay');
+          remoteWallet79.color = '#D97706';
+          remoteWallet79.originalAmount = 999;
+          remoteWallet79.openingOriginal = 999;
+          remoteWallet79.openingOriginalMinor = 0;
+          remoteWallet79._ts = 300;
+          sameRemote79.transactions[0].shop = 'Shop ';
+          sameRemote79.transactions[0].originalAmount = 999;
+          sameRemote79.transactions[0]._ts = 300;
+          sameRemote79.settings.demoBannerDismissed = true;
+          sameRemote79.settings.reportYear = 2027;
+          sameRemote79.budgets = { food: 150000 };
+          sameRemote79.budgetTs = { food: 300 };
+          const sameReport79 = syncConflictReport(
+            sameLocal79, sameRemote79, snapshotHashes(sameBase79));
+          const sameMerged79 = mergeStates(sameLocal79, sameRemote79);
+          const mergedWallet79 = sameMerged79.wallets.find(w => w.id === 'w_kpay');
+          const realRemote79 = JSON.parse(JSON.stringify(sameRemote79));
+          const realWallet79 = realRemote79.wallets.find(w => w.id === 'w_kpay');
+          realWallet79.openingBalance = 5000;
+          realWallet79.openingOriginal = 5000;
+          realWallet79.openingOriginalMinor = 500000;
+          realWallet79._ts = 400;
+          const realReport79 = syncConflictReport(
+            sameLocal79, realRemote79, snapshotHashes(sameBase79));
+          const summary79 = syncSideSummary({
+            wallets: [{ id: 'w1', name: 'Cash', openingBalance: 100000 }],
+            transactions: [
+              { id: 's79a', type: 'income', amount: 50000, walletId: 'w1', categoryId: 'salary', date: '2026-12-01' },
+              { id: 's79b', type: 'expense', amount: 20000, walletId: 'w1', categoryId: 'food', date: '2026-12-02' }
+            ]
+          });
+          results.push({
+            name: 'တူညီ Conflict အလိုအလျောက်ရှင်း + စာရင်း/လက်ကျန် summary',
+            pass: sameReport79.conflicts.length === 0 &&
+              sameReport79.autoResolved === 5 &&
+              sameMerged79.budgets.food === 150000 &&
+              !('transport' in sameMerged79.budgets) &&
+              mergedWallet79.openingBalance === 0 &&
+              mergedWallet79.lastReconciledAt === '2026-12-19' &&
+              mergedWallet79.lastReconciledActual === 3750 &&
+              sameMerged79.settings.onboardingDone === true &&
+              sameMerged79.settings.demoBannerDismissed === true &&
+              realReport79.conflicts.length === 1 &&
+              realReport79.conflicts[0].key === 'wallets:w_kpay' &&
+              summary79.transactions === 2 &&
+              summary79.totalBalance === 130000,
+            detail: `auto=${sameReport79.autoResolved}, real=${realReport79.conflicts.length}, tx=${summary79.transactions}, total=${fmtNum(summary79.totalBalance)}`
           });
 
         } catch (err) {
