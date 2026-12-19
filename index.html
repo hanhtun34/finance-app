@@ -2524,7 +2524,12 @@
         return ADMIN_EMAILS.includes(String(email || '').trim().toLowerCase());
       }
       function isAdminUser() {
-        return !!(cloud.session && isAdminEmail(cloud.userEmail));
+        /* The signed-in session's own email is the only authority —
+           never cloud.userEmail / lastEmail, which can be stale after
+           sign-out or an account switch. No session, no access token,
+           or a non-admin email => no admin panel, fail closed. */
+        return !!(cloud.session && cloud.session.access_token &&
+          isAdminEmail(cloud.session.user?.email));
       }
       function urlBase64ToUint8Array(base64String) {
         const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -2727,6 +2732,7 @@
         try { window.localStorage.setItem(ADMIN_NOTI_LOG_KEY, JSON.stringify(rows.slice(0, 5))); } catch (_) {}
       }
       function renderAdminSendLog() {
+        if (!isAdminUser()) return;
         const box = document.getElementById('admin-noti-log');
         if (!box) return;
         const rows = loadAdminSendLog();
@@ -2735,6 +2741,15 @@
           : '<p class="text-xs text-[#747775] dark:text-[#C4C7C5]">ပို့ပြီးသား မှတ်တမ်း မရှိသေးပါ။</p>';
       }
       async function sendAdminNoti() {
+        /* Client-side guard (server re-checks too): a non-admin or
+           signed-out session can never send, even if stale panel DOM
+           somehow remains — remove it and stop. */
+        if (!isAdminUser()) {
+          clearTimeout(adminSendArmTimer);
+          showToast('Admin အကောင့်ဖြင့် ဝင်ထားမှသာ Noti ပို့နိုင်ပါသည်', true);
+          refreshSettingsIfVisible();
+          return;
+        }
         const titleEl = document.getElementById('admin-noti-title');
         const bodyEl = document.getElementById('admin-noti-body');
         const sendBtn = document.getElementById('admin-noti-send-btn');
@@ -2761,6 +2776,7 @@
         sendBtn.textContent = 'ပို့နေသည်...';
         if (resultEl) resultEl.textContent = '';
         try {
+          if (!isAdminUser()) throw new Error('Admin အကောင့်ဖြင့် ဝင်ထားမှသာ ပို့နိုင်ပါသည်');
           const res = await sbRequest('/functions/v1/send-admin-noti', {
             method: 'POST', body: { title, body, target, url: '/' }
           });
@@ -7739,6 +7755,7 @@
             const session = loadSession();
             if (!session) { updateSyncStatusUI(); return; }
             saveSession(session);
+            refreshSettingsIfVisible();
           }
           if (localVault.mode === 'locked') return;
           cloud.status = 'connecting';
@@ -7814,6 +7831,9 @@
         const stored = loadSession();
         if (stored && stored.refresh_token !== cloud.session?.refresh_token) {
           saveSession(stored);
+          /* Account switched in another tab: re-render Settings at
+             once so the admin panel shows/hides for THIS account. */
+          refreshSettingsIfVisible();
           restoreRememberedEncKey().then(() => autoSyncIfNeeded());
         } else if (!stored && cloud.session) {
           cloud.session = null; cloud.userId = ''; cloud.userEmail = '';
@@ -10532,7 +10552,7 @@
             ${isAdminUser() ? `
             <div class="pt-3 border-t border-m3-outlineVar/60 dark:border-m3-darkOutlineVar/50 space-y-3">
               <p class="text-sm font-medium">🛠️ Admin Panel — Noti ပို့ရန်</p>
-              <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">Admin အကောင့် (${escapeHtml(cloud.userEmail)}) ဖြင့် ဝင်ထားသဖြင့် ပေါ်နေပါသည်။ ပို့ခွင့်ကို Server ကလည်း ထပ်စစ်ပါသည်။ အရင်ဆုံး “ကိုယ့်စက်ကိုပဲ စမ်းပို့မည်” ဖြင့် စမ်းပြီးမှ အားလုံးပို့ပါ။</p>
+              <p class="text-xs text-[#444746] dark:text-[#C4C7C5] leading-relaxed">Admin အကောင့် (${escapeHtml(cloud.session?.user?.email || '')}) ဖြင့် ဝင်ထားသဖြင့် ပေါ်နေပါသည်။ ပို့ခွင့်ကို Server ကလည်း ထပ်စစ်ပါသည်။ အရင်ဆုံး “ကိုယ့်စက်ကိုပဲ စမ်းပို့မည်” ဖြင့် စမ်းပြီးမှ အားလုံးပို့ပါ။</p>
               <label class="block text-xs font-medium">ခေါင်းစဉ် (အများဆုံး စာလုံး ၈၀)
                 <input type="text" id="admin-noti-title" aria-label="အသိပေးချက် ခေါင်းစဉ်" maxlength="80" placeholder="ဥပမာ - Version အသစ် ရပါပြီ" class="w-full mt-1 px-4 py-2.5 rounded-2xl bg-m3-surfaceLow dark:bg-m3-darkHigh text-sm" />
               </label>
@@ -14133,9 +14153,22 @@
           // the panel gate is UX only (server re-checks), but it must
           // still match exactly one admin email, case-insensitively.
           const vapidBytes = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+          const savedAdminCloud = { session: cloud.session, userEmail: cloud.userEmail };
+          const adminGate = (session, userEmail) => {
+            cloud.session = session; cloud.userEmail = userEmail;
+            return isAdminUser();
+          };
+          const adminGateOk =
+            adminGate(null, 'hanhtunzaw34@gmail.com') === false && // signed out, stale email
+            adminGate({ access_token: 't', user: { email: 'someone@example.com' } }, 'hanhtunzaw34@gmail.com') === false && // non-admin session, stale admin field
+            adminGate({ access_token: 't', user: { email: 'hanhtunzaw34@gmail.com' } }, '') === true && // admin session
+            adminGate({ access_token: 't', user: { email: '  HanhtunZaw34@Gmail.com ' } }, '') === true && // case/space variant
+            adminGate({ user: { email: 'hanhtunzaw34@gmail.com' } }, 'hanhtunzaw34@gmail.com') === false && // no access token
+            adminGate({ access_token: 't', user: {} }, 'hanhtunzaw34@gmail.com') === false; // session without email
+          Object.assign(cloud, savedAdminCloud);
           results.push({
             name: 'Admin Push (VAPID key + Admin email စစ်)',
-            pass: vapidBytes.length === 65 && vapidBytes[0] === 4 &&
+            pass: vapidBytes.length === 65 && vapidBytes[0] === 4 && adminGateOk &&
               isAdminEmail('hanhtunzaw34@gmail.com') &&
               isAdminEmail('  HanhtunZaw34@Gmail.com ') &&
               !isAdminEmail('someone@example.com') && !isAdminEmail('') &&
