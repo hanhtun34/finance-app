@@ -250,9 +250,8 @@ function viewSet(){$("app").innerHTML=`<h2>ဆက်တင်</h2>
  <div style="height:10px"></div><button class="btn" onclick="saveProfile()">Profile သိမ်းရန်</button>
  <p class="mut" id="profMsg"></p></div>
  <div class="card"><b>☁️ Login / Cloud Sync</b>
- <div class="notice" style="margin-top:10px">ဒီ web version က <b>static</b> ဖြစ်လို့ login / cloud sync မပါပါ — server မရှိပါ။<br>
- ဒေတာနဲ့ API key တွေက <b>ဒီ browser ထဲမှာသာ</b> သိမ်းထားပါတယ်။ တခြား device ကို ရွှေ့ချင်ရင် အောက်က <b>JSON ထုတ်ရန် / သွင်းရန်</b> ကို သုံးပါ (backup ထဲမှာ API key မထည့်ထားပါ)။<br>
- <span class="mut">Password ဒီမှာ မတောင်းပါ၊ မထည့်ပါနှင့်။</span></div></div>
+ <p class="mut">AI Studio နဲ့ account အတူတူပဲ သုံးလို့ရပါတယ်။ Login မဝင်ဘဲလည်း သုံးလို့ရပြီး sync က ရွေးချယ်ခွင့်ပါ။ API key တွေ sync မလုပ်ပါ။</p>
+ <div id="syncBox">${syncHtml()}</div></div>
  <div class="card"><b>Theme</b><div class="chips" style="margin-top:10px">
  ${[["emerald","အစိမ်း"],["navy","အပြာနက် Cyan"],["purple","ခရမ်း ည"],["light","အလင်း သန့်ရှင်း"]].map(x=>
  `<button class="chip ${S.theme===x[0]?"on":""}" onclick="S.theme='${x[0]}';render()">${x[1]}</button>`).join("")}</div></div>
@@ -268,6 +267,72 @@ function viewSet(){$("app").innerHTML=`<h2>ဆက်တင်</h2>
  <div class="card"><b>ဒေတာ</b><div style="height:10px"></div>
  <button class="btn2" onclick="exportData()">JSON ထုတ်ရန်</button><div style="height:10px"></div>
  <label class="btn2" style="text-align:center">JSON သွင်းရန်<input type="file" accept=".json" hidden onchange="importData(this)"></label></div>`}
+
+/* Supabase sync login 2026-12-20 — same project as AI Studio, anon key only */
+const SB_URL="https://byhocfzwlbhzmkusnflx.supabase.co";
+const SB_ANON="sb_publishable_TTe0Edac7tcvgn77Kns6Vw_ix7AVHXY";
+let sbSession=null;try{sbSession=JSON.parse(localStorage.getItem("ngweSyncSession")||"null")}catch(e){}
+function sbSaveSession(x){sbSession=x;if(x)localStorage.setItem("ngweSyncSession",JSON.stringify(x));else localStorage.removeItem("ngweSyncSession")}
+function syncHtml(){
+ if(sbSession&&sbSession.access_token)return `<div class="notice">✅ Login ဝင်ထားသည်<br><b>${esc(sbSession.user?.email||"")}</b></div>
+ <div style="height:10px"></div><button class="btn" onclick="syncPush()">☁️ Cloud သို့ တင်ရန် (Push)</button>
+ <div style="height:10px"></div><button class="btn2" onclick="syncPull()">☁️ Cloud မှ ဆွဲရန် (Pull)</button>
+ <div style="height:10px"></div><button class="btn2" onclick="syncLogout()">Logout</button>
+ <p class="mut" id="syncMsg" aria-live="polite"></p>`;
+ return `<label>Email</label><input id="syncEmail" type="email" autocomplete="email" placeholder="email@example.com">
+ <label>Password</label><input id="syncPass" type="password" autocomplete="current-password" placeholder="Password">
+ <div style="height:10px"></div><button class="btn" onclick="syncAuth(false)">Login ဝင်ရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="syncAuth(true)">Account အသစ် ဖွင့်ရန် (Sign up)</button>
+ <p class="mut" id="syncMsg" aria-live="polite"></p>`}
+function syncMsg(t,err){let m=$("syncMsg");if(m)m.innerHTML=`<span class="${err?"err":"ok"}">${esc(t)}</span>`}
+async function sbFetch(path,opts={}){
+ let r=await fetch(SB_URL+path,{...opts,headers:{apikey:SB_ANON,"Content-Type":"application/json",
+ ...(sbSession?.access_token?{Authorization:"Bearer "+sbSession.access_token}:{}),...(opts.headers||{})}});
+ let tx=await r.text(),j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+ if(!r.ok)throw new Error(j?.msg||j?.message||j?.error_description||("HTTP "+r.status));
+ return j}
+async function syncAuth(signup){
+ let email=$("syncEmail").value.trim(),password=$("syncPass").value;
+ if(!email||!password)return syncMsg("Email နဲ့ password ထည့်ပါ။",1);
+ if(password.length<6)return syncMsg("Password အနည်းဆုံး 6 လုံး ထားပါ။",1);
+ syncMsg("ခဏစောင့်ပါ…");
+ try{
+  let j=await sbFetch(signup?"/auth/v1/signup":"/auth/v1/token?grant_type=password",
+   {method:"POST",body:JSON.stringify({email,password})});
+  if(signup&&!j.access_token){syncMsg("Account ဖွင့်ပြီးပြီ — email အတည်ပြုရန် လိုနိုင်ပါတယ်၊ ပြီးမှ Login ဝင်ပါ။");return}
+  sbSaveSession({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});
+  render();syncMsg("Login ဝင်ပြီးပြီ ✓");
+ }catch(e){syncMsg("မရပါ: "+e.message,1)}}
+async function syncLogout(){try{await sbFetch("/auth/v1/logout",{method:"POST"})}catch(e){}
+ sbSaveSession(null);render()}
+async function sbRow(){
+ let rows=await sbFetch("/rest/v1/ai_studio_sync?select=data,updated_at&user_id=eq."+sbSession.user.id);
+ return rows&&rows[0]?rows[0]:null}
+function financePayload(){let {keys,activeKey,...safe}=S;
+ return {app:"ngwe-sayin-finance-web",version:1,savedAt:new Date().toISOString(),data:safe}}
+async function syncPush(){
+ if(!confirm("လက်ရှိ ငွေစာရင်းကို Cloud သို့ တင်ပြီး အရင် cloud finance data ကို အစားထိုးမှာ သေချာလား? (API key မပါပါ၊ AI Studio data မထိပါ)"))return;
+ syncMsg("တင်နေသည်…");
+ try{
+  let row=await sbRow(),data=(row&&row.data&&typeof row.data==="object")?{...row.data}:{};
+  data.finance_web_v1=financePayload();
+  await sbFetch("/rest/v1/ai_studio_sync",{method:"POST",
+   headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+   body:JSON.stringify({user_id:sbSession.user.id,data,updated_at:new Date().toISOString()})});
+  syncMsg("Cloud သို့ တင်ပြီးပြီ ✓ "+yangon(Date.now()));
+ }catch(e){syncMsg("တင်မရပါ: "+e.message+" — table မရှိရင် README setup စစ်ပါ။",1)}}
+async function syncPull(){
+ syncMsg("ဆွဲနေသည်…");
+ try{
+  let row=await sbRow(),fin=row?.data?.finance_web_v1;
+  if(!fin||!fin.data){syncMsg("Cloud မှာ finance data မရှိသေးပါ — အရင် Push လုပ်ပါ။",1);return}
+  let when=fin.savedAt?yangon(fin.savedAt):"";
+  if(!confirm("Cloud finance data ("+when+") နဲ့ လက်ရှိဒေတာကို အစားထိုးမှာ သေချာလား? (API key တွေ မပျောက်ပါ)")){syncMsg("မဆွဲတော့ပါ။");return}
+  let keepKeys=S.keys,keepActive=S.activeKey;
+  S=normalize(fin.data);S.keys=keepKeys;S.activeKey=keepActive;render();
+  syncMsg("Cloud မှ ဆွဲပြီးပြီ ✓");
+ }catch(e){syncMsg("ဆွဲမရပါ: "+e.message,1)}}
+
 function saveProfile(){let v=$("profName").value.trim();if(!v){$("profMsg").innerHTML='<span class="err">အမည် ထည့်ပါ။</span>';return}
  S.profile.name=v;render();let m=$("profMsg");if(m)m.innerHTML='<span class="ok">သိမ်းပြီးပြီ ✓</span>'}
 function addKey(){let v=$("newKey").value.trim(),m=$("keyMsg");

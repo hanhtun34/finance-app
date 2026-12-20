@@ -18,3 +18,23 @@ Single-file Burmese finance app for GitHub Pages. Open `index.html` — no build
 
 - UI/UX audit 2026-12-20: 44px+ tap targets, safe-area nav/Nova, no-overlap long amounts, sheet close button, clearer empty states.
 - Profile/login/key audit 2026-12-20: profile name (header chip + Settings), honest static login/sync notice (no password collected), key validation/dedupe, masked key drawer with set-active + confirm delete, clear failover errors (429 quota / 401-403 key / 404 model / 400 request / network timeout), backup export excludes API keys, import validates and preserves keys.
+
+## Supabase Sync Login (2026-12-20)
+- Real email/password sign up / login / logout in Settings → ☁️ Login / Cloud Sync, using the same Supabase project as AI Studio (anon/publishable key only embedded; RLS protects rows).
+- Explicit Push/Pull with confirmation — never overwrites without asking. API keys never sync.
+- Finance payload is stored under `data.finance_web_v1` in the existing `public.ai_studio_sync` row (read-modify-write preserves AI Studio keys in the same row), so no new table is needed if that table exists.
+- If Push/Pull says the table is missing, run this once in Supabase SQL Editor:
+
+```sql
+create table if not exists public.ai_studio_sync (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.ai_studio_sync enable row level security;
+create policy "own row read" on public.ai_studio_sync for select using (auth.uid() = user_id);
+create policy "own row write" on public.ai_studio_sync for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.ai_studio_sync to authenticated;
+notify pgrst, 'reload schema';
+```
