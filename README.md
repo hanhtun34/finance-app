@@ -38,3 +38,6 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.ai_studio_sync to authenticated;
 notify pgrst, 'reload schema';
 ```
+
+## Space parity (2026-12-20)
+Home order (total → quick buttons → wallets → recent, plus budget-status card and 6-month chart, balance eye-hide, home card show/hide), tx detail/edit with editable added-time, calendar day tints + debt/recurring marks + collapsible month comparison + daily allowance + holiday list, report Chart view (donut, daily bars, savings rate, vs previous month), recurring entries with catch-up, per-category budgets with 80%/100% alerts, CSV import/export, PIN lock, Nova 6 suggestions with in-panel confirm card and source-figures toggle. Supabase sync login kept; API keys never sync.

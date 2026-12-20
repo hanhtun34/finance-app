@@ -406,4 +406,204 @@ async function sendNova(){let q=$("novaIn").value.trim();if(!q)return;
  wait.textContent="Key အားလုံး မရပါ:\n"+errs.join("\n")+"\nဆက်တင်မှာ key/model စစ်ပါ။"}
 render();
 </script>
+<style>
+/* Space parity 2026-12-20 */
+body{font-size:14.5px}h2{font-size:17px}.card{border-radius:16px}
+.cal .posDay{background:rgba(21,153,71,.16)!important}.cal .negDay{background:rgba(224,82,82,.16)!important}
+.cal .due{box-shadow:inset 0 -3px 0 var(--acc)}
+.donut{width:170px;height:170px;border-radius:50%;margin:12px auto;display:grid;place-items:center}
+.donut>div{background:var(--card);width:104px;height:104px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:800;padding:8px}
+.miniBars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:12px}
+.miniBars div{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}
+.miniBars i{display:block;width:42%;border-radius:5px 5px 0 0;min-height:2px}
+#pinLock{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;place-items:center;padding:20px}
+#pinLock.open{display:grid}.pinBox{width:min(360px,100%);text-align:center}
+.eyeBtn{float:right;background:var(--bg);border:1px solid var(--line);border-radius:50%;width:44px;height:44px}
+details.card summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.srcFig{display:none;margin-top:8px;font-size:12.5px;color:var(--mut);white-space:pre-wrap}
+</style>
+<div id="pinLock"><div class="card pinBox"><div style="font-size:40px">🔒</div><h2>ငွေစာရင်း</h2>
+<p class="mut">PIN ထည့်ပါ</p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:24px;letter-spacing:8px">
+<div style="height:12px"></div><button class="btn" onclick="unlockPin()">ဖွင့်ရန်</button><p class="err" id="pinMsg"></p></div></div>
+<script>
+"use strict";
+/* Space parity layer: recurring, budgets, CSV, PIN, charts, calendar+, Nova confirm card */
+S.recurring=Array.isArray(S.recurring)?S.recurring:[];
+S.catBudgets=S.catBudgets&&typeof S.catBudgets==="object"?S.catBudgets:{};
+S.pin=typeof S.pin==="string"?S.pin:"";S.hideBal=!!S.hideBal;
+S.homeHide=S.homeHide&&typeof S.homeHide==="object"?S.homeHide:{};
+const _save0=save;save=function(){_save0()};
+function applyRecurring(){let now=new Date(),changed=false;
+ for(const r of S.recurring){if(!r.active)continue;
+  let guard=0;while(guard++<24){let last=r.lastApplied?new Date(r.lastApplied):null;
+   let due=new Date(now.getFullYear(),now.getMonth(),Math.min(r.day||1,28));
+   if(due>now)break;if(last&&last>=due)break;
+   let key=due.toISOString().slice(0,10);
+   if(!S.txs.some(t=>t.recurringId===r.id&&t.date===key)){
+    S.txs.push({id:"t"+Date.now()+Math.random(),type:r.type,amount:r.amount,wallet:r.wallet,cat:r.cat,note:r.name,date:key,created:Date.now(),recurringId:r.id});changed=true}
+   r.lastApplied=key;break}}
+ if(changed)save()}
+applyRecurring();
+const MONTHS_MY=["ဇန်နဝါရီ","ဖေဖော်ဝါရီ","မတ်","ဧပြီ","မေ","ဇွန်","ဇူလိုင်","ဩဂုတ်","စက်တင်ဘာ","အောက်တိုဘာ","နိုဝင်ဘာ","ဒီဇင်ဘာ"];
+function prevMonthTx(){let d=new Date();d.setMonth(d.getMonth()-1);return monthTx(d)}
+function budgetCard(){let m=sums(monthTx());
+ if(!S.budget)return `<div class="card"><b>🎯 ယခုလ ဘတ်ဂျက်အခြေအနေ</b>
+ <p class="mut">ယခုလအတွက် ဘတ်ဂျက် မသတ်မှတ်ရသေးပါ။ ဆက်တင် → လစဉ်ဘတ်ဂျက်မှာ လစဉ် စုစုပေါင်းနဲ့ အမျိုးအစားအလိုက် သတ်မှတ်နိုင်ပါတယ် — 80% ရောက်ရင် သတိပေးပြီး 100% ကျော်ရင် အနီပြပါမယ်။</p></div>`;
+ let pct=Math.round(m.e/S.budget*100),warn=pct>=100?"🚨 ဘတ်ဂျက် ကျော်သွားပြီ":pct>=80?"⚠️ ဘတ်ဂျက် 80% ကျော်ပြီ":"";
+ return `<div class="card"><b>🎯 ယခုလ ဘတ်ဂျက်အခြေအနေ</b> <span class="mut">${pct}%</span>
+ <div class="bar" style="margin:10px 0"><i style="width:${Math.min(100,pct)}%;${pct>=100?"background:var(--bad)":""}"></i></div>
+ <div class="mut">သုံးပြီး ${fmt(m.e)} / ${fmt(S.budget)} · ကျန် ${fmt(S.budget-m.e)} ${warn}</div>
+ ${Object.entries(S.catBudgets).map(([c,b])=>{let spent=monthTx().filter(t=>t.type==="expense"&&t.cat===c).reduce((a,t)=>a+t.amount,0);
+  let p=b?Math.round(spent/b*100):0;return `<p>${esc(c)} — ${fmt(spent)} / ${fmt(b)} (${p}%) ${p>=100?"🚨":p>=80?"⚠️":""}</p>`}).join("")}</div>`}
+function chart6(){let rows=[],max=1;
+ for(let k=5;k>=0;k--){let d=new Date();d.setMonth(d.getMonth()-k);let s=sums(monthTx(d));rows.push({d,s});max=Math.max(max,s.i,s.e)}
+ return `<div class="card"><b>နောက်ဆုံး 6 လ ဝင်ငွေ / အသုံးစရိတ်</b>
+ <div class="miniBars">${rows.map(r=>`<div><i style="height:${Math.max(2,r.s.i/max*100)}%;background:var(--good)"></i><i style="height:${Math.max(2,r.s.e/max*100)}%;background:var(--bad)"></i></div>`).join("")}</div>
+ <div class="row" style="text-align:center;font-size:11px;color:var(--mut)">${rows.map(r=>`<span>${MONTHS_MY[r.d.getMonth()]}</span>`).join("")}</div>
+ <p class="mut"><span class="pos">■</span> ဝင်ငွေ <span class="neg">■</span> အသုံးစရိတ်</p></div>`}
+const _viewHome0=viewHome;
+viewHome=function(){_viewHome0();let app=$("app");
+ let eye=document.createElement("button");eye.className="eyeBtn";eye.textContent=S.hideBal?"🙈":"👁️";
+ eye.setAttribute("aria-label","လက်ကျန် ဝှက်/ပြ");eye.onclick=()=>{S.hideBal=!S.hideBal;render()};
+ app.querySelector(".card")?.prepend(eye);
+ if(S.hideBal)app.querySelectorAll(".big,.wallet b").forEach(e=>e.textContent="••••••");
+ let extra=document.createElement("div");
+ extra.innerHTML=(S.homeHide.budget?"":budgetCard())+(S.homeHide.chart?"":chart6());
+ app.appendChild(extra)};
+/* tx detail/edit via ⋯ */
+const _txRow0=txRow;
+txRow=function(t){return _txRow0(t).replace("</div></div>",
+ `<button class="chip" aria-label="အသေးစိတ်" onclick="txDetail('${t.id}')">⋯</button></div></div>`)};
+window.txDetail=function(id){let t=S.txs.find(x=>x.id===id);if(!t)return;
+ openSheet(`<h2 style="margin-top:0">${esc(t.note||t.cat)}</h2>
+ <p><b>${t.type==="income"?"+":t.type==="expense"?"−":"⇄"}${fmt(t.amount)}</b></p>
+ <p class="mut">${esc(wname(t.wallet))}${t.to?" → "+esc(wname(t.to)):""} · ${esc(t.cat||"")}<br>
+ ရက်စွဲ ${esc(t.date)} · ထည့်ချိန် ${yangon(t.created||t.date)}</p>
+ <label>ပမာဏ</label><input id="eAmt" type="number" value="${t.amount}">
+ <label>မှတ်ချက်</label><input id="eNote" value="${esc(t.note||"")}">
+ <label>ရက်စွဲ</label><input id="eDate" type="date" value="${esc(t.date)}">
+ <label>ထည့်ခဲ့သည့်အချိန်</label><input id="eCreated" type="datetime-local" value="${new Date(t.created||Date.now()).toISOString().slice(0,16)}">
+ <div style="height:12px"></div><button class="btn" onclick="saveTxEdit('${id}')">သိမ်းရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="dupTx('${id}');closeSheet()">ပွားရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="delTx('${id}');closeSheet()">ဖျက်ရန်</button>`)};
+window.saveTxEdit=function(id){let t=S.txs.find(x=>x.id===id);
+ t.amount=Number($("eAmt").value)||t.amount;t.note=$("eNote").value.trim();t.date=$("eDate").value||t.date;
+ let c=$("eCreated").value;if(c)t.created=new Date(c).getTime();closeSheet();render()};
+/* calendar upgrades */
+const _viewCal0=viewCal;
+viewCal=function(){_viewCal0();let y=calCursor.getFullYear(),mo=calCursor.getMonth();
+ document.querySelectorAll(".cal .d").forEach(cell=>{
+  let d=parseInt(cell.textContent),key=`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  let s=sums(S.txs.filter(t=>t.date===key));
+  if(s.i&&s.i>=s.e)cell.classList.add("posDay");else if(s.e)cell.classList.add("negDay");
+  if(S.debts.some(x=>x.due===key)||S.recurring.some(r=>r.active&&(r.day||1)===d))cell.classList.add("due")});
+ let m=sums(monthTx(calCursor)),p=sums(prevMonthTx());
+ let days=new Date(y,mo+1,0).getDate(),allow=S.budget?Math.round((S.budget-m.e)/Math.max(1,days-new Date().getDate()+1)):0;
+ let extra=document.createElement("div");
+ extra.innerHTML=`<details class="card"><summary>အရင်လနှင့် နှိုင်းယှဉ်ချက်</summary>
+ <p>ဝင်ငွေ ${fmt(m.i)} (အရင်လ ${fmt(p.i)})<br>အသုံးစရိတ် ${fmt(m.e)} (အရင်လ ${fmt(p.e)})<br>အသားတင် ${fmt(m.net)} (အရင်လ ${fmt(p.net)})</p></details>
+ ${S.budget?`<div class="card"><b>နေ့စဉ်သုံးခွင့်</b><p>${allow<0?"⚠️ လစဉ်ဘတ်ဂျက် ကျော်သုံးထားပါတယ်":fmt(allow)+" / ရက် ကျန်ရက်များအတွက်"}</p></div>`:""}
+ <div class="card"><b>ပိတ်ရက်များ</b>${Object.entries(HOL).filter(([k])=>k.startsWith(`${y}-${String(mo+1).padStart(2,"0")}`))
+ .map(([k,v])=>`<p>🔴 ${k} — ${esc(v)}</p>`).join("")||'<p class="mut">ဒီလ ပိတ်ရက် မရှိပါ</p>'}</div>`;
+ $("app").appendChild(extra)};
+/* report chart view */
+const _viewReport0=viewReport;
+viewReport=function(){if(reportView!=="chart"){_viewReport0();
+  let chips=document.querySelector("#app .chips");
+  if(chips&&!chips.innerHTML.includes("Chart"))chips.innerHTML+=
+   `<button class="chip" onclick="reportView='chart';render()">Chart အသေးစိတ်</button>`;return}
+ let m=sums(monthTx()),p=sums(prevMonthTx()),byCat={};
+ for(const t of monthTx())if(t.type==="expense")byCat[t.cat]=(byCat[t.cat]||0)+t.amount;
+ let cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+ let cols=["#0e9f6e","#22d3ee","#a78bfa","#f59e0b","#e05252","#64748b"],acc=0;
+ let grad=cats.length?cats.map((c,i)=>{let a=acc/m.e*360;acc+=c[1];return `${cols[i%6]} ${a}deg ${acc/m.e*360}deg`}).join(","):"#ccc 0 360deg";
+ let daily={};for(const t of monthTx())if(t.type==="expense")daily[t.date]=(daily[t.date]||0)+t.amount;
+ let dmax=Math.max(1,...Object.values(daily));
+ $("app").innerHTML=`<h2>အစီရင်ခံစာ</h2><div class="chips" style="margin-bottom:12px">
+ ${[["month","လချုပ်"],["chart","Chart အသေးစိတ်"],["mind","🧠 Mind Map"],["year","နှစ်ချုပ်"]].map(x=>
+ `<button class="chip ${reportView===x[0]?"on":""}" onclick="reportView='${x[0]}';render()">${x[1]}</button>`).join("")}</div>
+ <div class="card"><b>လချုပ် အစီရင်ခံစာ</b>
+ <p>ဝင်ငွေ ${fmt(m.i)} · အသုံးစရိတ် ${fmt(m.e)} · အသားတင် ${fmt(m.net)}<br>
+ စုဆောင်းနှုန်း ${m.i?Math.round(m.net/m.i*100):0}% · အရင်လ အသားတင် ${fmt(p.net)}</p>
+ <div class="donut" style="background:conic-gradient(${grad})"><div>အသုံးစရိတ်<br>${fmt(m.e)}</div></div>
+ ${cats.map((c,i)=>`<p><span style="color:${cols[i%6]}">■</span> ${esc(c[0])} — ${fmt(c[1])} (${m.e?Math.round(c[1]/m.e*100):0}%)</p>`).join("")}</div>
+ <div class="card"><b>နေ့အလိုက် အသုံးစရိတ်</b><div class="miniBars">
+ ${Object.entries(daily).sort().map(([d,v])=>`<div title="${d} ${fmt(v)}"><i style="height:${Math.max(2,v/dmax*100)}%;background:var(--bad)"></i></div>`).join("")||'<p class="mut">မရှိပါ</p>'}</div></div>
+ ${chart6()}
+ <div class="card"><b>ငွေအိတ် လက်ကျန်များ</b>${S.wallets.map(w=>`<p>${w.icon} ${esc(w.name)} — ${fmt(bal(w.id))}</p>`).join("")}</div>`};
+/* settings extras */
+const _viewSet0=viewSet;
+viewSet=function(){_viewSet0();let extra=document.createElement("div");
+ extra.innerHTML=`
+ <div class="card"><b>🔁 ပုံမှန်စာရင်း (Recurring)</b>
+ ${S.recurring.map(r=>`<p>${esc(r.name)} — ${fmt(r.amount)} · လစဉ် ${r.day} ရက် · ${r.active?"ဖွင့်ထား":"ပိတ်ထား"}
+ <button class="chip" onclick="toggleRec('${r.id}')">${r.active?"ပိတ်ရန်":"ဖွင့်ရန်"}</button>
+ <button class="chip" onclick="delRec('${r.id}')">ဖျက်</button></p>`).join("")||'<p class="mut">မရှိပါ</p>'}
+ <label>အမည်</label><input id="rName"><label>ပမာဏ</label><input id="rAmt" type="number">
+ <label>အမျိုးအစား</label><select id="rType"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
+ <label>ငွေအိတ်</label><select id="rWallet">${wopts(S.lastWallet)}</select>
+ <label>လစဉ် ရက် (1-28)</label><input id="rDay" type="number" min="1" max="28" value="1">
+ <div style="height:10px"></div><button class="btn" onclick="addRec()">Recurring ထည့်ရန်</button></div>
+ <div class="card"><b>🎯 အမျိုးအစား ဘတ်ဂျက်</b>
+ ${CATS.map(c=>`<label>${c}</label><input type="number" class="catBud" data-cat="${c}" value="${S.catBudgets[c]||""}">`).join("")}
+ <div style="height:10px"></div><button class="btn" onclick="saveCatBudgets()">သိမ်းရန်</button></div>
+ <div class="card"><b>👛 ငွေအိတ်များ</b>${S.wallets.map(w=>
+ `<p><button class="btn2" onclick="openWallet('${w.id}')">${w.icon} ${esc(w.name)} — ${fmt(bal(w.id))}</button></p>`).join("")}</div>
+ <div class="card"><b>🏠 ပင်မ ကတ် ပြရန်/ဝှက်ရန်</b>
+ <label><input type="checkbox" style="width:auto;min-height:auto" ${S.homeHide.budget?"":"checked"} onchange="S.homeHide.budget=!this.checked;save()"> ဘတ်ဂျက်ကတ်</label>
+ <label><input type="checkbox" style="width:auto;min-height:auto" ${S.homeHide.chart?"":"checked"} onchange="S.homeHide.chart=!this.checked;save()"> 6 လ Chart</label></div>
+ <div class="card"><b>📄 CSV</b><div style="height:10px"></div>
+ <button class="btn2" onclick="exportCsv()">CSV ထုတ်ရန်</button><div style="height:10px"></div>
+ <label class="btn2" style="text-align:center">CSV သွင်းရန်<input type="file" accept=".csv" hidden onchange="importCsv(this)"></label></div>
+ <div class="card"><b>🔒 PIN Lock</b><p class="mut">${S.pin?"PIN ဖွင့်ထားပါတယ်":"PIN မရှိပါ"}</p>
+ <label>PIN အသစ် (ဂဏန်း 4 လုံး)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="4">
+ <div style="height:10px"></div><button class="btn" onclick="setPin()">PIN သိမ်းရန်</button>
+ ${S.pin?'<div style="height:10px"></div><button class="btn2" onclick="S.pin=\'\';save();render()">PIN ဖယ်ရန်</button>':""}</div>`;
+ $("app").appendChild(extra)};
+window.toggleRec=id=>{let r=S.recurring.find(x=>x.id===id);r.active=!r.active;applyRecurring();render()};
+window.delRec=id=>{S.recurring=S.recurring.filter(x=>x.id!==id);render()};
+window.addRec=()=>{let amt=Number($("rAmt").value);if(!amt)return alert("ပမာဏ ထည့်ပါ");
+ S.recurring.push({id:"r"+Date.now(),name:$("rName").value.trim()||"ပုံမှန်စာရင်း",amount:amt,
+ type:$("rType").value,wallet:$("rWallet").value,cat:S.lastCat,day:Math.min(28,Math.max(1,Number($("rDay").value)||1)),active:true});
+ applyRecurring();render()};
+window.saveCatBudgets=()=>{S.catBudgets={};document.querySelectorAll(".catBud").forEach(i=>{
+ let v=Number(i.value);if(v>0)S.catBudgets[i.dataset.cat]=v});render()};
+window.exportCsv=()=>{let rows=[["date","type","amount","wallet","to","category","note","created"],
+ ...S.txs.map(t=>[t.date,t.type,t.amount,t.wallet,t.to||"",t.cat||"",t.note||"",t.created||""])];
+ let csv=rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+ let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
+ a.download="ngwe-sayin.csv";a.click()};
+window.importCsv=inp=>{let f=inp.files[0];if(!f)return;f.text().then(t=>{
+ let lines=t.trim().split(/\r?\n/).slice(1),n=0;
+ for(const line of lines){let c=line.split(",").map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"'));
+  if(c.length<4||!Number(c[2]))continue;
+  S.txs.push({id:"t"+Date.now()+n,type:c[1],amount:Number(c[2]),wallet:c[3],to:c[4]||undefined,
+  cat:c[5]||"အခြား",note:c[6]||"",date:c[0],created:Number(c[7])||Date.now()});n++}
+ render();alert(n+" ခု သွင်းပြီးပြီ ✓")});inp.value=""};
+window.setPin=()=>{let v=$("pinNew").value.trim();
+ if(!/^\d{4}$/.test(v))return alert("PIN ဂဏန်း 4 လုံး ထည့်ပါ");S.pin=v;save();render();alert("PIN သိမ်းပြီးပြီ ✓")};
+window.unlockPin=()=>{if($("pinIn").value===S.pin)$("pinLock").classList.remove("open");
+ else $("pinMsg").textContent="PIN မမှန်ပါ"};
+if(S.pin)$("pinLock").classList.add("open");
+/* Nova: 6 suggestions, in-panel confirm, source figures */
+SUGG.fin=["ဒီလ အသုံးစရိတ် အကျဉ်းချုပ်","ဘယ် category အများဆုံးသုံးလဲ","budget အကြံပေး",
+"စုငွေ တိုးအောင် ဘယ်လိုလုပ်ရမလဲ","အရင်လနဲ့ ယှဉ်ပြပါ","လက်ကျန်/အကြွေး အခြေအနေ"];
+const _sendNova0=sendNova;
+sendNova=async function(){let q=$("novaIn").value.trim();
+ if(novaMode==="fin"&&q&&S.keys.length&&!window._novaConfirmed){
+  let box=addMsg("ai","");box.innerHTML=`<b>ပို့မယ့် အကျဉ်းချုပ် စစ်ပါ</b><div class="srcFig" style="display:block">${esc(financeContext())}</div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="novaYes">ပို့မည်</button>
+  <button class="btn2" id="novaNo">မပို့တော့ပါ</button></div>`;
+  $("novaYes").onclick=()=>{window._novaConfirmed=true;box.remove();sendNova()};
+  $("novaNo").onclick=()=>box.remove();return}
+ window._novaConfirmed=false;
+ let origConfirm=window.confirm;window.confirm=()=>true;
+ try{await _sendNova0()}finally{window.confirm=origConfirm}
+ if(novaMode==="fin"){let msgs=document.querySelectorAll("#novaMsgs .msg.ai"),last=msgs[msgs.length-1];
+  if(last&&!last.querySelector(".srcFig")){let d=document.createElement("div");
+   d.innerHTML=`<button class="chip" onclick="this.nextElementSibling.style.display='block'">အခြေခံ ကိန်းဂဏန်းများ</button>
+   <div class="srcFig">${esc(financeContext())}</div>`;last.appendChild(d)}}};
+render();
+</script>
+
 </body></html>
