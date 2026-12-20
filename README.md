@@ -67,5 +67,5 @@ Money Manager features: payday month-start setting (home/budget/report/Nova use 
 - Nova safety BLOCK_NONE unchanged per owner instruction.
 
 ## Drag-to-rearrange design (2026-12-20)
-- Home sections (balance, quick actions, wallets, recent, budget, chart) and wallet cards can be rearranged by dragging the ⠿ handle or long-pressing the card — touch and mouse, with keyboard arrows on the handle. Order is saved (home order syncs as a setting; wallet order is the wallet list order) and can be reset in Settings → 🧩 Design စီစဉ်မှု.
+- Home sections (balance, quick actions, wallets, recent, budget, chart) and wallet cards can be rearranged by long-pressing a card to enter edit mode (⠿ handles are hidden by default and only appear in edit mode, with a ✓ ပြီးပြီ button / 9-second auto-exit), then dragging a handle — touch and mouse, with keyboard arrows on the handle. Order is saved (home order syncs as a setting; wallet order is the wallet list order) and can be reset in Settings → 🧩 Design စီစဉ်မှု.
 - Nova safety BLOCK_NONE unchanged per owner instruction.

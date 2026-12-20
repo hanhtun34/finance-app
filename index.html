@@ -1919,16 +1919,28 @@ applyRecurring();save();render();
 .dragHandle{position:absolute;top:6px;right:6px;z-index:6;width:38px;height:38px;min-height:38px;
  border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mut);
  font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
- -webkit-touch-callout:none;display:grid;place-items:center;padding:0}
+ -webkit-touch-callout:none;display:grid;place-items:center;padding:0;
+ opacity:0;visibility:hidden;pointer-events:none;transform:scale(.8);
+ transition:opacity .18s ease,transform .18s ease,visibility .18s}
 .dragHandle:active{cursor:grabbing}
 .dragSec[data-sec="balance"]>.dragHandle{right:54px}
-.dragSec[data-sec="quick"] .quick{padding-right:48px}
-.dragSec[data-sec="wallets"]>h2,.dragSec[data-sec="recent"]>h2{padding-right:48px}
-.wallet{position:relative;padding-right:48px}
+body.dragEditMode .dragSec[data-sec="quick"] .quick{padding-right:48px}
+body.dragEditMode .dragSec[data-sec="wallets"]>h2,body.dragEditMode .dragSec[data-sec="recent"]>h2{padding-right:48px}
+.wallet{position:relative}
+body.dragEditMode .wallet{padding-right:48px}
 .walletDrag{position:absolute;top:6px;right:6px;z-index:3;width:36px;height:36px;border:1px solid var(--line);
  border-radius:11px;background:var(--bg);color:var(--mut);font-size:17px;line-height:1;cursor:grab;
  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
- display:grid;place-items:center}
+ display:grid;place-items:center;opacity:0;visibility:hidden;pointer-events:none;transform:scale(.8);
+ transition:opacity .18s ease,transform .18s ease,visibility .18s}
+/* handles hidden by default; shown only in long-press edit mode (or keyboard focus) */
+body.dragEditMode .dragHandle,body.dragEditMode .walletDrag,
+.dragHandle:focus-visible,.walletDrag:focus-visible{
+ opacity:1;visibility:visible;pointer-events:auto;transform:none}
+#dragDoneBtn{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:96;
+ border:0;border-radius:999px;padding:12px 20px;font-size:14px;font-weight:800;cursor:pointer;
+ background:var(--acc,#0f766e);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none}
+body.dragEditMode #dragDoneBtn{display:block}
 .walletDrag:active{cursor:grabbing}
 .dragging{position:relative;z-index:45!important;box-shadow:0 14px 34px rgba(0,0,0,.28);
  opacity:.96;cursor:grabbing!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1938,9 +1950,11 @@ body.dragActive .dragSec:not(.dragging),body.dragActive .wallet:not(.dragging){o
 #dragToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));
  z-index:95;background:#111;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;
  font-weight:700;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.dragging{box-shadow:0 6px 16px rgba(0,0,0,.25)}}
+@media(prefers-reduced-motion:reduce){.dragging{box-shadow:0 6px 16px rgba(0,0,0,.25)}
+ .dragHandle,.walletDrag{transition:none}}
 </style>
 <div id="dragToast" role="status" aria-live="polite"></div>
+<button id="dragDoneBtn" type="button">✓ ပြီးပြီ</button>
 <script>
 "use strict";
 /* Drag-to-rearrange design 2026-12-20: long-press/drag home sections and
@@ -2026,7 +2040,7 @@ function buildHomeSections(){
  if(extra&&!extra.children.length)extra.remove();
  let hint=document.createElement("p");
  hint.className="dragHint";
- hint.textContent="⠿ ကို ဖိဆွဲ (သို့) ကတ်ကို ကြာကြာဖိပြီး design စီလို့ရပါတယ်";
+ hint.textContent="ကတ်ကို ကြာကြာဖိရင် design စီလို့ရပါတယ်";
  app.prepend(hint);
  for(const id of sanitizeHomeOrder(S.homeOrder))
   if(sections[id])app.appendChild(sections[id]);
@@ -2042,7 +2056,7 @@ function buildHomeSections(){
    h.setAttribute("aria-label",w.name+" ငွေအိတ် — ဖိဆွဲပြီး ရွှေ့ရန် (keyboard: ← →)");
    el.appendChild(h)}})}
 const _renderDrag=render;
-render=function(){_renderDrag();buildHomeSections()};
+render=function(){_renderDrag();if(tab!=="home")setDragEditMode(false);buildHomeSections()};
 
 /* --- save orders --- */
 function saveSectionOrder(){
@@ -2068,7 +2082,7 @@ window.resetDragOrder=function(kind){
 const _viewSetDrag=viewSet;
 viewSet=function(){_viewSetDrag();let extra=document.createElement("div");
  extra.innerHTML=`<div class="card"><b>🧩 Design စီစဉ်မှု (ဖိဆွဲရွှေ့ရန်)</b>
- <p class="mut">ပင်မမှာ ⠿ လက်ကိုင်ကို ဖိဆွဲ (သို့) ကတ်ကို ကြာကြာဖိပြီး
+ <p class="mut">ပင်မမှာ ကတ်ကို ကြာကြာဖိရင် လက်ကိုင်လေးတွေ ပေါ်လာပြီး
  လက်ကျန် / အမြန်ခလုတ် / ငွေအိတ် / နောက်ဆုံးစာရင်း / ဘတ်ဂျက် / Chart
  ကတ်တွေနဲ့ ငွေအိတ်ကတ်တွေကို လိုသလို စီလို့ရပါတယ်။
  အစဉ်ကို သိမ်းထားပြီး sync လည်း လုပ်ပါတယ်။</p>
@@ -2078,6 +2092,18 @@ viewSet=function(){_viewSetDrag();let extra=document.createElement("div");
  <div style="height:10px"></div>
  <button class="btn2" onclick="resetDragOrder('both')">နှစ်ခုလုံး မူလအတိုင်း ပြန်ထားရန်</button></div>`;
  $("app").appendChild(extra);decorateIcons(extra)};
+
+/* --- edit mode: handles hidden until long-press activates it --- */
+let dragEditMode=false,dragEditTimer=null;
+function setDragEditMode(on){
+ dragEditMode=!!on;
+ document.body.classList.toggle("dragEditMode",dragEditMode);
+ clearTimeout(dragEditTimer);
+ if(dragEditMode)dragEditTimer=setTimeout(()=>setDragEditMode(false),9000)}
+function keepDragEditMode(){if(dragEditMode)setDragEditMode(true)}
+document.addEventListener("click",e=>{
+ if(e.target.closest&&e.target.closest("#dragDoneBtn")){
+  e.preventDefault();e.stopPropagation();setDragEditMode(false)}},{capture:true});
 
 /* --- pointer drag engine: handle = immediate, body = long-press --- */
 let drag=null,suppressClickUntil=0;
@@ -2098,7 +2124,7 @@ function rebaseDrag(){
  drag.baseLeft=r.left;drag.baseTop=r.top;applyDragTransform()}
 function activateDrag(){
  if(!drag||drag.active)return;
- drag.active=true;drag.moved=false;
+ drag.active=true;drag.moved=false;setDragEditMode(true);
  let r=drag.item.getBoundingClientRect();
  drag.baseLeft=r.left;drag.baseTop=r.top;
  drag.grabX=drag.x-r.left;drag.grabY=drag.y-r.top;
@@ -2137,7 +2163,7 @@ function endDrag(cancelled){
  let d=drag;drag=null;
  document.body.classList.remove("dragActive");
  if(!d.active)return;
- suppressClickUntil=Date.now()+450;
+ suppressClickUntil=Date.now()+450;keepDragEditMode();
  d.item.classList.remove("dragging");
  d.item.style.transform="";d.item.style.touchAction="";
  if(cancelled){
@@ -2151,6 +2177,9 @@ function endDrag(cancelled){
  if(now.join("|")!==d.original.join("|")){
   if(d.kind==="section")saveSectionOrder();else saveWalletOrder()}}
 document.addEventListener("pointerdown",e=>{
+ if(dragEditMode&&tab==="home"&&!e.target.closest(".dragSec,.wallet,#dragDoneBtn"))
+  setDragEditMode(false);
+ else keepDragEditMode();
  if(tab!=="home"||drag)return;
  if(e.pointerType==="mouse"&&e.button!==0)return;
  let app=$("app");if(!app||!app.contains(e.target))return;
@@ -2196,6 +2225,7 @@ document.addEventListener("contextmenu",e=>{
  if(drag&&(drag.active||e.target.closest(".dragSec,.wallet")))e.preventDefault()});
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&drag){endDrag(true);return}
+ if(e.key==="Escape"&&dragEditMode){setDragEditMode(false);return}
  let handle=e.target.closest?e.target.closest(".dragHandle"):null;
  if(handle&&(e.key==="ArrowUp"||e.key==="ArrowDown")){
   e.preventDefault();
@@ -2203,7 +2233,7 @@ document.addEventListener("keydown",e=>{
   let sib=e.key==="ArrowUp"?sec.previousElementSibling:sec.nextElementSibling;
   while(sib&&!sib.classList.contains("dragSec"))
    sib=e.key==="ArrowUp"?sib.previousElementSibling:sib.nextElementSibling;
-  if(!sib)return;
+  if(!sib)return;setDragEditMode(true);
   if(e.key==="ArrowUp")sib.before(sec);else sib.after(sec);
   handle.focus();saveSectionOrder();return}
  let wh=e.target.closest?e.target.closest(".walletDrag"):null;
@@ -2213,7 +2243,7 @@ document.addEventListener("keydown",e=>{
   let card=wh.closest(".wallet");
   let back=e.key==="ArrowLeft"||e.key==="ArrowUp";
   let sib=back?card.previousElementSibling:card.nextElementSibling;
-  if(!sib)return;
+  if(!sib)return;setDragEditMode(true);
   if(back)sib.before(card);else sib.after(card);
   wh.focus();saveWalletOrder()}});
 document.addEventListener("click",e=>{
