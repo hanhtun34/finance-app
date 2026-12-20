@@ -95,6 +95,14 @@ input,select,textarea{min-height:48px}.seg button{min-height:48px;padding:10px 6
 "use strict";
 const $=id=>document.getElementById(id), fmt=n=>Math.round(n).toLocaleString("en-US")+" ကျပ်";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ja=v=>encodeURIComponent(String(v??""));
+const jd=v=>{try{return decodeURIComponent(String(v??""))}catch(e){return String(v??"")}};
+function yangonToday(){let p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ let o={};for(const x of p)o[x.type]=x.value;return `${o.year}-${o.month}-${o.day}`}
+function yangonDateKey(d){let p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+ let o={};for(const x of p)o[x.type]=x.value;return `${o.year}-${o.month}-${o.day}`}
+function yangonDateTimeLocal(ts){let p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(ts));
+ let o={};for(const x of p)o[x.type]=x.value;return `${o.year}-${o.month}-${o.day}T${o.hour}:${o.minute}`}
 const CATS=["အစားအသောက်","သွားလာရေး","ဈေးဝယ်","ဘေလ်/ဝန်ဆောင်မှု","ကျန်းမာရေး","ပညာရေး","ဖျော်ဖြေရေး","လစာ","အခြားဝင်ငွေ","အခြား"];
 const HOL={"2025-01-01":"နှစ်သစ်ကူးနေ့","2025-01-04":"လွတ်လပ်ရေးနေ့","2025-02-12":"ပြည်ထောင်စုနေ့","2025-03-02":"တောင်သူလယ်သမားနေ့","2025-03-27":"တပ်မတော်နေ့","2025-05-01":"အလုပ်သမားနေ့","2025-07-19":"အာဇာနည်နေ့","2025-12-04":"အမျိုးသားနေ့","2025-12-25":"ခရစ္စမတ်နေ့",
 "2026-01-01":"နှစ်သစ်ကူးနေ့","2026-01-04":"လွတ်လပ်ရေးနေ့","2026-02-12":"ပြည်ထောင်စုနေ့","2026-03-02":"တောင်သူလယ်သမားနေ့","2026-03-27":"တပ်မတော်နေ့","2026-04-13":"သင်္ကြန်အကြို","2026-04-14":"သင်္ကြန်အကျ","2026-04-15":"သင်္ကြန်အကြတ်","2026-04-16":"သင်္ကြန်အတက်","2026-04-17":"နှစ်ဆန်း ၁ ရက်","2026-05-01":"အလုပ်သမားနေ့","2026-07-19":"အာဇာနည်နေ့","2026-12-04":"အမျိုးသားနေ့","2026-12-25":"ခရစ္စမတ်နေ့",
@@ -112,7 +120,15 @@ function normalize(raw){let d=structuredClone(DEFAULTS);if(!raw||typeof raw!=="o
  return x}
 let S;try{S=normalize(JSON.parse(localStorage.getItem("ngweSayinWeb")||"null"))}catch(e){S=normalize(null)}
 let tab="home",calCursor=new Date(),novaMode="fin",novaHist=[],lastDeleted=null,reportView="month";
-function save(){localStorage.setItem("ngweSayinWeb",JSON.stringify(S));document.body.dataset.theme=S.theme==="emerald"?"":S.theme}
+let _saveErrShown=false;
+function save(){try{localStorage.setItem("ngweSayinWeb",JSON.stringify(S))}catch(e){
+  window._saveError=e;
+  if(!_saveErrShown){_saveErrShown=true;setTimeout(()=>{
+   if(confirm("⚠️ သိမ်းလို့ မရပါ — browser storage ပြည့်နေတာ/ပိတ်ထားတာ ဖြစ်နိုင်ပါတယ်။\nပြင်ထားတာတွေ မပျောက်အောင် backup JSON အခုပဲ ထုတ်မလား?"))
+    {try{exportData()}catch(_){}}
+   _saveErrShown=false},50)}
+  return false}
+ document.body.dataset.theme=S.theme==="emerald"?"":S.theme;return true}
 function bal(wid){let w=S.wallets.find(x=>x.id===wid),b=w?w.opening:0;
  for(const t of S.txs){if(t.type==="income"&&t.wallet===wid)b+=t.amount;if(t.type==="expense"&&t.wallet===wid)b-=t.amount;
  if(t.type==="transfer"&&t.wallet===wid)b-=t.amount;if(t.type==="transfer"&&t.to===wid)b+=t.amount}return b}
@@ -133,8 +149,8 @@ function txRow(t){let sign=t.type==="income"?"+":t.type==="expense"?"−":"⇄";
  let sub=t.type==="transfer"?wname(t.wallet)+" → "+wname(t.to):wname(t.wallet);
  return `<div class="tx"><div><div><b>${esc(t.note||t.cat||"ငွေလွှဲ")}</b></div>
  <div class="mut">${esc(sub)} · ထည့်ချိန် ${yangon(t.created||t.date)}</div></div>
- <div class="amt ${cls}">${sign}${fmt(t.amount)}<div><button class="chip" onclick="delTx('${t.id}')">ဖျက်</button>
- <button class="chip" onclick="dupTx('${t.id}')">ပွား</button></div></div></div>`}
+ <div class="amt ${cls}">${sign}${fmt(t.amount)}<div><button class="chip" onclick="delTx('${ja(t.id)}')">ဖျက်</button>
+ <button class="chip" onclick="dupTx('${ja(t.id)}')">ပွား</button></div></div></div>`}
 function viewHome(){let m=sums(monthTx()),left=S.budget?S.budget-m.e:m.net;
  let pct=S.budget?Math.min(100,m.e/S.budget*100):0;
  $("app").innerHTML=`<div class="card"><div class="mut">စုစုပေါင်း လက်ကျန်ငွေ</div><div class="big">${fmt(total())}</div>
@@ -145,59 +161,60 @@ function viewHome(){let m=sums(monthTx()),left=S.budget?S.budget-m.e:m.net;
  <button class="btn2" onclick="openAdd('income')">↓ ဝင်ငွေ</button>
  <button class="btn2" onclick="openAdd('expense')">↑ အသုံးစရိတ်</button></div>
  <h2>👛 ငွေအိတ်များ</h2><div class="wallets">${S.wallets.map(w=>
- `<button class="wallet" onclick="openWallet('${w.id}')">${w.icon} ${esc(w.name)}<b>${fmt(bal(w.id))}</b></button>`).join("")}</div>
+ `<button class="wallet" onclick="openWallet('${ja(w.id)}')">${esc(w.icon)} ${esc(w.name)}<b>${fmt(bal(w.id))}</b></button>`).join("")}</div>
  <h2>🕒 နောက်ဆုံး စာရင်းများ</h2>${S.txs.slice().sort((a,b)=>b.created-a.created).slice(0,10).map(txRow).join("")||'<div class="card mut empty"><span class="ico">🧾</span>စာရင်း မရှိသေးပါ<br>+ နှိပ်ပြီး ပထမစာရင်း ထည့်ပါ</div>'}`}
 function viewList(){let q=window._q||"";let list=S.txs.filter(t=>!q||JSON.stringify(t).includes(q)).sort((a,b)=>b.created-a.created);
  $("app").innerHTML=`<h2>စာရင်းများ</h2><input placeholder="ရှာရန်…" value="${esc(q)}" oninput="window._q=this.value;viewList();this.focus();this.setSelectionRange(99,99)" style="margin-bottom:12px">
  ${list.map(txRow).join("")||'<div class="card mut empty"><span class="ico">🔍</span>ရှာတွေ့တာ မရှိပါ<br>စာလုံးပြောင်းပြီး ပြန်ရှာကြည့်ပါ</div>'}`}
-function delTx(id){let i=S.txs.findIndex(t=>t.id===id);lastDeleted=S.txs[i];S.txs.splice(i,1);render();
+function delTx(id){id=jd(id);let i=S.txs.findIndex(t=>t.id===id);lastDeleted=S.txs[i];S.txs.splice(i,1);render();
  $("toastTx").textContent="ဖျက်ပြီးပြီ";$("toast").style.display="flex";setTimeout(()=>$("toast").style.display="none",5000)}
 function undoDel(){if(lastDeleted){S.txs.push(lastDeleted);lastDeleted=null;$("toast").style.display="none";render()}}
-function dupTx(id){let t={...S.txs.find(x=>x.id===id),id:"t"+Date.now(),created:Date.now()};S.txs.push(t);render()}
+function dupTx(id){id=jd(id);let t={...S.txs.find(x=>x.id===id),id:"t"+Date.now(),created:Date.now()};S.txs.push(t);render()}
 function closeSheet(){$("sheet").classList.remove("open")}
 function openSheet(html){$("sheetBody").innerHTML=`<button class="btn2 sheetClose" aria-label="ပိတ်ရန်" onclick="closeSheet()">✕</button>`+html;$("sheet").classList.add("open")}
 let addType="expense",addWallet=null;
-function openAdd(type="expense",wallet=null,date=null){addType=type;addWallet=wallet||S.lastWallet;
+function openAdd(type="expense",wallet=null,date=null){addType=type;addWallet=(wallet?jd(wallet):null)||S.lastWallet;
  let freq=[...new Set(S.txs.filter(t=>t.cat).map(t=>t.cat))].slice(0,5);
  openSheet(`<h2 style="margin-top:0">စာရင်း ထည့်ရန်</h2>
  <div class="seg">${[["transfer","⇄ ငွေလွှဲ"],["income","↓ ဝင်ငွေ"],["expense","↑ အသုံးစရိတ်"]].map(x=>
- `<button class="${addType===x[0]?"on":""}" onclick="openAdd('${x[0]}','${addWallet}')">${x[1]}</button>`).join("")}</div>
+ `<button class="${addType===x[0]?"on":""}" onclick="openAdd('${x[0]}','${ja(addWallet)}')">${x[1]}</button>`).join("")}</div>
  <label>ပမာဏ (ကျပ်)</label><input id="aAmt" type="number" inputmode="numeric" autofocus>
  ${addType==="transfer"?`<label>ထွက်မည့် ငွေအိတ်</label><select id="aWallet">${wopts(addWallet)}</select>
  <label>ဝင်မည့် ငွေအိတ်</label><select id="aTo">${wopts(S.wallets.find(w=>w.id!==addWallet)?.id)}</select>`
  :`<label>${addType==="income"?"ဝင်မည့်":"သုံးမည့်"} ငွေအိတ်</label><select id="aWallet">${wopts(addWallet)}</select>
  <label>အမျိုးအစား</label><div class="chips">${[...new Set([...freq,...CATS])].map(c=>
- `<button class="chip ${S.lastCat===c?"on":""}" onclick="S.lastCat='${c}';openAdd('${addType}','${addWallet}')">${c}</button>`).join("")}</div>`}
+ `<button class="chip ${S.lastCat===c?"on":""}" onclick="setLastCat('${ja(c)}')">${esc(c)}</button>`).join("")}</div>`}
  <label>မှတ်ချက်</label><input id="aNote"><label>ရက်စွဲ</label>
- <input id="aDate" type="date" value="${date||new Date().toISOString().slice(0,10)}">
+ <input id="aDate" type="date" value="${date||yangonToday()}">
  <div style="height:14px"></div><button class="btn" onclick="saveTx()">သိမ်းရန်</button>`);
  setTimeout(()=>$("aAmt")?.focus(),50)}
-function wopts(sel){return S.wallets.map(w=>`<option value="${w.id}" ${w.id===sel?"selected":""}>${w.icon} ${esc(w.name)} (${fmt(bal(w.id))})</option>`).join("")}
+function setLastCat(enc){S.lastCat=jd(enc);openAdd(addType,addWallet)}
+function wopts(sel){return S.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?"selected":""}>${esc(w.icon)} ${esc(w.name)} (${fmt(bal(w.id))})</option>`).join("")}
 function saveTx(){let amt=Number($("aAmt").value);if(!amt||amt<=0)return alert("ပမာဏ ထည့်ပါ");
  let t={id:"t"+Date.now(),type:addType,amount:amt,wallet:$("aWallet").value,cat:addType==="transfer"?"ငွေလွှဲ":S.lastCat,
  note:$("aNote").value.trim(),date:$("aDate").value,created:Date.now()};
  if(addType==="transfer"){t.to=$("aTo").value;if(t.to===t.wallet)return alert("အိတ်နှစ်ခု မတူရပါ")}
  S.lastWallet=t.wallet;S.txs.push(t);closeSheet();render()}
-function openWallet(id){let w=S.wallets.find(x=>x.id===id);
+function openWallet(id){id=jd(id);let w=S.wallets.find(x=>x.id===id);
  openSheet(`<h2 style="margin-top:0">ငွေအိတ် ပြင်ဆင်ရန်</h2>
- <div class="quick"><button class="btn2" onclick="openAdd('transfer','${id}')">⇄ ငွေလွှဲ</button>
- <button class="btn2" onclick="openAdd('income','${id}')">↓ ဝင်ငွေ</button>
- <button class="btn2" onclick="openAdd('expense','${id}')">↑ အသုံးစရိတ်</button></div>
+ <div class="quick"><button class="btn2" onclick="openAdd('transfer','${ja(id)}')">⇄ ငွေလွှဲ</button>
+ <button class="btn2" onclick="openAdd('income','${ja(id)}')">↓ ဝင်ငွေ</button>
+ <button class="btn2" onclick="openAdd('expense','${ja(id)}')">↑ အသုံးစရိတ်</button></div>
  <label>ငွေအိတ်အမည်</label><input id="wName" value="${esc(w.name)}">
  <label>စဖွင့် လက်ကျန် (MMK (ကျပ်))</label><input id="wOpen" type="number" value="${w.opening}">
  <p>လက်ရှိ လက်ကျန်: <b>${fmt(bal(id))}</b></p>
  <label>လက်ကျန်ညှိရန် — အစစ်လက်ကျန်</label><input id="wAdj" type="number" placeholder="${bal(id)}">
- <div style="height:12px"></div><button class="btn" onclick="saveWallet('${id}')">သိမ်းရန်</button>
+ <div style="height:12px"></div><button class="btn" onclick="saveWallet('${ja(id)}')">သိမ်းရန်</button>
  <div style="height:10px"></div><button class="btn2" onclick="closeSheet()">ပိတ်ရန်</button>`)}
-function saveWallet(id){let w=S.wallets.find(x=>x.id===id);w.name=$("wName").value.trim()||w.name;w.opening=Number($("wOpen").value)||0;
+function saveWallet(id){id=jd(id);let w=S.wallets.find(x=>x.id===id);w.name=$("wName").value.trim()||w.name;w.opening=Number($("wOpen").value)||0;
  let adj=$("wAdj").value;if(adj!==""){let diff=Number(adj)-bal(id);
  if(diff!==0)S.txs.push({id:"t"+Date.now(),type:diff>0?"income":"expense",amount:Math.abs(diff),wallet:id,
- cat:"ညှိနှိုင်းမှု",note:"လက်ကျန်ညှိနှိုင်းမှု",date:new Date().toISOString().slice(0,10),created:Date.now()})}
+ cat:"ညှိနှိုင်းမှု",note:"လက်ကျန်ညှိနှိုင်းမှု",date:yangonToday(),created:Date.now()})}
  closeSheet();render()}
 function viewDebt(){let recv=S.debts.filter(d=>d.kind==="recv"),pay=S.debts.filter(d=>d.kind==="pay");
  const card=d=>`<div class="card"><b>${esc(d.name)}</b> — ${fmt(d.amount-d.paid)} ကျန်
  <div class="mut">ပြန်ဆပ်ရက် ${esc(d.due||"-")}</div><div style="height:8px"></div>
- <button class="btn2" onclick="repay('${d.id}')">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</button></div>`;
+ <button class="btn2" onclick="repay('${ja(d.id)}')">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</button></div>`;
  $("app").innerHTML=`<h2>အကြွေး</h2><button class="btn" onclick="openDebt()">+ အကြွေး အသစ်</button>
  <h2>ကိုယ့်ဆီက ချေးထားသူများ (ရရန်)</h2>${recv.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}
  <h2>ကိုယ်ချေးထားသူများ (ပေးရန်)</h2>${pay.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}`}
@@ -207,7 +224,7 @@ function openDebt(){openSheet(`<h2 style="margin-top:0">အကြွေး အ�
  <label>အမည်</label><input id="dName"><label>ပမာဏ</label><input id="dAmt" type="number">
  <label>ပြန်ဆပ်ရက်</label><input id="dDue" type="date"><div style="height:14px"></div>
  <button class="btn" onclick="S.debts.push({id:'d'+Date.now(),kind:$('dKind').value,name:$('dName').value,amount:Number($('dAmt').value)||0,paid:0,due:$('dDue').value});closeSheet();render()">သိမ်းရန်</button>`)}
-function repay(id){let d=S.debts.find(x=>x.id===id),a=prompt("ပမာဏ (ကျန် "+fmt(d.amount-d.paid)+")");
+function repay(id){id=jd(id);let d=S.debts.find(x=>x.id===id),a=prompt("ပမာဏ (ကျန် "+fmt(d.amount-d.paid)+")");
  if(a){d.paid=Math.min(d.amount,d.paid+(Number(a)||0));render()}}
 function viewCal(){let y=calCursor.getFullYear(),mo=calCursor.getMonth();
  let first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate(),start=(first.getDay()+6)%7;
@@ -235,7 +252,7 @@ function viewReport(){let m=sums(monthTx()),byCat={};
  if(reportView==="mind")body=`<div class="card mind"><div class="center">လက်ကျန်<br>${fmt(total())}</div>
   <div class="branch"><span class="node pos">ဝင်ငွေ ${fmt(m.i)}</span><span class="node neg">အသုံးစရိတ် ${fmt(m.e)}</span></div>
   <div class="branch">${cats.map(c=>`<span class="node">${esc(c[0])}<br>${fmt(c[1])}</span>`).join("")}</div>
-  <div class="branch">${S.wallets.map(w=>`<span class="node">${w.icon} ${esc(w.name)}<br>${fmt(bal(w.id))}</span>`).join("")}</div></div>`;
+  <div class="branch">${S.wallets.map(w=>`<span class="node">${esc(w.icon)} ${esc(w.name)}<br>${fmt(bal(w.id))}</span>`).join("")}</div></div>`;
  else if(reportView==="year"){let rows=[];for(let i=0;i<12;i++){let d=new Date(new Date().getFullYear(),i,1),s=sums(monthTx(d));
    rows.push(`<div class="tx"><span>${i+1} လ</span><span class="amt"><span class="pos">+${fmt(s.i)}</span> <span class="neg">−${fmt(s.e)}</span></span></div>`)}
   body=rows.join("")}
@@ -423,7 +440,7 @@ details.card summary{cursor:pointer;font-weight:800;min-height:44px;display:flex
 .srcFig{display:none;margin-top:8px;font-size:12.5px;color:var(--mut);white-space:pre-wrap}
 </style>
 <div id="pinLock"><div class="card pinBox"><div style="font-size:40px">🔒</div><h2>ငွေစာရင်း</h2>
-<p class="mut">PIN ထည့်ပါ</p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:24px;letter-spacing:8px">
+<p class="mut">Screen lock PIN ထည့်ပါ<br><small>Screen lock သာဖြစ်ပြီး data encryption မဟုတ်ပါ</small></p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:24px;letter-spacing:8px">
 <div style="height:12px"></div><button class="btn" onclick="unlockPin()">ဖွင့်ရန်</button><p class="err" id="pinMsg"></p></div></div>
 <script>
 "use strict";
@@ -438,7 +455,7 @@ function applyRecurring(){let now=new Date(),changed=false;
   let guard=0;while(guard++<24){let last=r.lastApplied?new Date(r.lastApplied):null;
    let due=new Date(now.getFullYear(),now.getMonth(),Math.min(r.day||1,28));
    if(due>now)break;if(last&&last>=due)break;
-   let key=due.toISOString().slice(0,10);
+   let key=yangonDateKey(due);
    if(!S.txs.some(t=>t.recurringId===r.id&&t.date===key)){
     S.txs.push({id:"t"+Date.now()+Math.random(),type:r.type,amount:r.amount,wallet:r.wallet,cat:r.cat,note:r.name,date:key,created:Date.now(),recurringId:r.id});changed=true}
    r.lastApplied=key;break}}
@@ -473,8 +490,8 @@ viewHome=function(){_viewHome0();let app=$("app");
 /* tx detail/edit via ⋯ */
 const _txRow0=txRow;
 txRow=function(t){return _txRow0(t).replace("</div></div>",
- `<button class="chip" aria-label="အသေးစိတ်" onclick="txDetail('${t.id}')">⋯</button></div></div>`)};
-window.txDetail=function(id){let t=S.txs.find(x=>x.id===id);if(!t)return;
+ `<button class="chip" aria-label="အသေးစိတ်" onclick="txDetail('${ja(t.id)}')">⋯</button></div></div>`)};
+window.txDetail=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);if(!t)return;
  openSheet(`<h2 style="margin-top:0">${esc(t.note||t.cat)}</h2>
  <p><b>${t.type==="income"?"+":t.type==="expense"?"−":"⇄"}${fmt(t.amount)}</b></p>
  <p class="mut">${esc(wname(t.wallet))}${t.to?" → "+esc(wname(t.to)):""} · ${esc(t.cat||"")}<br>
@@ -482,11 +499,11 @@ window.txDetail=function(id){let t=S.txs.find(x=>x.id===id);if(!t)return;
  <label>ပမာဏ</label><input id="eAmt" type="number" value="${t.amount}">
  <label>မှတ်ချက်</label><input id="eNote" value="${esc(t.note||"")}">
  <label>ရက်စွဲ</label><input id="eDate" type="date" value="${esc(t.date)}">
- <label>ထည့်ခဲ့သည့်အချိန်</label><input id="eCreated" type="datetime-local" value="${new Date(t.created||Date.now()).toISOString().slice(0,16)}">
- <div style="height:12px"></div><button class="btn" onclick="saveTxEdit('${id}')">သိမ်းရန်</button>
- <div style="height:10px"></div><button class="btn2" onclick="dupTx('${id}');closeSheet()">ပွားရန်</button>
- <div style="height:10px"></div><button class="btn2" onclick="delTx('${id}');closeSheet()">ဖျက်ရန်</button>`)};
-window.saveTxEdit=function(id){let t=S.txs.find(x=>x.id===id);
+ <label>ထည့်ခဲ့သည့်အချိန်</label><input id="eCreated" type="datetime-local" value="${yangonDateTimeLocal(t.created||Date.now())}">
+ <div style="height:12px"></div><button class="btn" onclick="saveTxEdit('${ja(id)}')">သိမ်းရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="dupTx('${ja(id)}');closeSheet()">ပွားရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="delTx('${ja(id)}');closeSheet()">ဖျက်ရန်</button>`)};
+window.saveTxEdit=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);
  t.amount=Number($("eAmt").value)||t.amount;t.note=$("eNote").value.trim();t.date=$("eDate").value||t.date;
  let c=$("eCreated").value;if(c)t.created=new Date(c).getTime();closeSheet();render()};
 /* calendar upgrades */
@@ -530,38 +547,38 @@ viewReport=function(){if(reportView!=="chart"){_viewReport0();
  <div class="card"><b>နေ့အလိုက် အသုံးစရိတ်</b><div class="miniBars">
  ${Object.entries(daily).sort().map(([d,v])=>`<div title="${d} ${fmt(v)}"><i style="height:${Math.max(2,v/dmax*100)}%;background:var(--bad)"></i></div>`).join("")||'<p class="mut">မရှိပါ</p>'}</div></div>
  ${chart6()}
- <div class="card"><b>ငွေအိတ် လက်ကျန်များ</b>${S.wallets.map(w=>`<p>${w.icon} ${esc(w.name)} — ${fmt(bal(w.id))}</p>`).join("")}</div>`};
+ <div class="card"><b>ငွေအိတ် လက်ကျန်များ</b>${S.wallets.map(w=>`<p>${esc(w.icon)} ${esc(w.name)} — ${fmt(bal(w.id))}</p>`).join("")}</div>`};
 /* settings extras */
 const _viewSet0=viewSet;
 viewSet=function(){_viewSet0();let extra=document.createElement("div");
  extra.innerHTML=`
  <div class="card"><b>🔁 ပုံမှန်စာရင်း (Recurring)</b>
  ${S.recurring.map(r=>`<p>${esc(r.name)} — ${fmt(r.amount)} · လစဉ် ${r.day} ရက် · ${r.active?"ဖွင့်ထား":"ပိတ်ထား"}
- <button class="chip" onclick="toggleRec('${r.id}')">${r.active?"ပိတ်ရန်":"ဖွင့်ရန်"}</button>
- <button class="chip" onclick="delRec('${r.id}')">ဖျက်</button></p>`).join("")||'<p class="mut">မရှိပါ</p>'}
+ <button class="chip" onclick="toggleRec('${ja(r.id)}')">${r.active?"ပိတ်ရန်":"ဖွင့်ရန်"}</button>
+ <button class="chip" onclick="delRec('${ja(r.id)}')">ဖျက်</button></p>`).join("")||'<p class="mut">မရှိပါ</p>'}
  <label>အမည်</label><input id="rName"><label>ပမာဏ</label><input id="rAmt" type="number">
  <label>အမျိုးအစား</label><select id="rType"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
  <label>ငွေအိတ်</label><select id="rWallet">${wopts(S.lastWallet)}</select>
  <label>လစဉ် ရက် (1-28)</label><input id="rDay" type="number" min="1" max="28" value="1">
  <div style="height:10px"></div><button class="btn" onclick="addRec()">Recurring ထည့်ရန်</button></div>
  <div class="card"><b>🎯 အမျိုးအစား ဘတ်ဂျက်</b>
- ${CATS.map(c=>`<label>${c}</label><input type="number" class="catBud" data-cat="${c}" value="${S.catBudgets[c]||""}">`).join("")}
+ ${CATS.map(c=>`<label>${c}</label><input type="number" class="catBud" data-cat="${esc(c)}" value="${S.catBudgets[c]||""}">`).join("")}
  <div style="height:10px"></div><button class="btn" onclick="saveCatBudgets()">သိမ်းရန်</button></div>
  <div class="card"><b>👛 ငွေအိတ်များ</b>${S.wallets.map(w=>
- `<p><button class="btn2" onclick="openWallet('${w.id}')">${w.icon} ${esc(w.name)} — ${fmt(bal(w.id))}</button></p>`).join("")}</div>
+ `<p><button class="btn2" onclick="openWallet('${ja(w.id)}')">${esc(w.icon)} ${esc(w.name)} — ${fmt(bal(w.id))}</button></p>`).join("")}</div>
  <div class="card"><b>🏠 ပင်မ ကတ် ပြရန်/ဝှက်ရန်</b>
  <label><input type="checkbox" style="width:auto;min-height:auto" ${S.homeHide.budget?"":"checked"} onchange="S.homeHide.budget=!this.checked;save()"> ဘတ်ဂျက်ကတ်</label>
  <label><input type="checkbox" style="width:auto;min-height:auto" ${S.homeHide.chart?"":"checked"} onchange="S.homeHide.chart=!this.checked;save()"> 6 လ Chart</label></div>
  <div class="card"><b>📄 CSV</b><div style="height:10px"></div>
  <button class="btn2" onclick="exportCsv()">CSV ထုတ်ရန်</button><div style="height:10px"></div>
  <label class="btn2" style="text-align:center">CSV သွင်းရန်<input type="file" accept=".csv" hidden onchange="importCsv(this)"></label></div>
- <div class="card"><b>🔒 PIN Lock</b><p class="mut">${S.pin?"PIN ဖွင့်ထားပါတယ်":"PIN မရှိပါ"}</p>
+ <div class="card"><b>🔒 Screen Lock (PIN)</b><p class="mut">${S.pin?"Screen lock ဖွင့်ထားပါတယ်":"Screen lock မရှိပါ"}<br>⚠️ ဒါက screen ကိုဖုံးတဲ့ lock သာဖြစ်ပြီး data encryption မဟုတ်ပါ — စက်�/browser storage ကို ဝင်ကြည့်နိုင်သူက data ကို မြင်နိုင်ပါတယ်။</p>
  <label>PIN အသစ် (ဂဏန်း 4 လုံး)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="4">
  <div style="height:10px"></div><button class="btn" onclick="setPin()">PIN သိမ်းရန်</button>
  ${S.pin?'<div style="height:10px"></div><button class="btn2" onclick="S.pin=\'\';save();render()">PIN ဖယ်ရန်</button>':""}</div>`;
  $("app").appendChild(extra)};
-window.toggleRec=id=>{let r=S.recurring.find(x=>x.id===id);r.active=!r.active;applyRecurring();render()};
-window.delRec=id=>{S.recurring=S.recurring.filter(x=>x.id!==id);render()};
+window.toggleRec=id=>{id=jd(id);let r=S.recurring.find(x=>x.id===id);r.active=!r.active;applyRecurring();render()};
+window.delRec=id=>{id=jd(id);S.recurring=S.recurring.filter(x=>x.id!==id);render()};
 window.addRec=()=>{let amt=Number($("rAmt").value);if(!amt)return alert("ပမာဏ ထည့်ပါ");
  S.recurring.push({id:"r"+Date.now(),name:$("rName").value.trim()||"ပုံမှန်စာရင်း",amount:amt,
  type:$("rType").value,wallet:$("rWallet").value,cat:S.lastCat,day:Math.min(28,Math.max(1,Number($("rDay").value)||1)),active:true});
@@ -650,7 +667,7 @@ const AV_ANIM=["ic-bounce","ic-pulse","ic-float","ic-sway","ic-bob","ic-pulse","
 const AV_GRAD=["linear-gradient(135deg,#0e9f6e,#22d3ee)","linear-gradient(135deg,#a78bfa,#ec4899)","linear-gradient(135deg,#f59e0b,#ef4444)",
 "linear-gradient(135deg,#2563eb,#22d3ee)","linear-gradient(135deg,#10b981,#84cc16)","linear-gradient(135deg,#6366f1,#a78bfa)"];
 function avHtml(emoji,size){let i=Math.max(0,AVATARS.findIndex(a=>a[0]===emoji));
- return `<span class="avDisc ${AV_ANIM[i%AV_ANIM.length]}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.62)}px;background:${AV_GRAD[i%AV_GRAD.length]}">${emoji}</span>`}
+ return `<span class="avDisc ${AV_ANIM[i%AV_ANIM.length]}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.62)}px;background:${AV_GRAD[i%AV_GRAD.length]}">${esc(emoji)}</span>`}
 /* --- payday period --- */
 function periodRange(ref){let now=ref||new Date(),pd=S.payday||1;
  let start=new Date(now.getFullYear(),now.getMonth(),pd);
@@ -747,14 +764,14 @@ openAdd=function(type,wallet,date){_openAddE(type,wallet,date);calcExpr="";
   let wrap=document.createElement("div");
   wrap.innerHTML=`<label>အမျိုးအစားခွဲ (${esc(S.lastCat)})</label>
   <div class="chips" id="subChips">${subs.map(s=>
-   `<button type="button" class="chip" onclick="pickSub(this,'${esc(s)}')">${esc(s)}</button>`).join("")}
+   `<button type="button" class="chip" onclick="pickSub(this,'${ja(s)}')">${esc(s)}</button>`).join("")}
    <button type="button" class="chip" onclick="pickSub(this,'')">မခွဲပါ</button></div>
   <input id="aSubcat" placeholder="အမျိုးအစားခွဲ အသစ် (ဥပမာ ကော်ဖီ)" style="margin-top:8px">
   <label>👤 Recipient — ${addType==="income"?"ဘယ်သူ့ဆီက ရလဲ":"ဘယ်သူ့ကို ပေးလိုက်လဲ"}</label>
   <input id="aRecipient" placeholder="အမည် / ဆိုင်">`;
   note.before(wrap);window._subcat=""}
  decorateIcons(body)};
-window.pickSub=function(btn,s){window._subcat=s;
+window.pickSub=function(btn,s){s=jd(s);window._subcat=s;
  document.querySelectorAll("#subChips .chip").forEach(c=>c.classList.remove("on"));btn.classList.add("on");
  let inp=$("aSubcat");if(inp)inp.value=s};
 const _saveTxE=saveTx;
@@ -770,7 +787,7 @@ saveTx=function(){let before=S.txs.length;
   save();render()}};
 /* --- wallet sheet: credit card fields --- */
 const _openWalletE=openWallet;
-openWallet=function(id){_openWalletE(id);let w=S.wallets.find(x=>x.id===id);if(!w)return;
+openWallet=function(id){id=jd(id);_openWalletE(id);let w=S.wallets.find(x=>x.id===id);if(!w)return;
  let btn=document.querySelector("#sheetBody .btn");if(!btn||$("wCredit"))return;
  let wrap=document.createElement("div");
  wrap.innerHTML=`<label><input type="checkbox" id="wCredit" style="width:auto;min-height:auto" ${w.kind==="credit"?"checked":""}> 💳 Credit card ငွေအိတ်</label>
@@ -780,7 +797,7 @@ openWallet=function(id){_openWalletE(id);let w=S.wallets.find(x=>x.id===id);if(!
  ${w.kind==="credit"?`<p>${creditInfoHtml(w)}</p>`:""}`;
  btn.before(wrap);decorateIcons($("sheetBody"))};
 const _saveWalletE=saveWallet;
-saveWallet=function(id){let w=S.wallets.find(x=>x.id===id);
+saveWallet=function(id){id=jd(id);let w=S.wallets.find(x=>x.id===id);
  let credit=$("wCredit")?.checked,limit=Number($("wLimit")?.value)||0,
   billing=Math.min(28,Math.max(1,Number($("wBilling")?.value)||1)),
   due=Math.min(28,Math.max(1,Number($("wDue")?.value)||25));
@@ -802,7 +819,7 @@ viewSet=function(){_viewSetE();let extra=document.createElement("div");
   `<button class="avPick ${S.profile.avatar===a[0]?"on":""}" onclick="pickAvatar('${a[0]}')" aria-label="${esc(a[1])}">${avHtml(a[0],40)}<br>${esc(a[1])}</button>`).join("")}</div></div>
  <div class="card"><b>🍜 အမျိုးအစားခွဲများ</b>
  ${Object.entries(S.subcats).map(([c,subs])=>`<p><b>${esc(c)}</b><br>${subs.map(s=>
-  `<button class="chip" onclick="delSubcat('${esc(c)}','${esc(s)}')" title="ဖျက်ရန်">${esc(s)} ✕</button>`).join(" ")||'<span class="mut">မရှိပါ</span>'}</p>`).join("")}
+  `<button class="chip" onclick="delSubcat('${ja(c)}','${ja(s)}')" title="ဖျက်ရန်">${esc(s)} ✕</button>`).join(" ")||'<span class="mut">မရှိပါ</span>'}</p>`).join("")}
  <label>အမျိုးအစား</label><select id="subCatSel">${CATS.map(c=>`<option>${c}</option>`).join("")}</select>
  <label>အမျိုးအစားခွဲ အသစ်</label><input id="subNew" placeholder="ဥပမာ ကော်ဖီ">
  <div style="height:10px"></div><button class="btn" onclick="addSubcat()">အမျိုးအစားခွဲ ထည့်ရန်</button></div>
@@ -818,7 +835,7 @@ window.addSubcat=function(){let c=$("subCatSel").value,s=$("subNew").value.trim(
  if(!s)return alert("အမျိုးအစားခွဲ အမည် ထည့်ပါ");
  if(!S.subcats[c])S.subcats[c]=[];
  if(!S.subcats[c].includes(s))S.subcats[c].push(s);save();render()};
-window.delSubcat=function(c,s){S.subcats[c]=(S.subcats[c]||[]).filter(x=>x!==s);save();render()};
+window.delSubcat=function(c,s){c=jd(c);s=jd(s);S.subcats[c]=(S.subcats[c]||[]).filter(x=>x!==s);save();render()};
 window.addCreditCard=function(){let name=$("ccName").value.trim();
  if(!name)return alert("Card အမည် ထည့်ပါ");
  S.wallets.push({id:"cc"+Date.now(),name,icon:"💳",opening:0,kind:"credit",
@@ -1076,7 +1093,7 @@ viewSet=function(){_viewSetL();let extra=document.createElement("div");
  <button class="btn2" onclick="liveSyncNow()">အခုပဲ Sync လုပ်ရန်</button></div>`;
  $("app").appendChild(extra);decorateIcons(extra)};
 const _openWalletL=openWallet;
-openWallet=function(id){_openWalletL(id);let w=S.wallets.find(x=>x.id===id);
+openWallet=function(id){id=jd(id);_openWalletL(id);let w=S.wallets.find(x=>x.id===id);
  let body=$("sheetBody");if(!w||!body||$("walletIconBtn"))return;
  let row=document.createElement("div");
  row.innerHTML=`<button class="iconPickRow" id="walletIconBtn"
@@ -1097,9 +1114,9 @@ txRow=function(t){let html=_txRowL(t);
  return html};
 /* tombstones so live merge does not resurrect deletes */
 const _delTxL=delTx;
-delTx=function(id){S.tombstones.txs=S.tombstones.txs||{};S.tombstones.txs[id]=Date.now();_delTxL(id);save()};
+delTx=function(id){id=jd(id);S.tombstones.txs=S.tombstones.txs||{};S.tombstones.txs[id]=Date.now();_delTxL(id);save()};
 const _delRecL=window.delRec;
-if(_delRecL)window.delRec=id=>{S.tombstones.recurring=S.tombstones.recurring||{};
+if(_delRecL)window.delRec=id=>{id=jd(id);S.tombstones.recurring=S.tombstones.recurring||{};
  S.tombstones.recurring[id]=Date.now();_delRecL(id);save()};
 
 /* --- live sync engine (polling fallback, honest status) --- */
@@ -1230,7 +1247,7 @@ window.liveChoice=async function(which){
  liveState.choiceRemote=null;hideLiveBanner();
  try{setLiveStatus("syncing");
   if(which==="cloud")applyRemoteData(st.remote.data,st.remote.hash||dataHash(st.remote.data),true);
-  else if(which==="device")await livePush(st.row);
+  else if(which==="device")await livePush(st.row,null,true);
   else await resolveMerge(safeDataOf(S),st.remote.data,st.row,"local")}
  catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
 async function liveCycle(){
@@ -1319,6 +1336,890 @@ syncLogout=async function(){await _syncLogoutL();
  window.addEventListener("offline",()=>setLiveStatus("offline"));
  if(sbSession?.access_token&&liveEnabled())setTimeout(()=>liveCycle(),900);
 })();
+save();render();
+</script>
+
+<script>
+"use strict";
+/* Audit fixes 2026-12-20: import schema/XSS, save errors, sync conditional write,
+   settings merge conflicts, Yangon dates. Nova BLOCK_NONE kept per user instruction. */
+/*AUDIT-PURE-START*/
+const AUDIT_MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-4-hydrogen","gemini-helium","gemini-3.6-flash","gemini-3.1-flash-lite"];
+const AUDIT_THEMES=["emerald","navy","purple","light"];
+function aStr(v,max){return typeof v==="string"?v.slice(0,max||200):""}
+function aNum(v,min,max){let n=Number(v);if(!Number.isFinite(n))return null;
+ return Math.min(max,Math.max(min,n))}
+function aId(v,prefix,i){let s=typeof v==="string"?v:"";
+ return /^[A-Za-z0-9._-]{1,80}$/.test(s)?s:prefix+"-imp-"+i+"-"+Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)).toString(36)}
+function aIcon(v,fallback){let s=aStr(v,16).trim();
+ try{let seg=new Intl.Segmenter(undefined,{granularity:"grapheme"});
+  s=[...seg.segment(s)][0]?.segment||""}catch(e){s=s.slice(0,4)}
+ return s&&/\p{Extended_Pictographic}/u.test(s)?s:fallback}
+function aDate(v){let s=aStr(v,10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+ let d=new Date(s+"T00:00:00Z");
+ return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null}
+function aTs(v){let n=aNum(v,0,4102444800000);return n===null?undefined:Math.round(n)}
+function sanitizeData(raw,opts){
+ opts=opts||{};
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("data object မဟုတ်ပါ");
+ for(const k of["wallets","txs","debts","recurring"])
+  if(raw[k]!==undefined&&!Array.isArray(raw[k]))throw new Error(k+" array မဟုတ်ပါ");
+ if((raw.txs||[]).length>50000||(raw.wallets||[]).length>200)throw new Error("record များလွန်းပါတယ်");
+ let out={};
+ out.profile={name:aStr(raw.profile?.name,40).trim()||"han",
+  avatar:aIcon(raw.profile?.avatar,"✨")};
+ let walletIdMap=new Map(),seenW=new Set();
+ out.wallets=(raw.wallets||[]).map((w,i)=>{
+  if(!w||typeof w!=="object")return null;
+  let id=aId(w.id,"wallet",i);while(seenW.has(id))id=id+"-"+i;seenW.add(id);
+  if(typeof w.id==="string")walletIdMap.set(w.id,id);
+  let r={id,name:aStr(w.name,60).trim()||"ငွေအိတ်",icon:aIcon(w.icon,"👛"),
+   opening:aNum(w.opening,-1e12,1e12)??0};
+  if(w.kind==="credit"){r.kind="credit";r.limit=aNum(w.limit,0,1e12)??0;
+   r.billingDay=Math.round(aNum(w.billingDay,1,28)??1);
+   r.dueDay=Math.round(aNum(w.dueDay,1,28)??25)}
+  let ts=aTs(w._ts);if(ts!==undefined)r._ts=ts;return r}).filter(Boolean);
+ if(!out.wallets.length)out.wallets=[
+  {id:"cash",name:"ငွေသား",icon:"💵",opening:0},{id:"kpay",name:"KBZPay",icon:"📱",opening:0},
+  {id:"bank",name:"ဘဏ်အကောင့်",icon:"🏦",opening:0},{id:"wave",name:"WavePay",icon:"💛",opening:0}];
+ const wid=v=>walletIdMap.get(v)||(seenW.has(v)?v:out.wallets[0].id);
+ let seenT=new Set();
+ out.txs=(raw.txs||[]).map((t,i)=>{
+  if(!t||typeof t!=="object")return null;
+  if(!["income","expense","transfer"].includes(t.type))return null;
+  let amount=aNum(t.amount,0,1e12),date=aDate(t.date);
+  if(amount===null||amount<=0||!date)return null;
+  let id=aId(t.id,"tx",i);while(seenT.has(id))id=id+"-"+i;seenT.add(id);
+  let r={id,type:t.type,amount,wallet:wid(t.wallet),
+   cat:aStr(t.cat,60)||"အခြား",note:aStr(t.note,300),date,
+   created:aTs(t.created)??Date.now()};
+  if(t.type==="transfer")r.to=wid(t.to);
+  let sub=aStr(t.subcat,60).trim();if(sub)r.subcat=sub;
+  let rec=aStr(t.recipient,80).trim();if(rec)r.recipient=rec;
+  if(typeof t.recurringId==="string")r.recurringId=aId(t.recurringId,"rec",i);
+  let ts=aTs(t._ts);if(ts!==undefined)r._ts=ts;return r}).filter(Boolean);
+ out.debts=(raw.debts||[]).slice(0,5000).map((d,i)=>{
+  if(!d||typeof d!=="object"||!["recv","pay"].includes(d.kind))return null;
+  let amount=aNum(d.amount,0,1e12);if(amount===null)return null;
+  let r={id:aId(d.id,"debt",i),kind:d.kind,name:aStr(d.name,80),amount,
+   paid:Math.min(amount,aNum(d.paid,0,1e12)??0),due:aDate(d.due)||""};
+  let ts=aTs(d._ts);if(ts!==undefined)r._ts=ts;return r}).filter(Boolean);
+ out.recurring=(raw.recurring||[]).slice(0,1000).map((r,i)=>{
+  if(!r||typeof r!=="object"||!["income","expense"].includes(r.type))return null;
+  let amount=aNum(r.amount,0,1e12);if(amount===null||amount<=0)return null;
+  let x={id:aId(r.id,"rec",i),name:aStr(r.name,80)||"ပုံမှန်စာရင်း",amount,
+   type:r.type,wallet:wid(r.wallet),cat:aStr(r.cat,60)||"အခြား",
+   day:Math.round(aNum(r.day,1,28)??1),active:r.active!==false};
+  let la=aDate(r.lastApplied);if(la)x.lastApplied=la;
+  let ts=aTs(r._ts);if(ts!==undefined)x._ts=ts;return x}).filter(Boolean);
+ out.budget=aNum(raw.budget,0,1e12)??0;
+ out.theme=AUDIT_THEMES.includes(raw.theme)?raw.theme:"emerald";
+ out.model=AUDIT_MODELS.includes(raw.model)?raw.model:"gemini-3.5-flash-lite";
+ out.lastWallet=wid(raw.lastWallet);
+ out.lastCat=aStr(raw.lastCat,60)||"အစားအသောက်";
+ out.payday=Math.round(aNum(raw.payday,1,28)??1);
+ out.hideBal=raw.hideBal===true;
+ out.catBudgets={};
+ if(raw.catBudgets&&typeof raw.catBudgets==="object")
+  for(const[k,v]of Object.entries(raw.catBudgets).slice(0,100)){
+   let n=aNum(v,0,1e12);if(n!==null&&n>0)out.catBudgets[aStr(k,60)]=n}
+ out.subcats={};
+ if(raw.subcats&&typeof raw.subcats==="object")
+  for(const[k,v]of Object.entries(raw.subcats).slice(0,100))
+   if(Array.isArray(v))out.subcats[aStr(k,60)]=
+    [...new Set(v.map(x=>aStr(x,60).trim()).filter(Boolean))].slice(0,50);
+ out.catIcons={};
+ if(raw.catIcons&&typeof raw.catIcons==="object")
+  for(const[k,v]of Object.entries(raw.catIcons).slice(0,100))
+   out.catIcons[aStr(k,60)]=aIcon(v,"✨");
+ out.iconRecents=Array.isArray(raw.iconRecents)?
+  [...new Set(raw.iconRecents.map(x=>aIcon(x,"")).filter(Boolean))].slice(0,24):[];
+ out.homeHide={};
+ if(raw.homeHide&&typeof raw.homeHide==="object")
+  for(const k of["budget","chart"])if(typeof raw.homeHide[k]==="boolean")out.homeHide[k]=raw.homeHide[k];
+ out.tombstones={};
+ if(raw.tombstones&&typeof raw.tombstones==="object")
+  for(const coll of["txs","wallets","debts","recurring"]){
+   let src=raw.tombstones[coll];
+   if(src&&typeof src==="object"){out.tombstones[coll]={};
+    for(const[id,ts]of Object.entries(src).slice(0,10000)){
+     let t=aTs(ts);if(t!==undefined)out.tombstones[coll][aId(id,coll,0)]=t}}}
+ out.pin=opts.keepPin&&typeof raw.pin==="string"&&/^\d{4}$/.test(raw.pin)?raw.pin:"";
+ if(opts.keepKeys){
+  out.keys=Array.isArray(raw.keys)?
+   [...new Set(raw.keys.filter(k=>typeof k==="string"&&k.trim()&&k.length<=500).map(k=>k.trim()))]:[];
+  out.activeKey=Math.min(Math.max(0,Number(raw.activeKey)||0),Math.max(0,out.keys.length-1));
+ }else{out.keys=[];out.activeKey=0}
+ return out}
+const SETTING_KEYS=["profile","budget","catBudgets","theme","model","payday","subcats","catIcons","homeHide","hideBal","lastWallet","lastCat"];
+function settingsOf(d){let o={};for(const k of SETTING_KEYS)o[k]=d?.[k];return o}
+function mergeSettings(local,remote,baseline,merged,conflicts){
+ const eq=(a,b)=>stableStringify(a)===stableStringify(b);
+ for(const k of SETTING_KEYS){
+  let a=local?.[k],b=remote?.[k],base=baseline?.[k];
+  if(eq(a,b)){merged[k]=a;continue}
+  if(baseline&&eq(a,base)){merged[k]=b;continue}
+  if(baseline&&eq(b,base)){merged[k]=a;continue}
+  /* object settings: per-key three-way so different subkeys union */
+  if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+   let out={},baseObj=(base&&typeof base==="object")?base:{};
+   for(const sub of new Set([...Object.keys(a),...Object.keys(b)])){
+    if(eq(a[sub],b[sub]))out[sub]=a[sub];
+    else if(baseline&&eq(a[sub],baseObj[sub]))out[sub]=b[sub];
+    else if(baseline&&eq(b[sub],baseObj[sub]))out[sub]=a[sub];
+    else{conflicts.push({coll:"settings",id:k+":"+sub,local:a[sub],remote:b[sub]});
+     out[sub]=a[sub]}}
+   merged[k]=out;continue}
+  conflicts.push({coll:"settings",id:k,local:a,remote:b});
+  merged[k]=a}
+ return merged}
+/*AUDIT-PURE-END*/
+
+/* normalize now always sanitizes (import, sync pull, live apply, local load) */
+const _normalizeAudit=normalize;
+normalize=function(raw){
+ try{let keepKeys=!!(raw&&Array.isArray(raw.keys)&&raw.keys.length);
+  return sanitizeData(raw||{},{keepKeys,keepPin:true})}
+ catch(e){return _normalizeAudit(null)}};
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();
+
+/* --- import JSON: size cap + schema validation, keys/PIN never imported --- */
+window.importData=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်) — သွင်းလို့ မရပါ။");
+ f.text().then(t=>{let raw;try{raw=JSON.parse(t)}catch(e){return alert("JSON ဖိုင် မမှန်ပါ — သွင်းလို့ မရပါ။")}
+  let clean;try{clean=sanitizeData(raw,{keepKeys:false,keepPin:false})}
+  catch(e){return alert("Backup schema မမှန်ပါ: "+e.message+" — သွင်းလို့ မရပါ။")}
+  if(!confirm(`စစ်ပြီးပြီ: စာရင်း ${clean.txs.length} ခု၊ ငွေအိတ် ${clean.wallets.length} ခု။\nလက်ရှိဒေတာကို backup နဲ့ အစားထိုးမှာ သေချာလား? (API key နဲ့ screen-lock PIN မပျောက်ပါ)`))return;
+  let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+  S=clean;S.keys=keepKeys;S.activeKey=keepActive;S.pin=keepPin;
+  ensureState();render();alert("သွင်းပြီးပြီ ✓")})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+/* --- import CSV: proper quoted parse + row validation --- */
+function parseCsv(t){let rows=[],row=[],cur="",q=false;
+ for(let i=0;i<t.length;i++){let c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c==='"')q=true;
+  else if(c===","){row.push(cur);cur=""}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;
+   row.push(cur);cur="";if(row.some(x=>x!==""))rows.push(row);row=[]}
+  else cur+=c}
+ row.push(cur);if(row.some(x=>x!==""))rows.push(row);return rows}
+window.importCsv=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်)။");
+ f.text().then(t=>{
+  let rows=parseCsv(t.replace(/^\ufeff/,"")).slice(1,10001),n=0,skip=0;
+  let walletIds=new Set(S.wallets.map(w=>w.id));
+  for(const c of rows){
+   let date=aDate((c[0]||"").trim()),type=(c[1]||"").trim(),
+    amount=aNum(c[2],0,1e12),wallet=(c[3]||"").trim();
+   if(!date||!["income","expense","transfer"].includes(type)||
+      amount===null||amount<=0||!walletIds.has(wallet)){skip++;continue}
+   let to=(c[4]||"").trim();
+   if(type==="transfer"&&!walletIds.has(to)){skip++;continue}
+   S.txs.push({id:"t"+Date.now()+"-"+n,type,amount,wallet,
+    ...(type==="transfer"?{to}:{}),
+    cat:aStr(c[5],60)||"အခြား",note:aStr(c[6],300),date,
+    created:aTs(Number(c[7]))??Date.now()});n++}
+  render();alert(n+" ခု သွင်းပြီးပြီ ✓"+(skip?" · မမှန်လို့ ကျော်ခဲ့တာ "+skip+" ခု":""))})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+
+/* --- merge: sanitize both sides + settings conflicts (no silent loss) --- */
+const _mergeDataAudit=mergeData;
+mergeData=function(local,remote,baseSide){
+ let cleanLocal,baseline=null;
+ try{cleanLocal=sanitizeData(local||{},{keepKeys:false,keepPin:true})}catch(e){cleanLocal=local}
+ let cleanRemote;
+ try{cleanRemote=sanitizeData(remote||{},{keepKeys:false,keepPin:false})}catch(e){cleanRemote=remote}
+ let meta=liveMeta();
+ if(meta&&meta.settings)baseline=meta.settings;
+ let{merged,conflicts}=_mergeDataAudit(cleanLocal,cleanRemote,baseSide);
+ mergeSettings(cleanLocal,cleanRemote,baseline,merged,conflicts);
+ return{merged,conflicts}};
+/* baseline settings snapshot stored with live meta */
+const _setLiveMetaAudit=setLiveMeta;
+setLiveMeta=function(m){
+ if(m&&!m.settings){try{m={...m,settings:settingsOf(safeDataOf(S))}}catch(e){}}
+ _setLiveMetaAudit(m)};
+/* conflict UI: handle settings entries */
+const _recSummaryAudit=recSummary;
+recSummary=function(coll,r){
+ if(coll==="settings"){
+  if(r===undefined)return"(မရှိ)";
+  let s=typeof r==="object"?JSON.stringify(r):String(r);
+  return esc(s.slice(0,120))}
+ return _recSummaryAudit(coll,r)};
+window.chooseConflict=async function(side){
+ let st=liveState.conflict;if(!st)return;
+ let c=st.conflicts[st.idx];
+ let chosen=side==="local"?c.local:c.remote;
+ if(c.coll==="settings"){
+  let[k,sub]=String(c.id).split(/:(.*)/s).filter(x=>x!=="");
+  if(sub===undefined)st.merged[k]=chosen;
+  else{st.merged[k]=st.merged[k]&&typeof st.merged[k]==="object"?st.merged[k]:{};
+   if(chosen===undefined)delete st.merged[k][sub];else st.merged[k][sub]=chosen}
+ }else{
+  let arr=st.merged[c.coll]||[];
+  let i=arr.findIndex(r=>String(r.id)===String(c.id));
+  if(chosen){if(i>=0)arr[i]=chosen;else arr.push(chosen)}
+  else if(i>=0)arr.splice(i,1);
+  st.merged[c.coll]=arr}
+ st.idx++;
+ if(st.idx<st.conflicts.length){showConflict();return}
+ $("liveModal").classList.remove("open");
+ let row=st.row,merged=st.merged;liveState.conflict=null;
+ try{setLiveStatus("syncing");
+  applyRemoteData(merged,null,false);
+  await livePush(row,safeDataOf(S));
+  liveToast("☁️ ရွေးပြီးပြီ — ပေါင်းပြီး sync လုပ်ပြီးပြီ")}
+ catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
+
+/* --- sync conditional write: fresh read + updated_at guard (ETag-ish) --- */
+async function conditionalWrite(allData,expectedUpdatedAt){
+ if(expectedUpdatedAt){
+  let rows=await sbFetchLive(
+   "/rest/v1/ai_studio_sync?user_id=eq."+encodeURIComponent(sbSession.user.id)+
+   "&updated_at=eq."+encodeURIComponent(expectedUpdatedAt),
+   {method:"PATCH",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({data:allData,updated_at:new Date().toISOString()})});
+  if(!rows||!rows.length){
+   let err=new Error("Cloud မှာ တခြားစက်/AI Studio က အရင် ပြင်သွားလို့ stale data နဲ့ မရေးဘဲ ရပ်ထားပါတယ် — နောက် sync မှာ merge လုပ်ပါမယ်");
+   err.code="SYNC_CONFLICT";throw err}
+  return rows[0]}
+ /* no row yet: plain insert, never upsert-overwrite a race-created row */
+ try{
+  let rows=await sbFetchLive("/rest/v1/ai_studio_sync",
+   {method:"POST",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({user_id:sbSession.user.id,data:allData,
+     updated_at:new Date().toISOString()})});
+  return rows&&rows[0]}
+ catch(e){let err=new Error("Cloud row အသစ် ပေါ်လာလို့ မရေးဘဲ ရပ်ထားပါတယ် — နောက် sync မှာ merge လုပ်ပါမယ်");
+  err.code="SYNC_CONFLICT";throw err}}
+const _livePushAudit=livePush;
+livePush=async function(row,dataOverride,forceFinance){
+ let data=dataOverride||safeDataOf(S),hash=dataHash(data);
+ let fresh=await liveRow();
+ let freshFin=fresh?.data?.finance_web_v1||null;
+ let expectedFin=row?.data?.finance_web_v1||null;
+ if(!forceFinance&&freshFin&&expectedFin&&
+    (freshFin.hash||dataHash(freshFin.data||{}))!==(expectedFin.hash||dataHash(expectedFin.data||{}))&&
+    (freshFin.hash||"")!==hash){
+  let err=new Error("Finance cloud data ပြောင်းသွားလို့ stale overwrite မလုပ်ဘဲ ရပ်ထားပါတယ် — merge လုပ်ပါမယ်");
+  err.code="SYNC_CONFLICT";throw err}
+ let all=(fresh&&fresh.data&&typeof fresh.data==="object")?{...fresh.data}:{};
+ all.finance_web_v1={app:"ngwe-sayin-finance-web",version:2,
+  savedAt:new Date().toISOString(),deviceId:deviceId(),hash,data};
+ await conditionalWrite(all,fresh?.updated_at||null);
+ setLiveMeta({userId:sbSession.user.id,hash});
+ liveState.lastSync=Date.now();setLiveStatus("synced")};
+/* manual Push: same guard, AI Studio keys preserved from fresh row */
+window.syncPush=async function(){
+ if(!sbSession?.access_token)return syncMsg("Login အရင် ဝင်ပါ။",1);
+ syncMsg("စစ်နေသည်…");
+ try{
+  let row=await liveRow();
+  let fin=row?.data?.finance_web_v1;
+  let when=fin?.savedAt?yangon(fin.savedAt):"မရှိ";
+  if(!confirm("လက်ရှိ ငွေစာရင်းကို Cloud သို့ တင်ပြီး အရင် cloud finance data ("+when+") ကို အစားထိုးမှာ သေချာလား? (API key မပါပါ၊ AI Studio data မထိပါ)"))
+   {syncMsg("မတင်တော့ပါ။");return}
+  syncMsg("တင်နေသည်…");
+  await livePush(row,null,true);
+  syncMsg("Cloud သို့ တင်ပြီးပြီ ✓ "+yangon(Date.now()));
+ }catch(e){syncMsg("တင်မရပါ: "+e.message,1)}};
+save();render();
+</script>
+
+
+<script>
+"use strict";
+/* Second audit fixes 2026-12-20: debt validation/edit/delete, recurring
+   catch-up choice, debt repayment linked to wallet tx, import preview +
+   auto backup, separate income/expense category defaults.
+   Nova BLOCK_NONE kept per user instruction (not touched here). */
+const INCOME_CATS=["လစာ","အခြားဝင်ငွေ","အခြား"];
+const EXPENSE_CATS=CATS.filter(c=>!INCOME_CATS.includes(c)||c==="အခြား");
+function catDefaultFor(type){
+ if(type==="income")return INCOME_CATS.includes(S.lastCatIncome)?S.lastCatIncome:"လစာ";
+ return EXPENSE_CATS.includes(S.lastCatExpense)?S.lastCatExpense:"အစားအသောက်"}
+function ensureCatDefaults(){
+ if(!INCOME_CATS.includes(S.lastCatIncome))S.lastCatIncome="လစာ";
+ if(!EXPENSE_CATS.includes(S.lastCatExpense))S.lastCatExpense="အစားအသောက်"}
+ensureCatDefaults();
+if(!SETTING_KEYS.includes("lastCatIncome"))SETTING_KEYS.push("lastCatIncome","lastCatExpense");
+/* preserve new fields through sanitize/normalize (render calls normalize) */
+const _sanitizeAudit2=sanitizeData;
+sanitizeData=function(raw,opts){
+ let out=_sanitizeAudit2(raw,opts);
+ out.lastCatIncome=INCOME_CATS.includes(raw?.lastCatIncome)?raw.lastCatIncome:"လစာ";
+ out.lastCatExpense=EXPENSE_CATS.includes(raw?.lastCatExpense)?raw.lastCatExpense:"အစားအသောက်";
+ if(raw&&Array.isArray(raw.txs)){
+  let byId={};for(const t of raw.txs)if(t&&typeof t.debtId==="string")byId[t.id]=t.debtId;
+  for(const t of out.txs)if(byId[t.id])t.debtId=aId(byId[t.id],"debt",0)}
+ if(raw&&Array.isArray(raw.recurring)){
+  let byId={};for(const r of raw.recurring)
+   if(r&&/^\d{4}-\d{2}$/.test(r.startMonth||""))byId[r.id]=r.startMonth;
+  for(const r of out.recurring)if(byId[r.id])r.startMonth=byId[r.id];
+  let dec={};for(const r of raw.recurring||[])
+   if(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.catchupDeclinedFor||""))dec[r.id]=r.catchupDeclinedFor;
+  for(const r of out.recurring)if(dec[r.id])r.catchupDeclinedFor=dec[r.id]}
+ return out};
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();ensureCatDefaults();
+
+/* --- separate income/expense category defaults --- */
+const _openAddAudit2=openAdd;
+openAdd=function(type,wallet,date){
+ type=type||"expense";ensureCatDefaults();
+ if(type==="income"||type==="expense")S.lastCat=catDefaultFor(type);
+ _openAddAudit2(type,wallet,date);
+ if(type==="transfer")return;
+ let allowed=type==="income"?INCOME_CATS:EXPENSE_CATS;
+ document.querySelectorAll("#sheetBody .chip").forEach(ch=>{
+  let oc=ch.getAttribute("onclick")||"";
+  if(!oc.includes("setLastCat"))return;
+  let name=CATS.find(c=>ch.textContent.trim().endsWith(c));
+  if(name&&!allowed.includes(name))ch.style.display="none";
+  else if(name)ch.classList.toggle("on",name===S.lastCat)})};
+const _setLastCatAudit2=setLastCat;
+setLastCat=function(enc){
+ let c=jd(enc);ensureCatDefaults();
+ if(addType==="income"&&INCOME_CATS.includes(c))S.lastCatIncome=c;
+ if(addType==="expense"&&EXPENSE_CATS.includes(c))S.lastCatExpense=c;
+ S.lastCat=c;save();
+ openAdd(addType,addWallet,$("aDate")?.value||null)};
+const _saveTxAudit2=saveTx;
+saveTx=function(){
+ ensureCatDefaults();
+ if(addType==="income"||addType==="expense"){
+  let allowed=addType==="income"?INCOME_CATS:EXPENSE_CATS;
+  if(!allowed.includes(S.lastCat))S.lastCat=catDefaultFor(addType)}
+ let before=S.txs.length;_saveTxAudit2();
+ if(S.txs.length>before){
+  let t=S.txs[S.txs.length-1];
+  if(t.type==="income")S.lastCatIncome=t.cat;
+  if(t.type==="expense")S.lastCatExpense=t.cat;
+  S.lastCat=t.cat;save();render()}};
+
+/* --- debt: validation, edit/delete, repayment linked to wallet --- */
+function debtValid(name,amount,paid){
+ if(!String(name||"").trim())return"အကြွေး အမည် ထည့်ပါ";
+ let a=Number(amount);
+ if(!Number.isFinite(a)||a<=0)return"ပမာဏ 0 ထက် ကြီးရပါမယ်";
+ let p=Number(paid||0);
+ if(!Number.isFinite(p)||p<0)return"ပြန်ဆပ်ပြီး ပမာဏ အနှုတ် မရပါ";
+ if(p>a)return"ပြန်ဆပ်ပြီး ပမာဏက စုစုပေါင်းထက် မများရပါ";
+ return""}
+window.__debtValid=debtValid;
+viewDebt=function(){
+ let recv=S.debts.filter(d=>d.kind==="recv"),pay=S.debts.filter(d=>d.kind==="pay");
+ const card=d=>{let left=Math.max(0,d.amount-(d.paid||0));return `<div class="card">
+  <b>${esc(d.name||"(အမည်မပါ)")}</b> — ${fmt(left)} ကျန်
+  <div class="mut">စုစုပေါင်း ${fmt(d.amount)} · ပြန်ဆပ်ပြီး ${fmt(d.paid||0)} · ပြန်ဆပ်ရက် ${esc(d.due||"-")}</div>
+  <div style="height:8px"></div>
+  ${left>0?`<button class="btn2" onclick="repay('${ja(d.id)}')">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</button>`:'<span class="badge">ပြီးပြီ ✓</span>'}
+  <button class="chip" onclick="openDebt('${ja(d.id)}')">✏️ ပြင်ရန်</button>
+  <button class="chip" onclick="delDebt('${ja(d.id)}')">🗑️ ဖျက်ရန်</button></div>`};
+ $("app").innerHTML=`<h2>အကြွေး</h2><button class="btn" onclick="openDebt()">+ အကြွေး အသစ်</button>
+ <h2>ကိုယ့်ဆီက ချေးထားသူများ (ရရန်)</h2>${recv.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}
+ <h2>ကိုယ်ချေးထားသူများ (ပေးရန်)</h2>${pay.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}`};
+openDebt=function(id){
+ let d=id?S.debts.find(x=>x.id===jd(id)):null;
+ openSheet(`<h2 style="margin-top:0">${d?"အကြွေး ပြင်ဆင်ရန်":"အကြွေး အသစ်"}</h2>
+ <label>အမျိုးအစား</label><select id="dKind">
+ <option value="recv" ${d?.kind==="recv"?"selected":""}>ရရန် (ကိုယ့်ဆီက ချေးထား)</option>
+ <option value="pay" ${d?.kind==="pay"?"selected":""}>ပေးရန် (ကိုယ် ချေးထား)</option></select>
+ <label>အမည် *</label><input id="dName" value="${esc(d?.name||"")}" placeholder="အမည် ထည့်ပါ">
+ <label>ပမာဏ (ကျပ်) *</label><input id="dAmt" type="number" min="1" inputmode="numeric" value="${d?d.amount:""}">
+ ${d?`<label>ပြန်ဆပ်ပြီး ပမာဏ</label><input id="dPaid" type="number" min="0" inputmode="numeric" value="${d.paid||0}">`:""}
+ <label>ပြန်ဆပ်ရက်</label><input id="dDue" type="date" value="${esc(d?.due||"")}">
+ <p class="err" id="dMsg" aria-live="polite"></p><div style="height:10px"></div>
+ <button class="btn" onclick="saveDebt('${d?ja(d.id):""}')">သိမ်းရန်</button>
+ ${d?`<div style="height:10px"></div><button class="btn2" onclick="delDebt('${ja(d.id)}')">🗑️ ဒီအကြွေး ဖျက်ရန်</button>`:""}`)};
+window.saveDebt=function(id){
+ let name=$("dName").value.trim(),amount=Number($("dAmt").value),
+  paid=$("dPaid")?Number($("dPaid").value):0;
+ let err=debtValid(name,amount,paid);
+ if(err){$("dMsg").textContent=err;return}
+ if(id){let d=S.debts.find(x=>x.id===jd(id));if(!d)return;
+  d.kind=$("dKind").value;d.name=name;d.amount=amount;d.paid=paid;d.due=$("dDue").value}
+ else S.debts.push({id:"d"+Date.now(),kind:$("dKind").value,name,amount,paid:0,due:$("dDue").value});
+ closeSheet();render()};
+window.delDebt=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d)return;
+ if(!confirm(`"${d.name||"အမည်မပါ"}" အကြွေး (${fmt(Math.max(0,d.amount-(d.paid||0)))} ကျန်) ကို ဖျက်မှာ သေချာလား?`))return;
+ S.tombstones=S.tombstones||{};S.tombstones.debts=S.tombstones.debts||{};
+ S.tombstones.debts[id]=Date.now();
+ S.debts=S.debts.filter(x=>x.id!==id);closeSheet();render()};
+repay=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d)return;
+ let left=Math.max(0,d.amount-(d.paid||0));
+ openSheet(`<h2 style="margin-top:0">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</h2>
+ <p><b>${esc(d.name)}</b> — ကျန် ${fmt(left)}</p>
+ <label>ပမာဏ (ကျပ်) *</label><input id="rpAmt" type="number" min="1" max="${left}" inputmode="numeric" value="${left}">
+ <label>${d.kind==="recv"?"ဝင်မည့် ငွေအိတ်":"ထွက်မည့် ငွေအိတ်"}</label>
+ <select id="rpWallet">${wopts(S.lastWallet)}</select>
+ <label>ရက်စွဲ</label><input id="rpDate" type="date" value="${yangonToday()}">
+ <p class="mut">${d.kind==="recv"?"ဝင်ငွေ":"အသုံးစရိတ်"} စာရင်းအဖြစ် ငွေအိတ်လက်ကျန်နဲ့ ချိတ်ပြီး မှတ်ပါမယ်။</p>
+ <p class="err" id="rpMsg" aria-live="polite"></p><div style="height:10px"></div>
+ <button class="btn" onclick="saveRepay('${ja(id)}')">သိမ်းရန်</button>`)};
+window.saveRepay=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d)return;
+ let left=Math.max(0,d.amount-(d.paid||0)),amt=Number($("rpAmt").value);
+ if(!Number.isFinite(amt)||amt<=0){$("rpMsg").textContent="ပမာဏ 0 ထက် ကြီးရပါမယ် — အနှုတ် မရပါ";return}
+ if(amt>left){$("rpMsg").textContent="ကျန်ပမာဏ "+fmt(left)+" ထက် မများရပါ";return}
+ let wallet=$("rpWallet").value;
+ d.paid=(d.paid||0)+amt;
+ S.txs.push({id:"t"+Date.now(),type:d.kind==="recv"?"income":"expense",amount:amt,
+  wallet,cat:d.kind==="recv"?"အကြွေးပြန်ရ":"အကြွေးပြန်ဆပ်",
+  note:(d.kind==="recv"?"အကြွေးပြန်ရ — ":"အကြွေးပြန်ဆပ် — ")+d.name,
+  recipient:d.name,debtId:d.id,date:$("rpDate").value||yangonToday(),created:Date.now()});
+ S.lastWallet=wallet;closeSheet();render()};
+
+/* --- recurring catch-up: all missed vs current only --- */
+function recKey(y,m,day){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(Math.min(day||1,28)).padStart(2,"0")}
+function recMissedKeys(r,todayKey){
+ todayKey=todayKey||yangonToday();
+ let day=Math.min(r.day||1,28),keys=[];
+ let curY=+todayKey.slice(0,4),curM=+todayKey.slice(5,7)-1;
+ let startY,startM;
+ if(r.lastApplied&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastApplied)){
+  startY=+r.lastApplied.slice(0,4);startM=+r.lastApplied.slice(5,7); /* next month */
+  if(startM>11){startM=0;startY++}}
+ else if(r.startMonth&&/^\d{4}-\d{2}$/.test(r.startMonth)){
+  startY=+r.startMonth.slice(0,4);startM=+r.startMonth.slice(5,7)-1}
+ else{startY=curY;startM=curM}
+ let y=startY,m=startM,guard=0;
+ while(guard++<240){
+  if(y>curY||(y===curY&&m>curM))break;
+  let key=recKey(y,m,day);
+  if(key<=todayKey&&key>(r.lastApplied||""))keys.push(key);
+  m++;if(m>11){m=0;y++}}
+ return keys}
+window.__recMissedKeys=recMissedKeys;
+applyRecurring=function(){
+ let today=yangonToday(),changed=false,plans=[];
+ for(const r of S.recurring){if(!r.active)continue;
+  let missed=recMissedKeys(r,today);
+  /* old layer may already have jumped lastApplied to current month on load,
+     skipping earlier months: recover the gap from existing recurring txs */
+  let existing=S.txs.filter(t=>t.recurringId===r.id).map(t=>t.date).sort();
+  if(existing.length&&r.lastApplied&&r.catchupDeclinedFor!==r.lastApplied){
+   let latest=existing[existing.length-1];
+   if(latest<r.lastApplied){
+    let gap=recMissedKeys({day:r.day,lastApplied:latest},r.lastApplied)
+     .filter(k=>k<r.lastApplied&&!existing.includes(k));
+    missed=[...new Set([...gap,...missed])].sort()}}
+  if(missed.length)plans.push({r,missed})}
+ let totalMissed=plans.reduce((a,p)=>a+p.missed.length,0);
+ let multi=plans.filter(p=>p.missed.length>1);
+ let addAll=true;
+ if(multi.length){
+  let detail=multi.map(p=>`${p.r.name}: ${p.missed.length} ကြိမ် (${p.missed[0]} – ${p.missed[p.missed.length-1]})`).join("\n");
+  addAll=confirm("🔁 လွတ်သွားတဲ့ ပုံမှန်စာရင်းတွေ ရှိပါတယ်:\n"+detail+
+   "\n\nOK = လွတ်သွားတာ အကုန် ပြန်ထည့်မည်\nCancel = လက်ရှိ နောက်ဆုံးတစ်ကြိမ်သာ ထည့်မည်")}
+ for(const{r,missed}of plans){
+  let future=missed.filter(k=>k>(r.lastApplied||""));
+  let keys=addAll?missed:(future.length?[future[future.length-1]]:[]);
+  if(!addAll&&missed.some(k=>k<(r.lastApplied||"")))r.catchupDeclinedFor=r.lastApplied;
+  for(const key of keys){
+   if(!S.txs.some(t=>t.recurringId===r.id&&t.date===key)){
+    S.txs.push({id:"t"+Date.now()+"-"+key+"-"+Math.random().toString(36).slice(2,7),
+     type:r.type,amount:r.amount,wallet:r.wallet,cat:r.cat,note:r.name,
+     date:key,created:Date.now(),recurringId:r.id});changed=true}}
+  if(future.length)r.lastApplied=future[future.length-1]}
+ if(changed||totalMissed)save();
+ return{totalMissed,addedAll:addAll}};
+window.__applyRecurring=applyRecurring;
+window.addRec=function(){
+ let amt=Number($("rAmt").value);
+ if(!Number.isFinite(amt)||amt<=0)return alert("ပမာဏ 0 ထက် ကြီးရပါမယ်");
+ let type=$("rType").value;ensureCatDefaults();
+ S.recurring.push({id:"r"+Date.now(),name:$("rName").value.trim()||"ပုံမှန်စာရင်း",amount:amt,
+  type,wallet:$("rWallet").value,cat:catDefaultFor(type),
+  day:Math.min(28,Math.max(1,Number($("rDay").value)||1)),active:true,
+  startMonth:yangonToday().slice(0,7)});
+ applyRecurring();render()};
+
+/* --- import preview + auto backup before import --- */
+function downloadAutoBackup(){
+ try{let{keys,activeKey,pin,...safe}=S;
+  let stamp=yangonToday()+"-"+Date.now();
+  let text=JSON.stringify(safe,null,2);
+  try{localStorage.setItem("ngwePreImportBackup",text)}catch(e){}
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  a.download="ngwe-sayin-pre-import-backup-"+stamp+".json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+ catch(e){return false}}
+window.__downloadAutoBackup=downloadAutoBackup;
+let _pendingImport=null;
+window.importData=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်) — သွင်းလို့ မရပါ။");
+ f.text().then(t=>{let raw;try{raw=JSON.parse(t)}catch(e){return alert("JSON ဖိုင် မမှန်ပါ — သွင်းလို့ မရပါ။")}
+  let clean;try{clean=sanitizeData(raw,{keepKeys:false,keepPin:false})}
+  catch(e){return alert("Backup schema မမှန်ပါ: "+e.message+" — သွင်းလို့ မရပါ။")}
+  _pendingImport={kind:"json",clean};
+  let inc=clean.txs.filter(x=>x.type==="income").reduce((a,x)=>a+x.amount,0);
+  let exp=clean.txs.filter(x=>x.type==="expense").reduce((a,x)=>a+x.amount,0);
+  let dates=clean.txs.map(x=>x.date).sort();
+  openSheet(`<h2 style="margin-top:0">📥 Import Preview</h2>
+  <div class="card"><b>သွင်းမယ့် backup</b>
+  <p>စာရင်း ${clean.txs.length} ခု · ငွေအိတ် ${clean.wallets.length} ခု · အကြွေး ${clean.debts.length} ခု · ပုံမှန်စာရင်း ${clean.recurring.length} ခု<br>
+  ဝင်ငွေ စုစုပေါင်း ${fmt(inc)} · အသုံးစရိတ် စုစုပေါင်း ${fmt(exp)}<br>
+  ရက်စွဲ ${dates.length?esc(dates[0])+" – "+esc(dates[dates.length-1]):"မရှိ"}</p></div>
+  <div class="card"><b>လက်ရှိဒေတာ (အစားထိုးခံရမည်)</b>
+  <p>စာရင်း ${S.txs.length} ခု · ငွေအိတ် ${S.wallets.length} ခု · အကြွေး ${S.debts.length} ခု</p>
+  <p class="mut">အတည်ပြုရင် လက်ရှိဒေတာကို backup JSON အလိုအလျောက် အရင် ထုတ်ပေးပါမယ် (API key/PIN မပါ)။ API key နဲ့ screen-lock PIN မပျောက်ပါ။</p></div>
+  <button class="btn" onclick="confirmImport()">Backup ထုတ်ပြီး သွင်းမည်</button>
+  <div style="height:10px"></div><button class="btn2" onclick="cancelImport()">မသွင်းတော့ပါ</button>`)})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+window.cancelImport=function(){_pendingImport=null;closeSheet()};
+window.confirmImport=function(){
+ if(!_pendingImport)return;
+ downloadAutoBackup();
+ if(_pendingImport.kind==="json"){
+  let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+  S=_pendingImport.clean;S.keys=keepKeys;S.activeKey=keepActive;S.pin=keepPin;
+  ensureState();ensureCatDefaults()}
+ else if(_pendingImport.kind==="csv"){
+  for(const t of _pendingImport.txs)S.txs.push(t)}
+ _pendingImport=null;closeSheet();render();alert("သွင်းပြီးပြီ ✓ (အရင် backup ထုတ်ထားပါတယ်)")};
+window.importCsv=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်)။");
+ f.text().then(t=>{
+  let rows=parseCsv(t.replace(/^\ufeff/,"")).slice(1,10001),txs=[],skip=0;
+  let walletIds=new Set(S.wallets.map(w=>w.id));
+  for(const c of rows){
+   let date=aDate((c[0]||"").trim()),type=(c[1]||"").trim(),
+    amount=aNum(c[2],0,1e12),wallet=(c[3]||"").trim();
+   if(!date||!["income","expense","transfer"].includes(type)||
+      amount===null||amount<=0||!walletIds.has(wallet)){skip++;continue}
+   let to=(c[4]||"").trim();
+   if(type==="transfer"&&!walletIds.has(to)){skip++;continue}
+   txs.push({id:"t"+Date.now()+"-"+txs.length,type,amount,wallet,
+    ...(type==="transfer"?{to}:{}),
+    cat:aStr(c[5],60)||"အခြား",note:aStr(c[6],300),date,
+    created:aTs(Number(c[7]))??Date.now()})}
+  _pendingImport={kind:"csv",txs};
+  openSheet(`<h2 style="margin-top:0">📥 CSV Import Preview</h2>
+  <div class="card"><p>သွင်းမယ့် စာရင်း <b>${txs.length} ခု</b>${skip?` · မမှန်လို့ ကျော်မယ့် ${skip} ခု`:""}<br>
+  လက်ရှိစာရင်း ${S.txs.length} ခု ပေါ်မှာ ထပ်ထည့်ပါမယ် (အစားမထိုးပါ)။</p>
+  <p class="mut">အတည်ပြုရင် လက်ရှိဒေတာကို backup JSON အလိုအလျောက် အရင် ထုတ်ပေးပါမယ်။</p></div>
+  <button class="btn" onclick="confirmImport()">Backup ထုတ်ပြီး သွင်းမည်</button>
+  <div style="height:10px"></div><button class="btn2" onclick="cancelImport()">မသွင်းတော့ပါ</button>`)})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+
+/* catch-up check on load with the new choice logic */
+applyRecurring();save();render();
+</script>
+
+<style>
+/* Drag-to-rearrange design 2026-12-20 */
+.dragHint{text-align:center;color:var(--mut);font-size:12px;margin:0 0 10px}
+.dragSec{position:relative}
+.dragHandle{position:absolute;top:6px;right:6px;z-index:6;width:38px;height:38px;min-height:38px;
+ border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mut);
+ font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;display:grid;place-items:center;padding:0}
+.dragHandle:active{cursor:grabbing}
+.dragSec[data-sec="balance"]>.dragHandle{right:54px}
+.dragSec[data-sec="quick"] .quick{padding-right:48px}
+.dragSec[data-sec="wallets"]>h2,.dragSec[data-sec="recent"]>h2{padding-right:48px}
+.wallet{position:relative;padding-right:48px}
+.walletDrag{position:absolute;top:6px;right:6px;z-index:3;width:36px;height:36px;border:1px solid var(--line);
+ border-radius:11px;background:var(--bg);color:var(--mut);font-size:17px;line-height:1;cursor:grab;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ display:grid;place-items:center}
+.walletDrag:active{cursor:grabbing}
+.dragging{position:relative;z-index:45!important;box-shadow:0 14px 34px rgba(0,0,0,.28);
+ opacity:.96;cursor:grabbing!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dragging .dragHandle,.dragging .walletDrag{cursor:grabbing}
+body.dragActive{user-select:none;-webkit-user-select:none}
+body.dragActive .dragSec:not(.dragging),body.dragActive .wallet:not(.dragging){opacity:.82}
+#dragToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));
+ z-index:95;background:#111;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;
+ font-weight:700;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.dragging{box-shadow:0 6px 16px rgba(0,0,0,.25)}}
+</style>
+<div id="dragToast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* Drag-to-rearrange design 2026-12-20: long-press/drag home sections and
+   wallet cards (touch + mouse), saved order, reset in Settings.
+   All features kept; Nova BLOCK_NONE untouched per user instruction. */
+/*DRAG-PURE-START*/
+const DRAG_SECTIONS=["balance","quick","wallets","recent","budget","chart"];
+const DRAG_WALLET_DEFAULT=["cash","kpay","bank","wave"];
+function sanitizeHomeOrder(v){
+ let out=[];
+ if(Array.isArray(v))for(const id of v)
+  if(DRAG_SECTIONS.includes(id)&&!out.includes(id))out.push(id);
+ for(const id of DRAG_SECTIONS)if(!out.includes(id))out.push(id);
+ return out}
+function mergeVisibleOrder(prev,visible){
+ let result=[...visible];
+ for(const id of prev)if(!visible.includes(id))
+  result.splice(Math.min(prev.indexOf(id),result.length),0,id);
+ return sanitizeHomeOrder(result)}
+function sortWalletIdsDefault(ids){
+ return [...ids].sort((a,b)=>{
+  let ra=DRAG_WALLET_DEFAULT.indexOf(a),rb=DRAG_WALLET_DEFAULT.indexOf(b);
+  return (ra<0?99:ra)-(rb<0?99:rb)})}
+/*DRAG-PURE-END*/
+window.__dragPure={sanitizeHomeOrder,mergeVisibleOrder,sortWalletIdsDefault,DRAG_SECTIONS};
+
+/* preserve homeOrder through sanitize/normalize/import/sync; merge as setting */
+const _sanitizeDrag=sanitizeData;
+sanitizeData=function(raw,opts){
+ let out=_sanitizeDrag(raw,opts);
+ out.homeOrder=sanitizeHomeOrder(raw?.homeOrder);
+ return out};
+if(!SETTING_KEYS.includes("homeOrder"))SETTING_KEYS.push("homeOrder");
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();
+if(typeof ensureCatDefaults==="function")ensureCatDefaults();
+
+const DRAG_LABELS={balance:"လက်ကျန်",quick:"အမြန်ထည့်ရန်",wallets:"ငွေအိတ်များ",
+ recent:"နောက်ဆုံးစာရင်းများ",budget:"ဘတ်ဂျက်ကတ်",chart:"6 လ Chart"};
+function dragToast(msg){let t=$("dragToast");if(!t)return;
+ t.textContent=msg;t.style.display="block";
+ clearTimeout(dragToast._h);dragToast._h=setTimeout(()=>t.style.display="none",2600)}
+
+/* --- build home sections + handles after every home render --- */
+function buildHomeSections(){
+ if(tab!=="home")return;
+ let app=$("app");if(!app||app.querySelector(".dragSec"))return;
+ let balance=app.querySelector(":scope > .card");
+ let quick=app.querySelector(":scope > .quick");
+ let grid=app.querySelector(":scope > .wallets");
+ let walletsHead=grid?grid.previousElementSibling:null;
+ if(walletsHead&&walletsHead.tagName!=="H2")walletsHead=null;
+ let recentHead=[...app.querySelectorAll(":scope > h2")]
+  .find(h=>h.textContent.includes("နောက်ဆုံး"))||null;
+ let extra=[...app.children].find(el=>el.tagName==="DIV"&&!el.className&&el.querySelector(".card"))||null;
+ let budgetEl=null,chartEl=null;
+ if(extra)for(const c of extra.querySelectorAll(":scope > .card")){
+  if(c.textContent.includes("🎯"))budgetEl=c;
+  else if(c.textContent.includes("6 လ"))chartEl=c}
+ let recentNodes=[];
+ if(recentHead){let n=recentHead.nextElementSibling;
+  while(n&&n!==extra){let next=n.nextElementSibling;recentNodes.push(n);n=next}}
+ const defs=[
+  ["balance",balance?[balance]:[]],
+  ["quick",quick?[quick]:[]],
+  ["wallets",[walletsHead,grid].filter(Boolean)],
+  ["recent",recentHead?[recentHead,...recentNodes]:[]],
+  ["budget",budgetEl?[budgetEl]:[]],
+  ["chart",chartEl?[chartEl]:[]]];
+ let sections={};
+ for(const[id,nodes]of defs){
+  if(!nodes.length)continue;
+  let sec=document.createElement("section");
+  sec.className="dragSec";sec.dataset.sec=id;
+  sec.setAttribute("aria-label",DRAG_LABELS[id]);
+  nodes[0].before(sec);
+  for(const n of nodes)sec.appendChild(n);
+  let handle=document.createElement("button");
+  handle.type="button";handle.className="dragHandle";handle.textContent="⠿";
+  handle.title="ဖိဆွဲပြီး ရွှေ့ရန်";
+  handle.setAttribute("aria-label",DRAG_LABELS[id]+" — ဖိဆွဲပြီး ရွှေ့ရန် (keyboard: ↑ ↓)");
+  sec.appendChild(handle);
+  sections[id]=sec}
+ if(extra&&!extra.children.length)extra.remove();
+ let hint=document.createElement("p");
+ hint.className="dragHint";
+ hint.textContent="⠿ ကို ဖိဆွဲ (သို့) ကတ်ကို ကြာကြာဖိပြီး design စီလို့ရပါတယ်";
+ app.prepend(hint);
+ for(const id of sanitizeHomeOrder(S.homeOrder))
+  if(sections[id])app.appendChild(sections[id]);
+ /* wallet ids + handles (DOM order currently matches S.wallets) */
+ if(grid)[...grid.querySelectorAll(".wallet")].forEach((el,i)=>{
+  let w=S.wallets[i];if(!w)return;
+  el.dataset.walletId=w.id;
+  if(!el.querySelector(".walletDrag")){
+   let h=document.createElement("span");
+   h.className="walletDrag";h.textContent="⠿";h.tabIndex=0;
+   h.setAttribute("role","button");
+   h.title="ဖိဆွဲပြီး ရွှေ့ရန်";
+   h.setAttribute("aria-label",w.name+" ငွေအိတ် — ဖိဆွဲပြီး ရွှေ့ရန် (keyboard: ← →)");
+   el.appendChild(h)}})}
+const _renderDrag=render;
+render=function(){_renderDrag();buildHomeSections()};
+
+/* --- save orders --- */
+function saveSectionOrder(){
+ let visible=[...document.querySelectorAll("#app > .dragSec")].map(s=>s.dataset.sec);
+ S.homeOrder=mergeVisibleOrder(sanitizeHomeOrder(S.homeOrder),visible);
+ save();dragToast("Design အစဉ် သိမ်းပြီးပြီ ✓")}
+function saveWalletOrder(){
+ let ids=[...document.querySelectorAll("#app .wallets .wallet")]
+  .map(el=>el.dataset.walletId).filter(Boolean);
+ let byId=new Map(S.wallets.map(w=>[w.id,w]));
+ let ordered=ids.map(id=>byId.get(id)).filter(Boolean);
+ for(const w of S.wallets)if(!ordered.includes(w))ordered.push(w);
+ S.wallets=ordered;save();dragToast("ငွေအိတ် အစဉ် သိမ်းပြီးပြီ ✓")}
+
+/* --- reset options in Settings --- */
+window.resetDragOrder=function(kind){
+ if(kind==="home"||kind==="both")S.homeOrder=[...DRAG_SECTIONS];
+ if(kind==="wallet"||kind==="both"){
+  let order=sortWalletIdsDefault(S.wallets.map(w=>w.id));
+  let byId=new Map(S.wallets.map(w=>[w.id,w]));
+  S.wallets=order.map(id=>byId.get(id)).filter(Boolean)}
+ save();render();dragToast("Design အစဉ် မူလအတိုင်း ပြန်ထားပြီးပြီ ✓")};
+const _viewSetDrag=viewSet;
+viewSet=function(){_viewSetDrag();let extra=document.createElement("div");
+ extra.innerHTML=`<div class="card"><b>🧩 Design စီစဉ်မှု (ဖိဆွဲရွှေ့ရန်)</b>
+ <p class="mut">ပင်မမှာ ⠿ လက်ကိုင်ကို ဖိဆွဲ (သို့) ကတ်ကို ကြာကြာဖိပြီး
+ လက်ကျန် / အမြန်ခလုတ် / ငွေအိတ် / နောက်ဆုံးစာရင်း / ဘတ်ဂျက် / Chart
+ ကတ်တွေနဲ့ ငွေအိတ်ကတ်တွေကို လိုသလို စီလို့ရပါတယ်။
+ အစဉ်ကို သိမ်းထားပြီး sync လည်း လုပ်ပါတယ်။</p>
+ <button class="btn2" onclick="resetDragOrder('home')">ပင်မ ကတ်အစဉ် မူလအတိုင်း ပြန်ထားရန်</button>
+ <div style="height:10px"></div>
+ <button class="btn2" onclick="resetDragOrder('wallet')">ငွေအိတ် အစဉ် မူလအတိုင်း ပြန်ထားရန်</button>
+ <div style="height:10px"></div>
+ <button class="btn2" onclick="resetDragOrder('both')">နှစ်ခုလုံး မူလအတိုင်း ပြန်ထားရန်</button></div>`;
+ $("app").appendChild(extra);decorateIcons(extra)};
+
+/* --- pointer drag engine: handle = immediate, body = long-press --- */
+let drag=null,suppressClickUntil=0;
+function dragSiblings(d){
+ return d.kind==="section"
+  ?[...document.querySelectorAll("#app > .dragSec")]
+  :[...document.querySelectorAll("#app .wallets .wallet")]}
+function dragOrderIds(d){
+ return dragSiblings(d).map(el=>d.kind==="section"?el.dataset.sec:el.dataset.walletId)}
+function applyDragTransform(){
+ if(!drag||!drag.active)return;
+ let dx=drag.x-(drag.baseLeft+drag.grabX),dy=drag.y-(drag.baseTop+drag.grabY);
+ drag.dx=dx;drag.dy=dy;
+ drag.item.style.transform=`translate(${dx}px,${dy}px) scale(1.02)`}
+function rebaseDrag(){
+ drag.item.style.transform="";
+ let r=drag.item.getBoundingClientRect();
+ drag.baseLeft=r.left;drag.baseTop=r.top;applyDragTransform()}
+function activateDrag(){
+ if(!drag||drag.active)return;
+ drag.active=true;drag.moved=false;
+ let r=drag.item.getBoundingClientRect();
+ drag.baseLeft=r.left;drag.baseTop=r.top;
+ drag.grabX=drag.x-r.left;drag.grabY=drag.y-r.top;
+ drag.item.classList.add("dragging");
+ drag.item.style.touchAction="none";
+ document.body.classList.add("dragActive");
+ if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+ applyDragTransform();dragScrollLoop()}
+function dragScrollLoop(){
+ if(!drag||!drag.active)return;
+ let y=drag.y,step=0;
+ if(y<90)step=-14;else if(y>window.innerHeight-120)step=14;
+ if(step){window.scrollBy(0,step);rebaseDrag();dragTarget()}
+ drag.raf=requestAnimationFrame(dragScrollLoop)}
+function dragTarget(){
+ if(!drag||!drag.active)return;
+ let sibs=dragSiblings(drag).filter(el=>el!==drag.item);
+ if(!sibs.length)return;
+ let target=null,best=1e18;
+ for(const el of sibs){
+  let r=el.getBoundingClientRect();
+  if(drag.x>=r.left-6&&drag.x<=r.right+6&&drag.y>=r.top-6&&drag.y<=r.bottom+6){target=el;break}
+  let cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dist=(drag.x-cx)*(drag.x-cx)+(drag.y-cy)*(drag.y-cy);
+  if(dist<best){best=dist;target=el}}
+ if(!target)return;
+ let all=dragSiblings(drag);
+ let from=all.indexOf(drag.item),to=all.indexOf(target);
+ if(from<0||to<0||from===to)return;
+ if(from<to)target.after(drag.item);else target.before(drag.item);
+ drag.moved=true;rebaseDrag()}
+function endDrag(cancelled){
+ if(!drag)return;
+ clearTimeout(drag.timer);
+ if(drag.raf)cancelAnimationFrame(drag.raf);
+ let d=drag;drag=null;
+ document.body.classList.remove("dragActive");
+ if(!d.active)return;
+ suppressClickUntil=Date.now()+450;
+ d.item.classList.remove("dragging");
+ d.item.style.transform="";d.item.style.touchAction="";
+ if(cancelled){
+  /* restore original DOM order, save nothing */
+  let parent=d.item.parentNode;
+  let byId=new Map(dragSiblings(d).map(el=>
+   [d.kind==="section"?el.dataset.sec:el.dataset.walletId,el]));
+  for(const id of d.original)if(byId.get(id))parent.appendChild(byId.get(id));
+  return}
+ let now=dragOrderIds(d);
+ if(now.join("|")!==d.original.join("|")){
+  if(d.kind==="section")saveSectionOrder();else saveWalletOrder()}}
+document.addEventListener("pointerdown",e=>{
+ if(tab!=="home"||drag)return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ let app=$("app");if(!app||!app.contains(e.target))return;
+ let handle=e.target.closest(".dragHandle");
+ let walletHandle=e.target.closest(".walletDrag");
+ let wallet=e.target.closest(".wallet");
+ let sec=e.target.closest(".dragSec");
+ let kind=null,item=null,immediate=false;
+ if(handle&&sec){kind="section";item=sec;immediate=true}
+ else if(walletHandle&&wallet){kind="wallet";item=wallet;immediate=true}
+ else if(wallet){kind="wallet";item=wallet}
+ else if(sec){
+  if(e.target.closest("input,select,textarea,a,.eyeBtn,.chip"))return;
+  let btn=e.target.closest("button");
+  if(btn&&!btn.closest(".quick"))return;
+  kind="section";item=sec}
+ else return;
+ drag={kind,item,pointerId:e.pointerId,x:e.clientX,y:e.clientY,
+  startX:e.clientX,startY:e.clientY,active:false,moved:false,timer:null,raf:null,
+  original:kind==="section"
+   ?[...document.querySelectorAll("#app > .dragSec")].map(s=>s.dataset.sec)
+   :[...document.querySelectorAll("#app .wallets .wallet")].map(el=>el.dataset.walletId)};
+ if(immediate){activateDrag();e.preventDefault()}
+ else drag.timer=setTimeout(activateDrag,380)},{passive:false});
+document.addEventListener("pointermove",e=>{
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(!drag.active){
+  if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>12){
+   clearTimeout(drag.timer);drag=null}
+  return}
+ e.preventDefault();applyDragTransform();dragTarget()},{passive:false});
+document.addEventListener("touchmove",e=>{
+ if(drag&&drag.active)e.preventDefault()},{passive:false});
+document.addEventListener("pointerup",e=>{
+ if(drag&&e.pointerId===drag.pointerId)endDrag(false)});
+document.addEventListener("pointercancel",e=>{
+ if(drag&&e.pointerId===drag.pointerId)endDrag(true)});
+document.addEventListener("click",e=>{
+ if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation()}},
+ {capture:true});
+document.addEventListener("contextmenu",e=>{
+ if(drag&&(drag.active||e.target.closest(".dragSec,.wallet")))e.preventDefault()});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&drag){endDrag(true);return}
+ let handle=e.target.closest?e.target.closest(".dragHandle"):null;
+ if(handle&&(e.key==="ArrowUp"||e.key==="ArrowDown")){
+  e.preventDefault();
+  let sec=handle.closest(".dragSec");
+  let sib=e.key==="ArrowUp"?sec.previousElementSibling:sec.nextElementSibling;
+  while(sib&&!sib.classList.contains("dragSec"))
+   sib=e.key==="ArrowUp"?sib.previousElementSibling:sib.nextElementSibling;
+  if(!sib)return;
+  if(e.key==="ArrowUp")sib.before(sec);else sib.after(sec);
+  handle.focus();saveSectionOrder();return}
+ let wh=e.target.closest?e.target.closest(".walletDrag"):null;
+ if(wh&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();return}
+ if(wh&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){
+  e.preventDefault();e.stopPropagation();
+  let card=wh.closest(".wallet");
+  let back=e.key==="ArrowLeft"||e.key==="ArrowUp";
+  let sib=back?card.previousElementSibling:card.nextElementSibling;
+  if(!sib)return;
+  if(back)sib.before(card);else sib.after(card);
+  wh.focus();saveWalletOrder()}});
+document.addEventListener("click",e=>{
+ if(e.target.closest&&e.target.closest(".walletDrag")){
+  e.preventDefault();e.stopPropagation()}},{capture:true});
+
 save();render();
 </script>
 

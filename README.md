@@ -49,3 +49,23 @@ Money Manager features: payday month-start setting (home/budget/report/Nova use 
 - **Icon picker:** 264 animated emoji in 11 groups (money, food, transport, home, health, shopping, work, fun, people/donation, nature, symbols) with Myanmar/English search, recents, and custom emoji. Wallet icons and category icons are changeable in Settings → 🎨 Icon များ and from the wallet edit sheet; category icons show in entry chips and transaction rows.
 - **Livelier animations:** icon/avatar motion is a bit bigger and ~22% faster (gear/recurring spin, heart beat, bell wiggle; prefers-reduced-motion still stops them).
 - **Live sync:** when signed in, local changes auto-push (debounced, hash-gated so plain renders never loop) and remote changes are pulled by 25-second polling fallback (plus on focus/online) — status honestly reads "Synced · Polling", never claims Realtime. Header pill + Settings show status (syncing/offline/error reason/last sync) with an on/off toggle. An open entry form is protected: remote updates wait behind a banner ("အခုပဲ ယူမည်" to take now) and apply when the form closes. Simultaneous edits merge record-by-record (transactions/wallets/debts/recurring, delete tombstones so deletes don't resurrect); only same-record conflicts ask you to choose, nothing is silently overwritten. First start with differing local/cloud data asks Cloud / this device / merge. Remote-update toast shows no amounts. Manual Push/Pull, Nova, and masked keys are kept; API keys never sync; session refresh is attempted on expiry.
+
+## Audit fixes (2026-12-20, evening)
+- **Import XSS/schema:** JSON/CSV import is size-capped (5 MB) and schema-validated into an allowlist shape (safe IDs with wallet-reference remapping, enum types, finite amounts, valid dates, capped strings, single-emoji icons, theme/model allowlists). Imported API keys and screen-lock PIN are never imported. Dynamic values in inline handlers are URI-encoded and decoded in handlers; icons/names are escaped.
+- **Screen lock honesty:** PIN lock is renamed "Screen Lock (PIN)" and labelled in Settings and on the lock screen as a screen cover only, not data encryption.
+- **Save errors:** `localStorage` write failures are caught and prompt to export a backup JSON instead of breaking render silently.
+- **Sync stale-overwrite guard:** pushes re-read the cloud row and write conditionally on `updated_at` (ETag-style PATCH; plain insert when no row, never upsert-overwrite). A concurrent AI Studio/Finance update aborts the write for merge on the next cycle instead of being overwritten; AI Studio keys in the shared row are preserved from the fresh row. Manual Push uses the same guard.
+- **Settings merge:** live-sync merge now three-way merges settings (profile, budget, category budgets, theme, model, payday, sub-categories, category icons, home cards, etc.) against the last-synced baseline snapshot; object settings merge per sub-key, and genuine both-changed settings ask the user instead of silently dropping one side.
+- **Yangon dates:** date defaults (entry form, balance adjustment, recurring, edit added-time) use Asia/Yangon local-date helpers instead of UTC `toISOString()` dates.
+- Nova safety `BLOCK_NONE` is kept per the owner's instruction. RLS: verify in the Supabase dashboard that `ai_studio_sync` policies restrict rows to `auth.uid() = user_id` (SQL above); this cannot be checked from the static source.
+
+## Second audit fixes (2026-12-20)
+- Debt: name/amount validation, edit/delete, repayment creates a linked wallet income/expense transaction (negative/over-remaining rejected).
+- Recurring: missed months prompt — add all missed or current only (gap recovery included).
+- Import (JSON/CSV): preview first, current data auto-downloaded as a pre-import backup before applying.
+- Income/expense remember separate category defaults.
+- Nova safety BLOCK_NONE unchanged per owner instruction.
+
+## Drag-to-rearrange design (2026-12-20)
+- Home sections (balance, quick actions, wallets, recent, budget, chart) and wallet cards can be rearranged by dragging the ⠿ handle or long-pressing the card — touch and mouse, with keyboard arrows on the handle. Order is saved (home order syncs as a setting; wallet order is the wallet list order) and can be reset in Settings → 🧩 Design စီစဉ်မှု.
+- Nova safety BLOCK_NONE unchanged per owner instruction.
