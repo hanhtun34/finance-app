@@ -15,3 +15,5 @@ Single-file Burmese finance app for GitHub Pages. Open `index.html` — no build
 ## Notes
 - No API key is embedded — each user adds their own Gemini key in Settings.
 - Static version: no cloud sync / server scheduler; data is per-browser unless exported.
+
+- UI/UX audit 2026-12-20: 44px+ tap targets, safe-area nav/Nova, no-overlap long amounts, sheet close button, clearer empty states.

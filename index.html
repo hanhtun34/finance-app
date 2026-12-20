@@ -41,19 +41,43 @@ label{font-size:13px;color:var(--mut);display:block;margin:12px 0 5px}input,sele
 .mind{text-align:center}.mind .center{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:16px 22px;font-weight:800}
 .branch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.node{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 @media(max-width:420px){.big{font-size:29px}.wallet b{font-size:20px}}
+
+/* UI/UX audit fixes 2026-12-20 */
+html{-webkit-text-size-adjust:100%}body{line-height:1.5;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font-size:16px}button{min-height:44px}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{min-height:60px;padding-top:calc(10px + env(safe-area-inset-top))}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nova{min-height:44px;padding:10px 18px;flex:none}.btn,.btn2{min-height:48px;padding:12px 10px;overflow-wrap:anywhere}
+main{padding:14px 14px 24px}.card{overflow:hidden}.big{overflow-wrap:anywhere;line-height:1.25}
+.row>*{min-width:0}.pill b{overflow-wrap:anywhere}.quick button{font-size:15px}
+.wallet{min-height:104px;min-width:0}.wallet b{overflow-wrap:anywhere;line-height:1.3}
+.tx{align-items:flex-start}.tx>div:first-child{min-width:0;overflow-wrap:anywhere}.tx .amt{flex:none;max-width:46%}
+.tx .chip{min-height:40px;margin-top:6px;padding:7px 10px}
+nav{min-height:72px}nav button{min-height:56px;min-width:0;padding:5px 1px;font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .plus{width:52px;height:52px;min-height:52px;line-height:52px;margin-top:-20px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.sheet>div{max-height:94dvh;overscroll-behavior:contain}.sheetClose{float:right;width:44px;padding:8px;margin:-4px -4px 8px 8px}
+input,select,textarea{min-height:48px}.seg button{min-height:48px;padding:10px 6px;font-size:15px}
+.chip{min-height:44px;padding:9px 14px}.cal{gap:4px}.cal div{min-height:48px;padding:8px 1px;overflow:hidden}
+.cal .wd{font-size:11px;font-weight:800;min-height:34px}
+#novaPanel{height:100dvh}#novaMsgs{overscroll-behavior:contain}
+#sugg{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}#sugg .chip{flex:none}
+.novaInputRow{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom))}#toast button{min-height:44px;padding:8px}
+.empty{text-align:center;padding:28px 18px}.empty .ico{font-size:34px;display:block;margin-bottom:8px}
+@media(max-width:360px){main{padding:12px 10px 22px}.quick{gap:7px}.wallets{gap:9px}.wallet{padding:13px}nav button{font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style></head><body>
-<header><div style="font-size:24px">👛</div><h1>ငွေစာရင်း</h1><button class="nova" onclick="openNova()">✨ Nova</button></header>
+<header><div style="font-size:24px">👛</div><h1>ငွေစာရင်း</h1><button class="nova" aria-label="Nova ဖွင့်ရန်" onclick="openNova()">✨ Nova</button></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody"></div></div>
 <div id="novaPanel">
- <header><button class="btn2" style="width:auto" onclick="closeNova()">✕</button><h1>✨ Nova</h1></header>
+ <header><button class="btn2" style="width:44px" aria-label="Nova ပိတ်ရန်" onclick="closeNova()">✕</button><h1>✨ Nova</h1></header>
  <div style="padding:10px 14px 0"><div class="seg" style="grid-template-columns:1fr 1fr">
   <button id="modeFin" class="on" onclick="setMode('fin')">💰 ငွေကြေး</button>
   <button id="modeGen" onclick="setMode('gen')">💬 အထွေထွေ</button></div>
   <div class="chips" id="sugg" style="margin-top:10px"></div></div>
  <div id="novaMsgs"></div>
- <div style="display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)">
+ <div class="novaInputRow" style="display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)">
   <input id="novaIn" placeholder="Nova ကို မေးပါ…" onkeydown="if(event.key==='Enter')sendNova()">
   <button class="btn" style="width:auto;padding:12px 18px" onclick="sendNova()">ပို့ရန်</button></div>
 </div>
@@ -103,16 +127,16 @@ function viewHome(){let m=sums(monthTx()),left=S.budget?S.budget-m.e:m.net;
  <button class="btn2" onclick="openAdd('expense')">↑ အသုံးစရိတ်</button></div>
  <h2>👛 ငွေအိတ်များ</h2><div class="wallets">${S.wallets.map(w=>
  `<button class="wallet" onclick="openWallet('${w.id}')">${w.icon} ${esc(w.name)}<b>${fmt(bal(w.id))}</b></button>`).join("")}</div>
- <h2>🕒 နောက်ဆုံး စာရင်းများ</h2>${S.txs.slice().sort((a,b)=>b.created-a.created).slice(0,10).map(txRow).join("")||'<div class="card mut">စာရင်း မရှိသေးပါ — + နှိပ်ပြီး ထည့်ပါ</div>'}`}
+ <h2>🕒 နောက်ဆုံး စာရင်းများ</h2>${S.txs.slice().sort((a,b)=>b.created-a.created).slice(0,10).map(txRow).join("")||'<div class="card mut empty"><span class="ico">🧾</span>စာရင်း မရှိသေးပါ<br>+ နှိပ်ပြီး ပထမစာရင်း ထည့်ပါ</div>'}`}
 function viewList(){let q=window._q||"";let list=S.txs.filter(t=>!q||JSON.stringify(t).includes(q)).sort((a,b)=>b.created-a.created);
  $("app").innerHTML=`<h2>စာရင်းများ</h2><input placeholder="ရှာရန်…" value="${esc(q)}" oninput="window._q=this.value;viewList();this.focus();this.setSelectionRange(99,99)" style="margin-bottom:12px">
- ${list.map(txRow).join("")||'<div class="card mut">မတွေ့ပါ</div>'}`}
+ ${list.map(txRow).join("")||'<div class="card mut empty"><span class="ico">🔍</span>ရှာတွေ့တာ မရှိပါ<br>စာလုံးပြောင်းပြီး ပြန်ရှာကြည့်ပါ</div>'}`}
 function delTx(id){let i=S.txs.findIndex(t=>t.id===id);lastDeleted=S.txs[i];S.txs.splice(i,1);render();
  $("toastTx").textContent="ဖျက်ပြီးပြီ";$("toast").style.display="flex";setTimeout(()=>$("toast").style.display="none",5000)}
 function undoDel(){if(lastDeleted){S.txs.push(lastDeleted);lastDeleted=null;$("toast").style.display="none";render()}}
 function dupTx(id){let t={...S.txs.find(x=>x.id===id),id:"t"+Date.now(),created:Date.now()};S.txs.push(t);render()}
 function closeSheet(){$("sheet").classList.remove("open")}
-function openSheet(html){$("sheetBody").innerHTML=html;$("sheet").classList.add("open")}
+function openSheet(html){$("sheetBody").innerHTML=`<button class="btn2 sheetClose" aria-label="ပိတ်ရန်" onclick="closeSheet()">✕</button>`+html;$("sheet").classList.add("open")}
 let addType="expense",addWallet=null;
 function openAdd(type="expense",wallet=null,date=null){addType=type;addWallet=wallet||S.lastWallet;
  let freq=[...new Set(S.txs.filter(t=>t.cat).map(t=>t.cat))].slice(0,5);
@@ -179,7 +203,7 @@ function viewCal(){let y=calCursor.getFullYear(),mo=calCursor.getMonth();
  <button class="btn2" onclick="calCursor.setMonth(calCursor.getMonth()+1);render()">›</button></div>
  <div class="card"><div class="row" style="text-align:center"><div>ဝင်ငွေ<br><b class="pos">${fmt(m.i)}</b></div>
  <div>အသုံးစရိတ်<br><b class="neg">${fmt(m.e)}</b></div><div>အသားတင်<br><b>${fmt(m.net)}</b></div></div></div>
- <div class="card"><div class="cal">${["တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓဟူး","ကြာသပတေး","သောကြာ","စနေ","တနင်္ဂနွေ"].map(x=>`<div><b>${x}</b></div>`).join("")}${cells}</div>
+ <div class="card"><div class="cal">${["တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓ","ကြာ","သောကြာ","စနေ","တနင်္ဂနွေ"].map(x=>`<div class="wd">${x}</div>`).join("")}${cells}</div>
  <p class="mut">🔴 ပိတ်ရက် · ရက်နှိပ်ရင် အဲဒီရက် စာရင်းနဲ့ + ထည့်ရန် ပေါ်မယ်</p></div>`}
 function calDay(key){let list=S.txs.filter(t=>t.date===key);
  openSheet(`<h2 style="margin-top:0">${key}${HOL[key]?" · "+esc(HOL[key]):""}</h2>
