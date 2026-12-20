@@ -869,4 +869,457 @@ financeContext=function(){let base=_financeContextE();
 save();render();
 </script>
 
+
+<style>
+/* Detailed Space upgrade 2026-12-20: livelier animations + icon picker + live sync */
+@keyframes icBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4.5px)}}
+@keyframes icPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.24)}}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@keyframes icBeat{0%,100%{transform:scale(1)}25%{transform:scale(1.36)}45%{transform:scale(1.06)}65%{transform:scale(1.28)}}
+@keyframes icWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}40%{transform:rotate(-15deg)}60%{transform:rotate(10deg)}80%{transform:rotate(-7deg)}}
+@keyframes icSway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes icBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-8px)}65%{transform:translateY(1.5px)}}
+@keyframes icFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+.ic{animation-duration:1.7s}.ic-spin{animation-duration:3.9s}.ic-beat{animation-duration:1.17s}
+.ic-wiggle{animation-duration:1.56s}.ic-pulse{animation-duration:1.56s}.ic-sway{animation-duration:2s}
+.ic-bounce{animation-duration:1.48s}.ic-float{animation-duration:2.34s}
+nav button.on .ic{animation-duration:1.1s}
+#livePill{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:999px;
+ padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;flex:none;min-height:36px;white-space:nowrap}
+#liveBanner{position:fixed;left:12px;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:75;
+ background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:13px;display:none;
+ box-shadow:0 8px 28px rgba(0,0,0,.25);line-height:1.55}
+#liveBanner.open{display:block}
+#liveToast{position:fixed;left:16px;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:76;
+ background:#111;color:#fff;border-radius:14px;padding:13px;display:none;text-align:center;font-weight:700}
+#iconPicker,#liveModal{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.5);display:none;align-items:flex-end}
+#iconPicker.open,#liveModal.open{display:flex}
+#iconPicker>div,#liveModal>div{background:var(--card);color:var(--tx);width:100%;max-height:94dvh;overflow:auto;
+ border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.iconGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 16px}
+.iconGrid button{min-height:54px;border:1px solid var(--line);border-radius:14px;background:var(--bg);
+ font-size:27px;cursor:pointer;color:var(--tx)}
+.iconGrid button.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.iconGrid button:nth-child(3n) .ic{animation-delay:.25s}.iconGrid button:nth-child(3n+1) .ic{animation-delay:.5s}
+.iconPickRow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg);
+ border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;color:var(--tx)}
+.iconPickRow .bigIc{font-size:27px;flex:none}
+.catIconGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:420px){#livePill{padding:6px 7px;font-size:11px}header{gap:6px}}
+@media(prefers-reduced-motion:reduce){.ic,.avDisc{animation:none!important}}
+</style>
+<div id="liveBanner" role="status"></div>
+<div id="liveToast" role="status"></div>
+<div id="iconPicker" onclick="if(event.target===this)closeIconPicker()"><div id="iconPickerBody"></div></div>
+<div id="liveModal"><div id="liveModalBody"></div></div>
+<script>
+"use strict";
+/* Detailed upgrade: icon picker (264), livelier icons, live sync. Keys/Nova untouched. */
+/*PURE-START*/
+const ICON_GROUPS=[
+["💰 ငွေကြေး","💰 ငွေအိတ် money bag|👛 ပိုက်ဆံအိတ် purse wallet|💵 ငွေသား cash money|💸 ငွေပျံ flying money|🪙 အကြွေစေ့ coin|💳 ကတ် card credit|🏦 ဘဏ် bank|🏧 ATM ငွေထုတ်|💎 စိန် diamond|🧾 ပြေစာ receipt bill|📈 တက် chart up profit|📉 ကျ chart down loss|🐷 ဝက်စုဘူး piggy bank saving|🤑 ငွေမျက်နှာ money face|💲 ဒေါ်လာ dollar|💴 ယန်း yen|💶 ယူရို euro|💷 ပေါင် pound|🧮 ဂဏန်းတွက် calculator|⚖️ ချိန်ခွင် scale balance|🔐 သော့ပိတ် lock secure|🔑 သော့ key|📊 ဇယား chart graph statistics|🎯 ပစ်မှတ် target goal budget"],
+["🍜 အစားအသောက်","🍜 ခေါက်ဆွဲ noodle food|🍚 ထမင်း rice|🍔 ဘာဂါ burger|🍕 ပီဇာ pizza|🍗 ကြက်သား chicken|🍳 ကြက်ဥကြော် fried egg|🥗 အသုပ် salad|🍎 ပန်းသီး apple|🍌 ငှက်ပျောသီး banana|🍇 စပျစ်သီး grape|🍓 စတော်ဘယ်ရီ strawberry|🥭 သရက်သီး mango|🍰 ကိတ် cake|🍩 ဒိုးနပ် donut|🍦 ရေခဲမုန့် ice cream|☕ ကော်ဖီ coffee|🍵 လက်ဖက်ရည် tea|🥤 အအေး drink soda|🧋 ပူတင်းလက်ဖက်ရည် bubble tea|🍺 ဘီယာ beer|🍷 ဝိုင် wine|🥛 နို့ milk|🍞 ပေါင်မုန့် bread|🥚 ကြက်ဥ egg"],
+["🚗 သွားလာရေး","🚗 ကား car|🚕 တက္ကစီ taxi|🚌 ဘတ်စ်ကား bus|🚆 ရထား train|✈️ လေယာဉ် plane flight|🚲 စက်ဘီး bicycle bike|🏍️ ဆိုင်ကယ် motorbike motorcycle|⛽ ဆီ fuel petrol gas|🛵 စကူတာ scooter|🚚 ကုန်ကား truck|🚢 သင်္ဘော ship|⛵ လှေ boat sail|🚁 ရဟတ်ယာဉ် helicopter|🛺 သုံးဘီး tuk tuk|🚦 မီးပွိုင့် traffic light|🅿️ ကားရပ် parking|🧭 သံလိုက်အိမ်မြှောင် compass|🗺️ မြေပုံ map|🎫 လက်မှတ် ticket|🧳 ခရီးဆောင်အိတ် luggage suitcase|🛣️ လမ်းမ road highway|🚧 ဆောက်လုပ်ရေး construction|🔧 ပြင် repair tool wrench|🛞 တာယာ tire wheel"],
+["🏠 အိမ်","🏠 အိမ် house home|🏡 ခြံအိမ် home garden|🛏️ အိပ်ရာ bed|🛋️ ဆိုဖာ sofa couch|🚿 ရေချိုး shower|💡 မီးသီး light bulb electric|🔌 ပလပ် plug electric|🧹 တံမြက်စည်း broom clean|🧺 အဝတ်ခြင်း laundry basket|🪑 ကုလားထိုင် chair|🚪 တံခါး door|🪟 ပြတင်းပေါက် window|🔨 တူ hammer|🪛 ဝက်အူလှည့် screwdriver|🧱 အုတ် brick|🪣 ပုံး bucket|🧼 ဆပ်ပြာ soap|🪥 သွားတိုက်တံ toothbrush|🧻 တစ်ရှူး tissue toilet paper|🛒 ဈေးခြင်း cart shopping|📦 သေတ္တာ box package|🗑️ အမှိုက် trash bin|🌡️ အပူချိန် thermometer|🕯️ ဖယောင်းတိုင် candle"],
+["💊 ကျန်းမာရေး","💊 ဆေး medicine pill|🏥 ဆေးရုံ hospital|🩺 နားကြပ် stethoscope doctor|💉 ဆေးထိုး injection vaccine|🩹 ပလာစတာ bandage|🦷 သွား tooth dental|👓 မျက်မှန် glasses|🏃 ပြေး running exercise|🏋️ အလေးမ gym weight|🧘 ယောဂ yoga meditation|🚶 လမ်းလျှောက် walking|💪 ကြွက်သား muscle strength|❤️ အသည်း heart love health|🧠 ဦးနှောက် brain|👁️ မျက်စိ eye|🦴 အရိုး bone|🩸 သွေး blood|😷 နှာခေါင်းစည်း mask|🧴 လိုးရှင်း lotion cream|🛁 ရေချိုးကန် bath|😴 အိပ် sleep|🍏 ပန်းသီးစိမ်း green apple healthy|🥦 ပန်းဂေါ်ဖီစိမ်း broccoli vegetable|💧 ရေ water"],
+["🛍️ ဈေးဝယ်","🛍️ ဈေးဝယ်အိတ် shopping bags|👕 အင်္ကျီ shirt clothes|👖 ဘောင်းဘီ pants trousers|👗 ဂါဝန် dress|👟 ဖိနပ် shoes sneakers|🧢 ဦးထုပ် cap hat|👜 လက်ကိုင်အိတ် handbag|🎒 ကျောပိုးအိတ် backpack|⌚ လက်ပတ်နာရီ watch|📱 ဖုန်း phone mobile|💻 လက်ပ်တော့ laptop computer|🎧 နားကြပ် headphones|📷 ကင်မရာ camera|📺 တီဗီ tv television|🖨️ ပရင်တာ printer|⌨️ ကီးဘုတ် keyboard|🖱️ မောက်စ် mouse computer|🔋 ဘက်ထရီ battery|💾 ဒစ် disk save|🎁 လက်ဆောင် gift present|🏷️ တံဆိပ် tag label price|🧦 ခြေအိတ် socks|🧥 ကုတ်အင်္ကျီ coat jacket|🕶️ နေကာမျက်မှန် sunglasses"],
+["💼 အလုပ်","💼 အလုပ်အိတ် briefcase work|📁 ဖိုင်တွဲ folder file|📄 စာရွက် document page|✏️ ခဲတံ pencil|🖊️ ဘောပင် pen|📅 ပြက္ခဒိန် calendar date|⏰ နှိုးစက် alarm clock time|📞 ဖုန်းခေါ် phone call|📧 အီးမေးလ် email mail|🤝 လက်ဆွဲနှုတ်ဆက် handshake deal|👔 လည်စည်း tie suit|🏢 ရုံး office building|📋 စာရင်းဘုတ် clipboard list|📌 ပင်အပ် pin|📎 စာရွက်ညှပ် paperclip|✂️ ကတ်ကြေး scissors|📏 ပေတံ ruler measure|🔍 ရှာ search magnify|🧑‍💻 ပရိုဂရမ်မာ developer computer work|👨‍🏫 ဆရာ teacher|👩‍⚕️ ဆရာဝန် doctor woman|🧑‍🔧 စက်ပြင် mechanic technician|📚 စာအုပ်များ books study|🎓 ဘွဲ့ graduation education"],
+["🎮 ပျော်ရွှင်","🎮 ဂိမ်း game gaming|🎬 ရုပ်ရှင် movie film|🎵 သီချင်း music song|🎤 မိုက် microphone karaoke|🎸 ဂစ်တာ guitar|⚽ ဘောလုံး football soccer|🏀 ဘတ်စကက်ဘော basketball|🎾 တင်းနစ် tennis|🏸 ကြက်တောင် badminton|🎲 အန်စာ dice|🃏 ဖဲ card game|🎨 ပန်းချီ art paint|📖 စာအုပ် book read|🍿 ပေါက်ပေါက် popcorn movie|🎉 ပွဲတော် party celebrate|🎂 မွေးနေ့ကိတ် birthday cake|🏖️ ကမ်းခြေ beach holiday|🏕️ စခန်းချ camping tent|🎣 ငါးမျှား fishing|♟️ စစ်တုရင် chess|🧩 ပဟေဠိ puzzle|🪁 စွန်လွှတ် kite|🎭 ပြဇာတ် theatre drama|📸 ဓာတ်ပုံ photo camera flash"],
+["👤 လူ / အလှူ","👤 လူ person user|👨 ယောက်ျား man|👩 မိန်းမ woman|🧒 ကလေး child kid|👶 ကလေးငယ် baby|👴 အဘိုး old man grandfather|👵 အဘွား old woman grandmother|👪 မိသားစု family|💑 စုံတွဲ couple love|🙏 ဆုတောင်း အလှူ pray donation|🤲 လက်ဖဝါး hands giving donation|🎗️ ဖဲကြိုး ribbon charity|🇲🇲 မြန်မာအလံ myanmar flag|👋 လက်ပြ wave hello|👍 လက်မ thumbs up good|👏 လက်ခုပ် clap applause|🫶 အသည်းလက် heart hands love|💝 အသည်းလက်ဆောင် heart gift|🌹 နှင်းဆီ rose flower love|🕊️ ချိုးငှက် dove peace|☸️ ဓမ္မစက် dharma buddhist|🕌 ဗလီ mosque muslim|⛪ ခရစ်ယာန်ဘုရားကျောင်း church christian|🛕 ဟိန္ဒူဘုရားကျောင်း temple hindu"],
+["🌿 သဘာဝ","🌿 အရွက် leaf nature plant|🌸 ပန်း flower blossom|🌻 နေကြာပန်း sunflower|🌳 သစ်ပင် tree|🌴 အုန်းပင် palm tree|🍀 ကံကောင်းရွက် clover luck|🌊 လှိုင်း wave ocean sea|🔥 မီး fire flame|⭐ ကြယ် star|🌙 လ moon night|☀️ နေ sun sunny|🌈 သက်တံ rainbow|⚡ လျှပ်စီး lightning thunder|❄️ နှင်း snow cold|🌧️ မိုး rain|🐶 ခွေး dog|🐱 ကြောင် cat|🐰 ယုန် rabbit bunny|🦊 မြေခွေး fox|🐼 ပန်ဒါ panda|🦉 ဇီးကွက် owl|🐉 နဂါး dragon|🦋 လိပ်ပြာ butterfly|🐳 ဝေလငါး whale"],
+["✨ သင်္ကေတ","✨ တောက်ပ sparkles nova magic|🔔 ခေါင်းလောင်း bell alert|⚙️ ဂီယာ gear settings|🔁 ထပ်ခါ repeat recurring|✅ မှန် check done ok|❌ မှား cross cancel no|⚠️ သတိပေး warning|🚨 အရေးပေါ် alert alarm|ℹ️ အချက်အလက် info information|❓ မေးခွန်း question|❗ အာမေဋိတ် exclamation important|➕ အပေါင်း plus add|➖ အနှုတ် minus remove|🔄 ပြန်လည် refresh sync update|⏳ သဲနာရီ hourglass time wait|📍 တည်နေရာ location pin place|🔗 လင့်ခ် link connect|🔒 သော့ပိတ် lock locked|🔓 သော့ဖွင့် unlock open|🙈 မမြင် hide private eye|🏆 ဆုဖလား trophy winner|🥇 ရွှေတံဆိပ် gold medal first|👑 သရဖူ crown king queen|🚀 ဒုံးပျံ rocket launch"]
+];
+const ICON_CATALOG=ICON_GROUPS.flatMap(([g,items])=>items.split("|").map(s=>{
+ const i=s.indexOf(" ");return{group:g,icon:s.slice(0,i),kw:s.slice(i+1).toLowerCase()}}));
+function stableStringify(v){
+ if(v===null||typeof v!=="object")return JSON.stringify(v);
+ if(Array.isArray(v))return"["+v.map(stableStringify).join(",")+"]";
+ return"{"+Object.keys(v).sort().filter(k=>v[k]!==undefined)
+  .map(k=>JSON.stringify(k)+":"+stableStringify(v[k])).join(",")+"}"}
+function hashStr(s){let h1=0xdeadbeef,h2=0x41c6ce57;
+ for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);
+  h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+ h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function safeDataOf(state){let{keys,activeKey,...safe}=state||{};return safe}
+function dataHash(state){return hashStr(stableStringify(safeDataOf(state)))}
+const MERGE_COLLECTIONS=["txs","wallets","debts","recurring"];
+function mergeData(local,remote,baseSide){
+ local=local||{};remote=remote||{};
+ let merged=JSON.parse(JSON.stringify(baseSide==="remote"?remote:local));
+ let conflicts=[];
+ let tomb={};
+ for(const src of[local.tombstones||{},remote.tombstones||{}])
+  for(const coll in src)for(const id in src[coll]){
+   tomb[coll]=tomb[coll]||{};tomb[coll][id]=Math.max(tomb[coll][id]||0,src[coll][id]||0)}
+ for(const coll of MERGE_COLLECTIONS){
+  let lm=new Map((local[coll]||[]).map(r=>[String(r.id),r]));
+  let rm=new Map((remote[coll]||[]).map(r=>[String(r.id),r]));
+  let out=[];
+  for(const id of new Set([...lm.keys(),...rm.keys()])){
+   let a=lm.get(id),b=rm.get(id),dead=tomb[coll]?.[id];
+   if(a&&b){
+    if(stableStringify(a)===stableStringify(b))out.push(a);
+    else{conflicts.push({coll,id,local:a,remote:b});out.push(a)}}
+   else{let rec=a||b;
+    if(dead&&!(rec._ts>dead))continue;
+    if(dead&&rec._ts>dead){conflicts.push({coll,id,local:a||null,remote:b||null});if(a)out.push(a)}
+    else out.push(rec)}}
+  merged[coll]=out}
+ merged.tombstones=tomb;
+ let recents=[...(local.iconRecents||[]),...(remote.iconRecents||[])];
+ merged.iconRecents=[...new Set(recents)].slice(0,24);
+ return{merged,conflicts}}
+/*PURE-END*/
+
+/* --- state defaults (also after remote apply) --- */
+const CAT_ICON_DEFAULTS={"အစားအသောက်":"🍜","သွားလာရေး":"🚗","ဈေးဝယ်":"🛍️",
+"ဘေလ်/ဝန်ဆောင်မှု":"🧾","ကျန်းမာရေး":"💊","ပညာရေး":"📚","ဖျော်ဖြေရေး":"🎮",
+"လစာ":"💰","အခြားဝင်ငွေ":"💸","အခြား":"✨"};
+function ensureState(){
+ S.catIcons=S.catIcons&&typeof S.catIcons==="object"?S.catIcons:{};
+ for(const c of CATS)if(!S.catIcons[c])S.catIcons[c]=CAT_ICON_DEFAULTS[c]||"✨";
+ S.iconRecents=Array.isArray(S.iconRecents)?S.iconRecents.slice(0,24):[];
+ S.tombstones=S.tombstones&&typeof S.tombstones==="object"?S.tombstones:{};
+ S.recurring=Array.isArray(S.recurring)?S.recurring:[];
+ S.catBudgets=S.catBudgets&&typeof S.catBudgets==="object"?S.catBudgets:{};
+ S.subcats=S.subcats&&typeof S.subcats==="object"?S.subcats:{};
+ S.homeHide=S.homeHide&&typeof S.homeHide==="object"?S.homeHide:{};
+ S.payday=Math.min(28,Math.max(1,Number(S.payday)||1));
+ S.profile=S.profile||{name:"han"};S.profile.avatar=S.profile.avatar||"✨";
+ if(typeof S.pin!=="string")S.pin=""}
+ensureState();
+function catIcon(c){return S.catIcons?.[c]||CAT_ICON_DEFAULTS[c]||"✨"}
+
+/* --- icon picker --- */
+let pickerTarget=null;
+function openIconPicker(kind,keyEnc){
+ pickerTarget={kind,key:decodeURIComponent(keyEnc),
+  sheetWasOpen:$("sheet").classList.contains("open")};
+ let cur=kind==="wallet"?(S.wallets.find(w=>w.id===pickerTarget.key)?.icon||"👛"):catIcon(pickerTarget.key);
+ let title=kind==="wallet"?(S.wallets.find(w=>w.id===pickerTarget.key)?.name||"ငွေအိတ်"):pickerTarget.key;
+ $("iconPickerBody").innerHTML=`
+ <button class="btn2 sheetClose" aria-label="ပိတ်ရန်" onclick="closeIconPicker()">✕</button>
+ <h2 style="margin-top:0">🎨 Icon ရွေးရန် — ${esc(title)}</h2>
+ <p class="mut">Animated emoji ${ICON_CATALOG.length} ခု · အုပ်စု ${ICON_GROUPS.length} ခု · မြန်မာ/English ရှာလို့ရပါတယ်</p>
+ <input id="iconSearch" type="search" placeholder="ရှာရန် — ဥပမာ ကော်ဖီ / coffee" aria-label="Icon ရှာရန်"
+  oninput="renderIconGrid(this.value,'${esc(cur)}')">
+ <div id="iconGridWrap"></div>
+ <label>ကိုယ်ပိုင် emoji ထည့်ရန်</label>
+ <div class="row"><input id="iconCustom" maxlength="16" placeholder="ဥပမာ 🦄" aria-label="ကိုယ်ပိုင် emoji">
+ <button class="btn" style="flex:none;width:auto;padding:12px 20px" onclick="pickCustomIcon()">သုံးရန်</button></div>
+ <p class="err" id="iconErr"></p>`;
+ $("iconPicker").classList.add("open");
+ renderIconGrid("",cur);
+ setTimeout(()=>$("iconSearch")?.focus(),60)}
+window.openIconPicker=openIconPicker;
+function iconBtnHtml(icon,cur){
+ return `<button type="button" class="${icon===cur?"cur":""}" data-icon="${esc(icon)}"
+  aria-label="${esc(icon)} ရွေးရန်"><span class="${icClass(icon)}">${esc(icon)}</span></button>`}
+window.renderIconGrid=function(q,cur){
+ q=(q||"").trim().toLowerCase();
+ let wrap=$("iconGridWrap");if(!wrap)return;
+ let html="";
+ if(!q&&S.iconRecents.length)html+=`<h2>🕒 မကြာသေးခင် သုံးခဲ့တာများ</h2>
+  <div class="iconGrid">${S.iconRecents.map(i=>iconBtnHtml(i,cur)).join("")}</div>`;
+ let any=false;
+ for(const[g]of ICON_GROUPS){
+  let items=ICON_CATALOG.filter(x=>x.group===g&&(!q||x.kw.includes(q)||x.icon.includes(q)));
+  if(!items.length)continue;any=true;
+  html+=`<h2>${esc(g)}</h2><div class="iconGrid">${items.map(x=>iconBtnHtml(x.icon,cur)).join("")}</div>`}
+ if(!any)html=`<div class="card mut empty"><span class="ico">🔍</span>ရှာတွေ့တာ မရှိပါ<br>စာလုံးပြောင်းပြီး ပြန်ရှာကြည့်ပါ</div>`;
+ wrap.innerHTML=html};
+$("iconPickerBody").addEventListener("click",e=>{
+ let b=e.target.closest("button[data-icon]");if(b)applyPickedIcon(b.dataset.icon)});
+function applyPickedIcon(icon){
+ if(!pickerTarget)return;
+ if(pickerTarget.kind==="wallet"){
+  let w=S.wallets.find(x=>x.id===pickerTarget.key);if(w)w.icon=icon}
+ else S.catIcons[pickerTarget.key]=icon;
+ S.iconRecents=[icon,...S.iconRecents.filter(i=>i!==icon)].slice(0,24);
+ let target={...pickerTarget};
+ closeIconPicker();save();render();
+ if(target.sheetWasOpen&&target.kind==="wallet")openWallet(target.key)}
+window.pickCustomIcon=function(){
+ let v=($("iconCustom").value||"").trim(),err=$("iconErr");
+ let grapheme=v;
+ try{let seg=new Intl.Segmenter(undefined,{granularity:"grapheme"});
+  grapheme=[...seg.segment(v)][0]?.segment||""}catch(e){}
+ if(!grapheme||grapheme.length>16||!/\p{Extended_Pictographic}/u.test(grapheme)){
+  err.textContent="Emoji တစ်ခု ထည့်ပါ (ဥပမာ 🦄)။";return}
+ applyPickedIcon(grapheme)};
+window.closeIconPicker=function(){$("iconPicker").classList.remove("open");pickerTarget=null};
+
+/* --- picker entry points: settings card, wallet sheet, category chips, tx rows --- */
+const _viewSetL=viewSet;
+viewSet=function(){_viewSetL();let extra=document.createElement("div");
+ extra.innerHTML=`<div class="card"><b>🎨 Icon များ (animated ${ICON_CATALOG.length} ခု)</b>
+ <p class="mut">ငွေအိတ် / အမျိုးအစား icon ကို နှိပ်ပြီး ချိန်းလို့ရပါတယ် — ရှာ၊ မကြာသေးခင် သုံးခဲ့တာ၊ ကိုယ်ပိုင် emoji ပါပါတယ်။</p>
+ <h2>👛 ငွေအိတ်များ</h2>
+ ${S.wallets.map(w=>`<button class="iconPickRow" onclick="openIconPicker('wallet','${encodeURIComponent(w.id)}')">
+  <span class="bigIc"><span class="${icClass(w.icon)}">${esc(w.icon)}</span></span>
+  <span>${esc(w.name)}</span><span style="margin-left:auto" class="mut">ချိန်းရန် ›</span></button>`).join("")}
+ <h2>🏷️ အမျိုးအစားများ</h2><div class="catIconGrid">
+ ${CATS.map(c=>`<button class="iconPickRow" onclick="openIconPicker('cat','${encodeURIComponent(c)}')">
+  <span class="bigIc"><span class="${icClass(catIcon(c))}">${esc(catIcon(c))}</span></span>
+  <span>${esc(c)}</span></button>`).join("")}</div></div>
+ <div class="card"><b>☁️ Live Sync</b>
+ <p class="mut" id="liveStatusText">${esc(liveStatusText())}</p>
+ <label><input type="checkbox" style="width:auto;min-height:auto" ${liveEnabled()?"checked":""}
+  onchange="setLiveEnabled(this.checked)"> Live sync ဖွင့်ထားရန် (auto push/pull)</label>
+ <p class="mut">အကောင့်ဝင်ထားရင် ပြင်တာကို Cloud သို့ အလိုအလျောက် ပို့ပြီး တခြားစက်က ပြင်တာကို
+ ၂၅ စက္ကန့်တစ်ခါ polling နဲ့ ယူပါတယ် (Realtime မဟုတ်ပါ — status မှာ အမှန်အတိုင်း ပြပါတယ်)။
+ စာရင်းဖြည့်နေဆဲ form ပွင့်နေရင် update ကို စောင့်ထားပြီး form ပိတ်မှ ဝင်ပါမယ်။
+ နှစ်ဖက်လုံး တစ်ပြိုင်နက် ပြင်မိရင် merge လုပ်ပြီး တူညီတဲ့စာရင်းကိုပဲ ရွေးခိုင်းပါမယ် — အသံတိတ် overwrite မလုပ်ပါ။
+ API key တွေ sync မလုပ်ပါ။</p>
+ <button class="btn2" onclick="liveSyncNow()">အခုပဲ Sync လုပ်ရန်</button></div>`;
+ $("app").appendChild(extra);decorateIcons(extra)};
+const _openWalletL=openWallet;
+openWallet=function(id){_openWalletL(id);let w=S.wallets.find(x=>x.id===id);
+ let body=$("sheetBody");if(!w||!body||$("walletIconBtn"))return;
+ let row=document.createElement("div");
+ row.innerHTML=`<button class="iconPickRow" id="walletIconBtn"
+  onclick="openIconPicker('wallet','${encodeURIComponent(id)}')">
+  <span class="bigIc"><span class="${icClass(w.icon)}">${esc(w.icon)}</span></span>
+  <span>Icon ချိန်းရန်</span><span style="margin-left:auto" class="mut">${ICON_CATALOG.length} ခုထဲက ရွေးရန် ›</span></button>`;
+ let h=body.querySelector("h2");if(h)h.after(row);else body.prepend(row)};
+const _openAddL=openAdd;
+openAdd=function(type,wallet,date){_openAddL(type,wallet,date);
+ document.querySelectorAll("#sheetBody .chip").forEach(ch=>{
+  let name=ch.textContent.trim();
+  if(CATS.includes(name)&&!ch.dataset.iconDone){ch.dataset.iconDone="1";
+   ch.innerHTML=`<span class="${icClass(catIcon(name))}">${esc(catIcon(name))}</span> ${esc(name)}`}})};
+const _txRowL=txRow;
+txRow=function(t){let html=_txRowL(t);
+ if(t.cat&&CATS.includes(t.cat))
+  html=html.replace("<div><b>",`<div><span class="${icClass(catIcon(t.cat))}">${esc(catIcon(t.cat))}</span> <b>`);
+ return html};
+/* tombstones so live merge does not resurrect deletes */
+const _delTxL=delTx;
+delTx=function(id){S.tombstones.txs=S.tombstones.txs||{};S.tombstones.txs[id]=Date.now();_delTxL(id);save()};
+const _delRecL=window.delRec;
+if(_delRecL)window.delRec=id=>{S.tombstones.recurring=S.tombstones.recurring||{};
+ S.tombstones.recurring[id]=Date.now();_delRecL(id);save()};
+
+/* --- live sync engine (polling fallback, honest status) --- */
+const LIVE_POLL_MS=25000;
+let liveState={status:"off",detail:"",lastSync:0,busy:false,pendingRemote:null,
+ choiceRemote:null,conflict:null,pushTimer:null,started:false};
+function liveEnabled(){return localStorage.getItem("ngweLiveSyncEnabled")!=="0"}
+window.setLiveEnabled=function(on){
+ localStorage.setItem("ngweLiveSyncEnabled",on?"1":"0");
+ setLiveStatus(on?"idle":"off",on?"":"Live sync ပိတ်ထားပါတယ်");
+ if(on)liveSyncNow();render()};
+function deviceId(){let d=localStorage.getItem("ngweDeviceId");
+ if(!d){d="dev-"+Math.random().toString(36).slice(2,10);localStorage.setItem("ngweDeviceId",d)}return d}
+function liveMeta(){try{return JSON.parse(localStorage.getItem("ngweLiveSyncMeta")||"null")}catch(e){return null}}
+function setLiveMeta(m){if(m)localStorage.setItem("ngweLiveSyncMeta",JSON.stringify(m));
+ else localStorage.removeItem("ngweLiveSyncMeta")}
+function liveStatusText(){
+ if(!sbSession?.access_token)return"Login မဝင်ရသေးပါ — အကောင့်ဝင်ရင် Live sync အလိုအလျောက် စပါမယ်။";
+ if(!liveEnabled())return"Live sync ပိတ်ထားပါတယ်။";
+ let when=liveState.lastSync?" · နောက်ဆုံး sync "+yangon(liveState.lastSync):"";
+ switch(liveState.status){
+  case"syncing":return"Sync လုပ်နေဆဲ…"+when;
+  case"offline":return"Offline — အင်တာနက် ပြန်ရရင် အလိုအလျောက် sync လုပ်ပါမယ်။"+when;
+  case"error":return"Sync မရပါ: "+liveState.detail+when;
+  case"waiting":return"ရွေးချယ်ရန် စောင့်နေပါတယ် — Cloud / ဒီစက် / ပေါင်းမည် ရွေးပါ။"+when;
+  case"pending":return"တခြားစက်က update ရောက်နေပါတယ် — form ပိတ်ရင် ဝင်ပါမယ်။"+when;
+  case"synced":return"Synced · Polling (၂၅ စက္ကန့်တစ်ခါ စစ်)"+when;
+  default:return"Live sync အဆင်သင့်"+when}}
+function setLiveStatus(status,detail){
+ liveState.status=status;liveState.detail=detail||"";
+ let pill=$("livePill");
+ if(pill){let short={syncing:"☁️ Sync…",offline:"☁️ Offline",error:"☁️ Sync ⚠️",
+   waiting:"☁️ ရွေးရန်",pending:"☁️ Update ရှိ",synced:"☁️ Synced",off:"☁️ Off",idle:"☁️ Live"}[status]||"☁️ Live";
+  pill.textContent=short;pill.title=liveStatusText()}
+ let t=$("liveStatusText");if(t)t.textContent=liveStatusText()}
+function liveToast(msg){let t=$("liveToast");t.textContent=msg;t.style.display="block";
+ clearTimeout(liveToast._h);liveToast._h=setTimeout(()=>t.style.display="none",4200)}
+function showLiveBanner(html){let b=$("liveBanner");b.innerHTML=html;b.classList.add("open")}
+function hideLiveBanner(){$("liveBanner").classList.remove("open")}
+function formOpen(){return $("sheet").classList.contains("open")||
+ $("iconPicker").classList.contains("open")}
+async function sbFetchLive(path,opts={},retried){
+ try{return await sbFetch(path,opts)}
+ catch(e){
+  if(!retried&&sbSession?.refresh_token&&/401|jwt|token|expired/i.test(e.message)){
+   let r=await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+    headers:{apikey:SB_ANON,"Content-Type":"application/json"},
+    body:JSON.stringify({refresh_token:sbSession.refresh_token})});
+   let j=await r.json().catch(()=>null);
+   if(r.ok&&j?.access_token){sbSaveSession({access_token:j.access_token,
+     refresh_token:j.refresh_token||sbSession.refresh_token,user:j.user||sbSession.user});
+    return sbFetchLive(path,opts,true)}}
+  throw e}}
+async function liveRow(){
+ let rows=await sbFetchLive("/rest/v1/ai_studio_sync?select=data,updated_at&user_id=eq."+sbSession.user.id);
+ return rows&&rows[0]?rows[0]:null}
+async function livePush(row,dataOverride){
+ let data=dataOverride||safeDataOf(S),hash=dataHash(data);
+ let all=(row&&row.data&&typeof row.data==="object")?{...row.data}:{};
+ all.finance_web_v1={app:"ngwe-sayin-finance-web",version:2,
+  savedAt:new Date().toISOString(),deviceId:deviceId(),hash,data};
+ await sbFetchLive("/rest/v1/ai_studio_sync",{method:"POST",
+  headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+  body:JSON.stringify({user_id:sbSession.user.id,data:all,updated_at:new Date().toISOString()})});
+ setLiveMeta({userId:sbSession.user.id,hash});
+ liveState.lastSync=Date.now();setLiveStatus("synced")}
+function applyRemoteData(data,hash,notify){
+ let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+ S=normalize(JSON.parse(JSON.stringify(data)));
+ S.keys=keepKeys;S.activeKey=keepActive;if(keepPin)S.pin=keepPin;
+ ensureState();save();
+ if(hash)setLiveMeta({userId:sbSession.user.id,hash});
+ liveState.lastSync=Date.now();setLiveStatus("synced");
+ render();
+ if(notify)liveToast("☁️ တခြားစက်က update ရပြီ — လက်ကျန် ပြန်တွက်ထားပါတယ်")}
+function isEmptyish(d){return(!d.txs||!d.txs.length)&&(!d.debts||!d.debts.length)&&
+ (!d.recurring||!d.recurring.length)}
+async function resolveMerge(localData,remoteData,row,baseSide){
+ let{merged,conflicts}=mergeData(localData,remoteData,baseSide||"local");
+ if(!conflicts.length){
+  applyRemoteData(merged,null,false);
+  await livePush(row,safeDataOf(S));
+  liveToast("☁️ နှစ်ဖက် ပေါင်းပြီး sync လုပ်ပြီးပြီ");return}
+ liveState.conflict={merged,conflicts,row,idx:0,choices:{}};
+ setLiveStatus("waiting");showConflict()}
+function recSummary(coll,r){
+ if(!r)return"(ဖျက်ထားသည်)";
+ if(coll==="txs")return esc(r.note||r.cat||r.type)+" · "+fmt(r.amount||0)+" · "+esc(r.date||"");
+ if(coll==="wallets")return esc(r.icon||"")+" "+esc(r.name||"")+" · စဖွင့် "+fmt(r.opening||0);
+ if(coll==="debts")return esc(r.name||"")+" · "+fmt((r.amount||0)-(r.paid||0))+" ကျန်";
+ return esc(r.name||"")+" · "+fmt(r.amount||0)}
+function showConflict(){
+ let st=liveState.conflict;if(!st)return;
+ let c=st.conflicts[st.idx];
+ let label={txs:"စာရင်း",wallets:"ငွေအိတ်",debts:"အကြွေး",recurring:"ပုံမှန်စာရင်း"}[c.coll]||c.coll;
+ $("liveModalBody").innerHTML=`<h2 style="margin-top:0">⚠️ နှစ်ဖက်လုံး ပြင်ထားတဲ့ ${label}</h2>
+ <p class="mut">${st.idx+1} / ${st.conflicts.length} — ဘယ်ဘက်ကို ထားမလဲ ရွေးပါ။ ဘယ်ဘက်ကိုမှ အသံတိတ် မဖျက်ပါ။</p>
+ <button class="iconPickRow" onclick="chooseConflict('local')"><span>📱 ဒီစက်<br><b>${recSummary(c.coll,c.local)}</b></span></button>
+ <button class="iconPickRow" onclick="chooseConflict('remote')"><span>☁️ Cloud<br><b>${recSummary(c.coll,c.remote)}</b></span></button>`;
+ $("liveModal").classList.add("open")}
+window.chooseConflict=async function(side){
+ let st=liveState.conflict;if(!st)return;
+ let c=st.conflicts[st.idx];
+ let chosen=side==="local"?c.local:c.remote;
+ let arr=st.merged[c.coll]||[];
+ let i=arr.findIndex(r=>String(r.id)===String(c.id));
+ if(chosen){if(i>=0)arr[i]=chosen;else arr.push(chosen)}
+ else if(i>=0)arr.splice(i,1);
+ st.merged[c.coll]=arr;st.idx++;
+ if(st.idx<st.conflicts.length){showConflict();return}
+ $("liveModal").classList.remove("open");
+ let row=st.row,merged=st.merged;liveState.conflict=null;
+ try{setLiveStatus("syncing");
+  applyRemoteData(merged,null,false);
+  await livePush(row,safeDataOf(S));
+  liveToast("☁️ ရွေးပြီးပြီ — ပေါင်းပြီး sync လုပ်ပြီးပြီ")}
+ catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
+function showChoice(remote,row){
+ liveState.choiceRemote={remote,row};setLiveStatus("waiting");
+ showLiveBanner(`<b>☁️ Live sync စတင်ရန် ရွေးပါ</b><br>
+ <span class="mut">ဒီစက်နဲ့ Cloud ဒေတာ မတူပါ။ လက်ကျန် မှန်တဲ့ဘက်ကို ရွေးပါ — မသေချာရင် «ပေါင်းမည်» က အလုံခြုံဆုံးပါ။</span>
+ <div class="row" style="margin-top:10px">
+ <button class="btn2" onclick="liveChoice('cloud')">☁️ Cloud</button>
+ <button class="btn2" onclick="liveChoice('device')">📱 ဒီစက်</button>
+ <button class="btn" onclick="liveChoice('merge')">🔀 ပေါင်းမည်</button></div>`)}
+window.liveChoice=async function(which){
+ let st=liveState.choiceRemote;if(!st)return;
+ liveState.choiceRemote=null;hideLiveBanner();
+ try{setLiveStatus("syncing");
+  if(which==="cloud")applyRemoteData(st.remote.data,st.remote.hash||dataHash(st.remote.data),true);
+  else if(which==="device")await livePush(st.row);
+  else await resolveMerge(safeDataOf(S),st.remote.data,st.row,"local")}
+ catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
+async function liveCycle(){
+ if(liveState.busy||liveState.choiceRemote||liveState.conflict)return;
+ if(!sbSession?.access_token){setLiveStatus("off");return}
+ if(!liveEnabled()){setLiveStatus("off");return}
+ if(!navigator.onLine){setLiveStatus("offline");return}
+ liveState.busy=true;setLiveStatus("syncing");
+ try{
+  let row=await liveRow();
+  let remote=row?.data?.finance_web_v1||null;
+  let localData=safeDataOf(S),localHash=dataHash(localData);
+  if(!remote||!remote.data){await livePush(row);return}
+  let remoteHash=remote.hash||dataHash(remote.data);
+  if(remoteHash===localHash){
+   setLiveMeta({userId:sbSession.user.id,hash:localHash});
+   liveState.lastSync=Date.now();setLiveStatus("synced");return}
+  let meta=liveMeta();
+  let baseline=meta&&meta.userId===sbSession.user.id?meta.hash:null;
+  if(!baseline){
+   if(isEmptyish(localData)&&!isEmptyish(remote.data)){
+    if(formOpen()){deferRemote(remote,remoteHash);return}
+    applyRemoteData(remote.data,remoteHash,true);return}
+   if(isEmptyish(remote.data)&&!isEmptyish(localData)){await livePush(row);return}
+   showChoice(remote,row);return}
+  let localChanged=localHash!==baseline,remoteChanged=remoteHash!==baseline;
+  if(!localChanged&&!remoteChanged){
+   liveState.lastSync=Date.now();setLiveStatus("synced");return}
+  if(localChanged&&!remoteChanged){await livePush(row);return}
+  if(remoteChanged&&!localChanged){
+   if(formOpen()){deferRemote(remote,remoteHash);return}
+   applyRemoteData(remote.data,remoteHash,true);return}
+  /* both changed: merge, never silent overwrite */
+  if(formOpen()){deferRemote(remote,remoteHash);return}
+  await resolveMerge(localData,remote.data,row,"local");
+ }catch(e){
+  setLiveStatus(navigator.onLine?"error":"offline",
+   e.message+" — table မရှိရင် README setup စစ်ပါ");
+ }finally{liveState.busy=false}}
+function deferRemote(remote,remoteHash){
+ liveState.pendingRemote={remote,remoteHash};setLiveStatus("pending");
+ showLiveBanner(`<b>☁️ တခြားစက်က update ရောက်နေပါတယ်</b><br>
+ <span class="mut">ဖြည့်နေဆဲ form မပျောက်အောင် စောင့်ထားပါတယ် — form ပိတ်ရင် အလိုအလျောက် ဝင်ပါမယ်။</span>
+ <div style="height:10px"></div>
+ <button class="btn" onclick="applyPendingRemote()">အခုပဲ ယူမည်</button>`)}
+window.applyPendingRemote=async function(){
+ let p=liveState.pendingRemote;if(!p)return;
+ liveState.pendingRemote=null;hideLiveBanner();
+ /* local may have changed while form was open: re-run cycle to merge safely */
+ setLiveMeta(liveMeta());liveCycle()};
+window.liveSyncNow=function(){liveCycle()};
+const _closeSheetL=closeSheet;
+closeSheet=function(){_closeSheetL();
+ if(liveState.pendingRemote)setTimeout(()=>window.applyPendingRemote(),80)};
+/* auto-push on meaningful local change (hash-gated; render/save alone won't loop) */
+const _saveL=save;
+save=function(){_saveL();
+ if(!sbSession?.access_token||!liveEnabled()||liveState.busy)return;
+ let meta=liveMeta();
+ if(meta&&meta.userId===sbSession.user.id&&meta.hash===dataHash(safeDataOf(S)))return;
+ clearTimeout(liveState.pushTimer);
+ liveState.pushTimer=setTimeout(()=>liveCycle(),1200)};
+/* login/logout hooks */
+const _syncAuthL=syncAuth;
+syncAuth=async function(signup){await _syncAuthL(signup);
+ if(sbSession?.access_token)setTimeout(()=>liveCycle(),300)};
+const _syncLogoutL=syncLogout;
+syncLogout=async function(){await _syncLogoutL();
+ liveState.pendingRemote=null;liveState.choiceRemote=null;
+ hideLiveBanner();setLiveStatus("off");render()};
+/* header status pill */
+(function(){
+ let header=document.querySelector("body>header");
+ if(header&&!$("livePill")){
+  let pill=document.createElement("button");
+  pill.id="livePill";pill.type="button";
+  pill.setAttribute("aria-label","Live sync အခြေအနေ — ဆက်တင်ဖွင့်ရန်");
+  pill.onclick=()=>{tab="set";render()};
+  let chip=$("profileChip");
+  if(chip)header.insertBefore(pill,chip);else header.appendChild(pill)}
+ setLiveStatus(sbSession?.access_token?(liveEnabled()?"idle":"off"):"off");
+ setInterval(()=>{if(document.visibilityState==="visible")liveCycle()},LIVE_POLL_MS);
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")liveCycle()});
+ window.addEventListener("online",()=>liveCycle());
+ window.addEventListener("offline",()=>setLiveStatus("offline"));
+ if(sbSession?.access_token&&liveEnabled())setTimeout(()=>liveCycle(),900);
+})();
+save();render();
+</script>
+
 </body></html>
