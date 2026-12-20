@@ -503,9 +503,16 @@ window.txDetail=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);if(!t)retu
  <div style="height:12px"></div><button class="btn" onclick="saveTxEdit('${ja(id)}')">သိမ်းရန်</button>
  <div style="height:10px"></div><button class="btn2" onclick="dupTx('${ja(id)}');closeSheet()">ပွားရန်</button>
  <div style="height:10px"></div><button class="btn2" onclick="delTx('${ja(id)}');closeSheet()">ဖျက်ရန်</button>`)};
-window.saveTxEdit=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);
- t.amount=Number($("eAmt").value)||t.amount;t.note=$("eNote").value.trim();t.date=$("eDate").value||t.date;
- let c=$("eCreated").value;if(c)t.created=new Date(c).getTime();closeSheet();render()};
+window.saveTxEdit=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);if(!t)return;
+ let amount=Number($("eAmt").value),date=$("eDate").value;
+ if(!Number.isFinite(amount)||amount<=0){alert("ပမာဏကို သုညထက်ကြီးအောင် ထည့်ပါ");return}
+ if(aDate(date)!==date){alert("ရက်စွဲ မှန်ကန်အောင် ရွေးပါ");return}
+ let linked=t.debtId?S.debts.find(x=>x.id===t.debtId):null;
+ if(linked){let next=(Number(linked.paid)||0)-Number(t.amount||0)+amount;
+  if(next<0||next>Number(linked.amount)){alert("ပြင်မည့်ပမာဏက အကြွေးကျန်ပမာဏကို ကျော်နေပါသည်");return}
+  linked.paid=next}
+ t.amount=amount;t.note=$("eNote").value.trim();t.date=date;
+ let c=$("eCreated").value;if(c&&Number.isFinite(new Date(c).getTime()))t.created=new Date(c).getTime();closeSheet();render()};
 /* calendar upgrades */
 const _viewCal0=viewCal;
 viewCal=function(){_viewCal0();let y=calCursor.getFullYear(),mo=calCursor.getMonth();

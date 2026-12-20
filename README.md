@@ -60,7 +60,7 @@ Money Manager features: payday month-start setting (home/budget/report/Nova use 
 - Nova safety `BLOCK_NONE` is kept per the owner's instruction. RLS: verify in the Supabase dashboard that `ai_studio_sync` policies restrict rows to `auth.uid() = user_id` (SQL above); this cannot be checked from the static source.
 
 ## Second audit fixes (2026-12-20)
-- Debt: name/amount validation, edit/delete, repayment creates a linked wallet income/expense transaction (negative/over-remaining rejected).
+- Debt: name/amount validation, edit/delete, repayment creates a linked wallet income/expense transaction (negative/over-remaining rejected). Editing a debt-linked transaction's amount adjusts the debt's paid total by the difference (rejected if it would go below 0 or above the debt amount).
 - Recurring: missed months prompt — add all missed or current only (gap recovery included).
 - Import (JSON/CSV): preview first, current data auto-downloaded as a pre-import backup before applying.
 - Income/expense remember separate category defaults.
