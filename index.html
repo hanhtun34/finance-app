@@ -606,4 +606,267 @@ sendNova=async function(){let q=$("novaIn").value.trim();
 render();
 </script>
 
+<style>
+/* Evening Space parity 2026-12-20: Money Manager + animated avatars/icons */
+@keyframes icBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes icPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@keyframes icBeat{0%,100%{transform:scale(1)}25%{transform:scale(1.28)}45%{transform:scale(1.05)}65%{transform:scale(1.22)}}
+@keyframes icWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}}
+@keyframes icSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes icBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-6px)}65%{transform:translateY(1px)}}
+@keyframes icFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.ic{display:inline-block;animation:icBob 2.2s ease-in-out infinite;will-change:transform}
+.ic-spin{animation:icSpin 5s linear infinite}.ic-beat{animation:icBeat 1.5s ease-in-out infinite}
+.ic-wiggle{animation:icWiggle 2s ease-in-out infinite;transform-origin:top center}
+.ic-pulse{animation:icPulse 2s ease-in-out infinite}.ic-sway{animation:icSway 2.6s ease-in-out infinite}
+.ic-bounce{animation:icBounce 1.9s ease-in-out infinite}.ic-float{animation:icFloat 3s ease-in-out infinite}
+nav button.on .ic{animation:icBounce 1.4s ease-in-out infinite;font-size:19px}
+.avDisc{display:inline-grid;place-items:center;border-radius:50%;color:#fff;flex:none}
+.avGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+.avPick{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:8px 2px;cursor:pointer;color:var(--tx);font-size:11px;min-height:64px}
+.avPick.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.avPick .avDisc{width:40px;height:40px;font-size:23px}
+.calcPad{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:8px}
+.calcPad button{min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--tx);font-weight:800;cursor:pointer}
+.creditInfo{display:block;margin-top:8px;font-size:12.5px;color:var(--mut);line-height:1.55;font-weight:400}
+@media(prefers-reduced-motion:reduce){.ic,.avDisc{animation:none!important}}
+</style>
+<script>
+"use strict";
+/* Evening parity: payday, sub-categories, recipient, credit card, calculator, avatars, animated icons */
+S.payday=Math.min(28,Math.max(1,Number(S.payday)||1));
+S.subcats=S.subcats&&typeof S.subcats==="object"?S.subcats:{};
+const SUB_DEFAULTS={"အစားအသောက်":["မနက်စာ","နေ့လယ်စာ","ညစာ","ကော်ဖီ"],"သွားလာရေး":["ကားခ","ဆီ","တက္ကစီ"],
+"ဈေးဝယ်":["အဝတ်အစား","အိမ်သုံးပစ္စည်း"],"ဘေလ်/ဝန်ဆောင်မှု":["ဖုန်းဘေလ်","အင်တာနက်","မီးဘေလ်"]};
+for(const k in SUB_DEFAULTS)if(!Array.isArray(S.subcats[k]))S.subcats[k]=[...SUB_DEFAULTS[k]];
+S.profile.avatar=S.profile.avatar||"✨";
+const AVATARS=[["🐉","နဂါး"],["🐱","ကြောင်"],["✨","Nova ကြယ်"],["🦉","ဇီးကွက်"],["🐼","ပန်ဒါ"],["⭐","ကြယ်"],["🦊","မြေခွေး"],["💰","ငွေအိတ်"],
+["🤖","စက်ရုပ်"],["👻","သရဲ"],["🚀","ဒုံးပျံ"],["🦄","ယူနီကွန်း"],["🦁","ခြင်္သေ့"],["🐳","ဝေလငါး"],["👑","သရဖူ"],["🔥","မီး"],
+["🐶","ခွေး"],["🐰","ယုန်"],["🐸","ဖား"],["🐵","မျောက်"],["🦋","လိပ်ပြာ"],["🌸","ပန်း"],["🍀","ကံကောင်း"],["🎧","သီချင်း"],
+["🎮","ဂိမ်း"],["📚","စာအုပ်"],["☕","ကော်ဖီ"],["🌙","လ"],["☀️","နေ"],["🌈","သက်တံ"],["⚡","လျှပ်စီး"],["💎","စိန်"],
+["🎩","ဦးထုပ်"],["🧙","မှော်ဆရာ"],["🦸","သူရဲကောင်း"],["🐯","ကျား"],["🐨","ကိုအာလာ"],["🦩","ဖလမင်ဂို"],["🐙","ရေဘဝဲ"],["🦀","ဂဏန်း"]];
+const AV_ANIM=["ic-bounce","ic-pulse","ic-float","ic-sway","ic-bob","ic-pulse","ic-bounce","ic-beat"];
+const AV_GRAD=["linear-gradient(135deg,#0e9f6e,#22d3ee)","linear-gradient(135deg,#a78bfa,#ec4899)","linear-gradient(135deg,#f59e0b,#ef4444)",
+"linear-gradient(135deg,#2563eb,#22d3ee)","linear-gradient(135deg,#10b981,#84cc16)","linear-gradient(135deg,#6366f1,#a78bfa)"];
+function avHtml(emoji,size){let i=Math.max(0,AVATARS.findIndex(a=>a[0]===emoji));
+ return `<span class="avDisc ${AV_ANIM[i%AV_ANIM.length]}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.62)}px;background:${AV_GRAD[i%AV_GRAD.length]}">${emoji}</span>`}
+/* --- payday period --- */
+function periodRange(ref){let now=ref||new Date(),pd=S.payday||1;
+ let start=new Date(now.getFullYear(),now.getMonth(),pd);
+ if(now.getDate()<pd)start=new Date(now.getFullYear(),now.getMonth()-1,pd);
+ let end=new Date(start.getFullYear(),start.getMonth()+1,pd-1);
+ const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+ return{start,end,startKey:key(start),endKey:key(end)}}
+function periodTx(){let r=periodRange();return S.txs.filter(t=>t.date>=r.startKey&&t.date<=r.endKey)}
+const _monthTx0=monthTx;
+monthTx=function(d){return d?_monthTx0(d):periodTx()};
+function periodLabel(){let r=periodRange();return S.payday>1?`လစရက် ${S.payday} ရက် · ${r.startKey} – ${r.endKey}`:"ပုံမှန်လ (1 ရက်မှ)"}
+/* --- animated icons --- */
+function icClass(e){if(e.includes("⚙")||e.includes("🔁"))return"ic ic-spin";
+ if(/[❤️💛💚💙🧡💜🩷]/.test(e))return"ic ic-beat";
+ if(e.includes("🔔"))return"ic ic-wiggle";
+ if(e.includes("✨")||e.includes("⭐")||e.includes("🌟"))return"ic ic-pulse";
+ if(e.includes("📅")||e.includes("📊")||e.includes("🧮"))return"ic ic-sway";
+ if(e.includes("👛")||e.includes("💰")||e.includes("💵"))return"ic ic-bounce";
+ return"ic"}
+const EMOJI_RE=/(\p{Extended_Pictographic}️?)/u;
+function decorateIcons(root){if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+  if(!n.nodeValue||!EMOJI_RE.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
+  if(n.parentElement.closest(".ic,.avDisc,script,style,textarea,input,select,option"))return NodeFilter.FILTER_REJECT;
+  return NodeFilter.FILTER_ACCEPT}});
+ let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const n of nodes){let m=n.nodeValue.match(EMOJI_RE);if(!m)continue;
+  let idx=n.nodeValue.indexOf(m[0]);
+  let before=n.nodeValue.slice(0,idx),after=n.nodeValue.slice(idx+m[0].length);
+  let span=document.createElement("span");span.className=icClass(m[0]);span.textContent=m[0];
+  let frag=document.createDocumentFragment();
+  if(before)frag.appendChild(document.createTextNode(before));
+  frag.appendChild(span);
+  if(after)frag.appendChild(document.createTextNode(after));
+  n.replaceWith(frag)}}
+/* --- render wrapper: avatar + icons + credit info + period label --- */
+const _renderE=render;
+render=function(){_renderE();
+ let chip=$("profileChip");
+ if(chip)chip.innerHTML=avHtml(S.profile.avatar,34)+`<span>${esc(S.profile.name||"han")}</span>`;
+ let novaBtn=document.querySelector("header .nova");
+ if(novaBtn)novaBtn.innerHTML=avHtml("✨",24)+" Nova";
+ let novaH=document.querySelector("#novaPanel header h1");
+ if(novaH)novaH.innerHTML=avHtml("✨",30)+" Nova";
+ if(tab==="home"){let first=document.querySelector("#app .card .mut");
+  if(first&&!first.innerHTML.includes("လစရက်"))first.innerHTML+=" · "+esc(periodLabel());
+  document.querySelectorAll(".wallet").forEach((el,i)=>{let w=S.wallets[i];
+   if(w&&w.kind==="credit"&&!el.querySelector(".creditInfo"))el.insertAdjacentHTML("beforeend",creditInfoHtml(w))})}
+ decorateIcons(document.body)};
+function creditDates(w){let now=new Date(),bd=Math.min(28,w.billingDay||1),dd=Math.min(28,w.dueDay||1);
+ let stmt=new Date(now.getFullYear(),now.getMonth(),bd);
+ if(stmt>now)stmt=new Date(now.getFullYear(),now.getMonth()-1,bd);
+ let nextStmt=new Date(stmt.getFullYear(),stmt.getMonth()+1,bd);
+ let due=new Date(stmt.getFullYear(),stmt.getMonth()+(dd>bd?0:1),dd);
+ if(due<new Date(now.getFullYear(),now.getMonth(),now.getDate())&&Math.max(0,-bal(w.id))===0)
+  due=new Date(nextStmt.getFullYear(),nextStmt.getMonth()+(dd>bd?0:1),dd);
+ const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+ return{stmt:key(stmt),nextStmt:key(nextStmt),due:key(due)}}
+function creditInfoHtml(w){let owed=Math.max(0,-bal(w.id)),d=creditDates(w);
+ let today=new Date();today.setHours(0,0,0,0);
+ let dueIn=Math.round((new Date(d.due)-today)/864e5);
+ let warn=owed>0&&dueIn<0?`🚨 ပေးရက်လွန် ${-dueIn} ရက်`:owed>0&&dueIn<=3?`🔔 ပေးရန် ${dueIn} ရက်သာ ကျန်`:"";
+ return `<span class="creditInfo">💳 Credit card${w.limit?` · limit ${fmt(w.limit)} · သုံးလို့ရသေး ${fmt(Math.max(0,w.limit-owed))}`:""}<br>
+ ပေးရန်ကျန် ${fmt(owed)} · statement ${d.stmt} · နောက် statement ${d.nextStmt}<br>ပေးရမယ့်ရက် ${d.due} ${warn}</span>`}
+/* --- tx row: subcat + recipient --- */
+const _txRowE=txRow;
+txRow=function(t){let html=_txRowE(t),extra="";
+ if(t.subcat)extra+=` · ${esc(t.cat||"")} > ${esc(t.subcat)}`;
+ if(t.recipient)extra+=` · 👤 ${esc(t.recipient)}`;
+ if(extra)html=html.replace("ထည့်ချိန်",esc(extra.replace(/^ · /,""))+" · ထည့်ချိန်");
+ return html};
+/* --- add form: calculator + subcat + recipient --- */
+let calcExpr="";
+window.calcKey=function(k){let disp=$("calcDisp");
+ if(k==="C")calcExpr="";else if(k==="⌫")calcExpr=calcExpr.slice(0,-1);
+ else if(k==="="){let v=calcEval(calcExpr);if(v!==null){$("aAmt").value=v;calcExpr=String(v)}}
+ else calcExpr+=k;
+ if(disp)disp.value=calcExpr};
+function calcEval(expr){if(!/^[0-9+\-*/.() ]+$/.test(expr)||!expr.trim())return null;
+ try{let v=Function('"use strict";return('+expr+")")();
+  return typeof v==="number"&&isFinite(v)?Math.round(v):null}catch(e){return null}}
+const _openAddE=openAdd;
+openAdd=function(type,wallet,date){_openAddE(type,wallet,date);calcExpr="";
+ let body=$("sheetBody");if(!body||$("calcDisp"))return;
+ let amt=$("aAmt");
+ if(amt){let wrap=document.createElement("div");
+  wrap.innerHTML=`<label>🧮 ပမာဏ calculator</label>
+  <input id="calcDisp" readonly placeholder="ဥပမာ 1500+2500" aria-label="Calculator">
+  <div class="calcPad">${["7","8","9","⌫","4","5","6","+","1","2","3","-","0","00","*","/","C","(",")","="]
+   .map(k=>`<button type="button" onclick="calcKey('${k}')">${k}</button>`).join("")}</div>`;
+  amt.after(wrap)}
+ let note=$("aNote");
+ if(note&&addType!=="transfer"){let subs=S.subcats[S.lastCat]||[];
+  let wrap=document.createElement("div");
+  wrap.innerHTML=`<label>အမျိုးအစားခွဲ (${esc(S.lastCat)})</label>
+  <div class="chips" id="subChips">${subs.map(s=>
+   `<button type="button" class="chip" onclick="pickSub(this,'${esc(s)}')">${esc(s)}</button>`).join("")}
+   <button type="button" class="chip" onclick="pickSub(this,'')">မခွဲပါ</button></div>
+  <input id="aSubcat" placeholder="အမျိုးအစားခွဲ အသစ် (ဥပမာ ကော်ဖီ)" style="margin-top:8px">
+  <label>👤 Recipient — ${addType==="income"?"ဘယ်သူ့ဆီက ရလဲ":"ဘယ်သူ့ကို ပေးလိုက်လဲ"}</label>
+  <input id="aRecipient" placeholder="အမည် / ဆိုင်">`;
+  note.before(wrap);window._subcat=""}
+ decorateIcons(body)};
+window.pickSub=function(btn,s){window._subcat=s;
+ document.querySelectorAll("#subChips .chip").forEach(c=>c.classList.remove("on"));btn.classList.add("on");
+ let inp=$("aSubcat");if(inp)inp.value=s};
+const _saveTxE=saveTx;
+saveTx=function(){let before=S.txs.length;
+ let sub=($("aSubcat")?.value||window._subcat||"").trim();
+ let recip=($("aRecipient")?.value||"").trim();
+ _saveTxE();
+ if(S.txs.length>before){let t=S.txs[S.txs.length-1];
+  if(sub){t.subcat=sub;
+   if(!S.subcats[t.cat])S.subcats[t.cat]=[];
+   if(!S.subcats[t.cat].includes(sub))S.subcats[t.cat].push(sub)}
+  if(recip)t.recipient=recip;
+  save();render()}};
+/* --- wallet sheet: credit card fields --- */
+const _openWalletE=openWallet;
+openWallet=function(id){_openWalletE(id);let w=S.wallets.find(x=>x.id===id);if(!w)return;
+ let btn=document.querySelector("#sheetBody .btn");if(!btn||$("wCredit"))return;
+ let wrap=document.createElement("div");
+ wrap.innerHTML=`<label><input type="checkbox" id="wCredit" style="width:auto;min-height:auto" ${w.kind==="credit"?"checked":""}> 💳 Credit card ငွေအိတ်</label>
+ <label>Card limit (ကျပ်)</label><input id="wLimit" type="number" value="${w.limit||""}">
+ <label>Statement / billing ရက် (1-28)</label><input id="wBilling" type="number" min="1" max="28" value="${w.billingDay||1}">
+ <label>ပေးရမယ့်ရက် (1-28)</label><input id="wDue" type="number" min="1" max="28" value="${w.dueDay||25}">
+ ${w.kind==="credit"?`<p>${creditInfoHtml(w)}</p>`:""}`;
+ btn.before(wrap);decorateIcons($("sheetBody"))};
+const _saveWalletE=saveWallet;
+saveWallet=function(id){let w=S.wallets.find(x=>x.id===id);
+ let credit=$("wCredit")?.checked,limit=Number($("wLimit")?.value)||0,
+  billing=Math.min(28,Math.max(1,Number($("wBilling")?.value)||1)),
+  due=Math.min(28,Math.max(1,Number($("wDue")?.value)||25));
+ _saveWalletE(id);
+ if(w){w.kind=credit?"credit":"";w.limit=limit;w.billingDay=billing;w.dueDay=due;save();render()}};
+/* --- settings: payday, avatars, subcats, add credit card --- */
+const _viewSetE=viewSet;
+viewSet=function(){_viewSetE();let extra=document.createElement("div");
+ extra.innerHTML=`
+ <div class="card"><b>📅 လစရက် (Payday month start)</b>
+ <p class="mut">လက်ရှိကာလ: ${esc(periodLabel())} — ပင်မ/ဘတ်ဂျက်/အစီရင်ခံစာ ဒီကာလအတိုင်း တွက်ပါတယ် (ပြက္ခဒိန်က ပုံမှန်လပါ)။</p>
+ <label>လစဉ် လအစရက် (1-28)</label>
+ <select id="paydaySel">${Array.from({length:28},(_,i)=>i+1).map(d=>
+  `<option value="${d}" ${S.payday===d?"selected":""}>${d} ရက်</option>`).join("")}</select>
+ <div style="height:10px"></div><button class="btn" onclick="S.payday=Number($('paydaySel').value);save();render()">လစရက် သိမ်းရန်</button></div>
+ <div class="card"><b>🎭 Profile Avatar (animated ${AVATARS.length} ခု)</b>
+ <p class="mut">နှိပ်ရွေးတာနဲ့ တန်းသိမ်းပြီး header profile မှာ animated ပေါ်ပါမယ်။</p>
+ <div class="avGrid">${AVATARS.map(a=>
+  `<button class="avPick ${S.profile.avatar===a[0]?"on":""}" onclick="pickAvatar('${a[0]}')" aria-label="${esc(a[1])}">${avHtml(a[0],40)}<br>${esc(a[1])}</button>`).join("")}</div></div>
+ <div class="card"><b>🍜 အမျိုးအစားခွဲများ</b>
+ ${Object.entries(S.subcats).map(([c,subs])=>`<p><b>${esc(c)}</b><br>${subs.map(s=>
+  `<button class="chip" onclick="delSubcat('${esc(c)}','${esc(s)}')" title="ဖျက်ရန်">${esc(s)} ✕</button>`).join(" ")||'<span class="mut">မရှိပါ</span>'}</p>`).join("")}
+ <label>အမျိုးအစား</label><select id="subCatSel">${CATS.map(c=>`<option>${c}</option>`).join("")}</select>
+ <label>အမျိုးအစားခွဲ အသစ်</label><input id="subNew" placeholder="ဥပမာ ကော်ဖီ">
+ <div style="height:10px"></div><button class="btn" onclick="addSubcat()">အမျိုးအစားခွဲ ထည့်ရန်</button></div>
+ <div class="card"><b>💳 Credit card အသစ်</b>
+ <label>Card အမည်</label><input id="ccName" placeholder="ဥပမာ KBZ Credit Card">
+ <label>Limit (ကျပ်)</label><input id="ccLimit" type="number">
+ <label>Statement ရက် (1-28)</label><input id="ccBilling" type="number" min="1" max="28" value="1">
+ <label>ပေးရမယ့်ရက် (1-28)</label><input id="ccDue" type="number" min="1" max="28" value="25">
+ <div style="height:10px"></div><button class="btn" onclick="addCreditCard()">Card ထည့်ရန်</button></div>`;
+ $("app").appendChild(extra)};
+window.pickAvatar=function(e){S.profile.avatar=e;save();render()};
+window.addSubcat=function(){let c=$("subCatSel").value,s=$("subNew").value.trim();
+ if(!s)return alert("အမျိုးအစားခွဲ အမည် ထည့်ပါ");
+ if(!S.subcats[c])S.subcats[c]=[];
+ if(!S.subcats[c].includes(s))S.subcats[c].push(s);save();render()};
+window.delSubcat=function(c,s){S.subcats[c]=(S.subcats[c]||[]).filter(x=>x!==s);save();render()};
+window.addCreditCard=function(){let name=$("ccName").value.trim();
+ if(!name)return alert("Card အမည် ထည့်ပါ");
+ S.wallets.push({id:"cc"+Date.now(),name,icon:"💳",opening:0,kind:"credit",
+  limit:Number($("ccLimit").value)||0,
+  billingDay:Math.min(28,Math.max(1,Number($("ccBilling").value)||1)),
+  dueDay:Math.min(28,Math.max(1,Number($("ccDue").value)||25))});
+ save();render()};
+/* --- report: recipient + subcat stats --- */
+const _viewReportE=viewReport;
+viewReport=function(){_viewReportE();
+ let list=periodTx(),byRec={},bySub={};
+ for(const t of list){if(t.recipient){byRec[t.recipient]=byRec[t.recipient]||{i:0,e:0};
+   if(t.type==="income")byRec[t.recipient].i+=t.amount;
+   if(t.type==="expense")byRec[t.recipient].e+=t.amount}
+  if(t.type==="expense"&&t.subcat){let k=(t.cat||"")+" > "+t.subcat;bySub[k]=(bySub[k]||0)+t.amount}}
+ let recs=Object.entries(byRec).sort((a,b)=>(b[1].e+b[1].i)-(a[1].e+a[1].i));
+ let subs=Object.entries(bySub).sort((a,b)=>b[1]-a[1]);
+ let extra=document.createElement("div");
+ extra.innerHTML=`<div class="card"><b>👤 Recipient အလိုက် (${esc(periodLabel())})</b>
+ ${recs.map(([n,v])=>`<p>${esc(n)} — <span class="neg">ပေး ${fmt(v.e)}</span> · <span class="pos">ရ ${fmt(v.i)}</span></p>`).join("")||'<p class="mut">Recipient ပါတဲ့ စာရင်း မရှိသေးပါ — စာရင်းထည့်ရာမှာ 👤 Recipient ဖြည့်ပါ။</p>'}</div>
+ <div class="card"><b>🍜 အမျိုးအစားခွဲ အလိုက် အသုံးစရိတ်</b>
+ ${subs.map(([n,v])=>`<p>${esc(n)} — ${fmt(v)}</p>`).join("")||'<p class="mut">အမျိုးအစားခွဲနဲ့ မှတ်ထားတာ မရှိသေးပါ။</p>'}</div>`;
+ $("app").appendChild(extra);decorateIcons(extra)};
+/* --- calendar: credit billing/due marks --- */
+const _viewCalE=viewCal;
+viewCal=function(){_viewCalE();
+ let credits=S.wallets.filter(w=>w.kind==="credit");
+ if(credits.length){document.querySelectorAll(".cal .d").forEach(cell=>{
+  let d=parseInt(cell.textContent);
+  if(credits.some(w=>w.billingDay===d||w.dueDay===d)){cell.classList.add("due");
+   cell.title=(cell.title?cell.title+" · ":"")+"💳 card statement/ပေးရက်"}});
+  let note=document.createElement("div");note.className="card";
+  note.innerHTML="<b>💳 Credit card ရက်များ</b>"+credits.map(w=>
+   `<p>${esc(w.name)} — statement လစဉ် ${w.billingDay} ရက် · ပေးရန် လစဉ် ${w.dueDay} ရက်</p>`).join("");
+  $("app").appendChild(note);decorateIcons(note)}};
+/* --- Nova context: period + recipient/subcat/credit --- */
+const _financeContextE=financeContext;
+financeContext=function(){let base=_financeContextE();
+ let byRec={},bySub={};
+ for(const t of periodTx()){if(t.recipient&&t.type==="expense")byRec[t.recipient]=(byRec[t.recipient]||0)+t.amount;
+  if(t.subcat&&t.type==="expense"){let k=(t.cat||"")+">"+t.subcat;bySub[k]=(bySub[k]||0)+t.amount}}
+ let credits=S.wallets.filter(w=>w.kind==="credit").map(w=>{
+  let d=creditDates(w);return `${w.name} ပေးရန်ကျန် ${fmt(Math.max(0,-bal(w.id)))}, ပေးရက် ${d.due}`});
+ return base+`; ကာလ ${periodLabel()}`+
+ (Object.keys(byRec).length?`; recipient အလိုက် ပေး `+Object.entries(byRec).map(([n,v])=>`${n} ${fmt(v)}`).join(", "):"")+
+ (Object.keys(bySub).length?`; အမျိုးအစားခွဲ `+Object.entries(bySub).map(([n,v])=>`${n} ${fmt(v)}`).join(", "):"")+
+ (credits.length?`; credit card: `+credits.join(", "):"")};
+save();render();
+</script>
+
 </body></html>
