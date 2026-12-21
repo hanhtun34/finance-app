@@ -69,3 +69,7 @@ Money Manager features: payday month-start setting (home/budget/report/Nova use 
 ## Drag-to-rearrange design (2026-12-20)
 - Home sections (balance, quick actions, wallets, recent, budget, chart) and wallet cards can be rearranged by long-pressing a card to enter edit mode (⠿ handles are hidden by default and only appear in edit mode, with a ✓ ပြီးပြီ button / 9-second auto-exit), then dragging a handle — touch and mouse, with keyboard arrows on the handle. Order is saved (home order syncs as a setting; wallet order is the wallet list order) and can be reset in Settings → 🧩 Design စီစဉ်မှု.
 - Nova safety BLOCK_NONE unchanged per owner instruction.
+
+## Receipt scan (2026-12-21)
+- Home «🧾 ပြေစာ Scan ဖတ်ရန်» button + collapsed scan panel in the new-transaction form (existing UI/UX otherwise unchanged). Camera or gallery pick (KBZPay/WavePay screenshots work), preview, then «AI နဲ့ ဖတ်ရန်» fills amount, merchant/recipient, date, category, wallet, note and items into the form for review — never auto-saves, and warns on a possible duplicate.
+- Unlike the Space (server extraction, no key needed, 50/day), the web version uses your own saved Gemini key(s) from Settings with Nova-style rotation. The photo is sent to Gemini only when «AI နဲ့ ဖတ်ရန်» is tapped and is never stored in the app, localStorage or sync.

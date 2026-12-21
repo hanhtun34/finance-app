@@ -2257,6 +2257,223 @@ document.addEventListener("click",e=>{
  if(e.target.closest&&e.target.closest(".walletDrag")){
   e.preventDefault();e.stopPropagation()}},{capture:true});
 
+
+/* Receipt scan (web parity with Finance Space, 2026-12-21): home button +
+   collapsed panel in the new-transaction form, existing UI/UX otherwise
+   unchanged. The photo is sent to Gemini ONLY when «AI နဲ့ ဖတ်ရန်» is tapped,
+   using han's own saved key(s) with the same rotation as Nova; the photo is
+   never stored in the app/localStorage/sync. Extracted fields only fill the
+   form for review — nothing is auto-saved. Nova BLOCK_NONE untouched. */
+/*RECEIPT-PURE-START*/
+function receiptDownscaleSize(w,h,max){
+ max=max||1600;if(!w||!h)return{w:0,h:0};
+ let s=Math.min(1,max/Math.max(w,h));
+ return{w:Math.max(1,Math.round(w*s)),h:Math.max(1,Math.round(h*s))}}
+function parseReceiptText(text){
+ let t=String(text||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+ let j=JSON.parse(t);
+ if(!j||typeof j!=="object")throw new Error("bad json");
+ let amt=Number(String(j.amount??"").replace(/[^0-9.]/g,""));
+ let date=/^\d{4}-\d{2}-\d{2}$/.test(j.date||"")?j.date:"";
+ let items=Array.isArray(j.items)?j.items.slice(0,30).map(x=>({
+  name:String(x?.name||"").slice(0,80),
+  amount:Number(String(x?.amount??"").replace(/[^0-9.]/g,""))||0})).filter(x=>x.name):[];
+ return{isReceipt:j.isReceipt!==false,
+  type:j.type==="income"?"income":"expense",
+  amount:isFinite(amt)&&amt>0?Math.round(amt):0,
+  merchant:String(j.merchant||"").slice(0,80).trim(),
+  date:date,time:String(j.time||"").slice(0,10),
+  category:String(j.category||"").trim(),
+  walletHint:String(j.walletHint||"").slice(0,40).trim(),
+  items:items,note:String(j.note||"").slice(0,200).trim(),
+  warning:String(j.warning||"").slice(0,200).trim()}}
+function receiptWalletMatch(wallets,hint){
+ let h=String(hint||"").toLowerCase();if(!h)return null;
+ let byName=wallets.find(w=>w.name&&h.includes(String(w.name).toLowerCase()));
+ if(byName)return byName.id;
+ if(/kbz|kpay/.test(h)){let w=wallets.find(w=>w.id==="kpay"||/kbz/i.test(w.name));if(w)return w.id}
+ if(/wave/.test(h)){let w=wallets.find(w=>w.id==="wave"||/wave/i.test(w.name));if(w)return w.id}
+ if(/cash|ငွေသား/.test(h)){let w=wallets.find(w=>w.id==="cash");if(w)return w.id}
+ if(/bank|ဘဏ်/.test(h)){let w=wallets.find(w=>w.id==="bank"||/ဘဏ်/.test(w.name));if(w)return w.id}
+ return null}
+function receiptIsDuplicate(txs,data){
+ if(!data||!data.amount||!data.date)return false;
+ let m=String(data.merchant||"").toLowerCase();
+ return txs.some(t=>t.amount===data.amount&&t.date===data.date&&
+  (!m||String(t.recipient||"").toLowerCase().includes(m)||
+   String(t.note||"").toLowerCase().includes(m)||
+   (t.recipient&&m.includes(String(t.recipient).toLowerCase()))))}
+/*RECEIPT-PURE-END*/
+window.__receiptPure={receiptDownscaleSize,parseReceiptText,receiptWalletMatch,receiptIsDuplicate};
+
+let _receipt={dataUrl:"",mime:"",base64:"",result:null,busy:false};
+function receiptReset(){_receipt={dataUrl:"",mime:"",base64:"",result:null,busy:false}}
+const _closeSheetReceipt=closeSheet;
+closeSheet=function(){receiptReset();_closeSheetReceipt()};
+
+(function(){let st=document.createElement("style");
+ st.textContent="#receiptPanel{margin:10px 0}#receiptPanel img{max-width:100%;max-height:260px;border-radius:12px;display:block;margin:10px auto}"+
+ "#receiptPanel .row{gap:10px}#receiptResult{margin-top:10px}#receiptMsg{min-height:20px}";
+ document.head.appendChild(st)})();
+
+function receiptPanelHtml(){
+ return `<div id="receiptWrap" style="margin:12px 0">
+ <button type="button" class="btn2" id="receiptToggle" aria-expanded="false" onclick="toggleReceiptPanel()">🧾 ပြေစာ Scan ဖတ်ရန် ▾</button>
+ <div id="receiptPanel" hidden>
+ <p class="mut">ကင်မရာနဲ့ ရိုက် ဒါမှမဟုတ် ပုံရွေးပါ (KBZPay/WavePay screenshot လည်း ရပါတယ်)။
+ «AI နဲ့ ဖတ်ရန်» နှိပ်မှသာ ပုံကို Gemini ဆီ ပို့ဖတ်ပါတယ် — ပုံကို app ထဲ မသိမ်းပါ။
+ ဆက်တင်ထဲက ကိုယ်ပိုင် Gemini key ကို သုံးပါတယ်။</p>
+ <div class="row">
+ <button type="button" class="btn2" onclick="$('receiptCam').click()">📷 ကင်မရာရိုက်ရန်</button>
+ <button type="button" class="btn2" onclick="$('receiptFile').click()">🖼️ ပုံရွေးရန်</button></div>
+ <input type="file" id="receiptCam" accept="image/*" capture="environment" hidden onchange="receiptPick(this)">
+ <input type="file" id="receiptFile" accept="image/*" hidden onchange="receiptPick(this)">
+ <div id="receiptPreview"></div>
+ <button type="button" class="btn" id="receiptReadBtn" disabled onclick="receiptRead()">AI နဲ့ ဖတ်ရန်</button>
+ <p id="receiptMsg" aria-live="polite"></p>
+ <div id="receiptResult"></div>
+ </div></div>`}
+function receiptRenderState(){
+ let prev=$("receiptPreview"),btn=$("receiptReadBtn");
+ if(prev)prev.innerHTML=_receipt.dataUrl?`<img src="${_receipt.dataUrl}" alt="ပြေစာ ပုံ">`:"";
+ if(btn)btn.disabled=!_receipt.base64||_receipt.busy;
+ if(_receipt.result)receiptShowResult(_receipt.result)}
+window.toggleReceiptPanel=function(force){
+ let p=$("receiptPanel"),t=$("receiptToggle");if(!p||!t)return;
+ let open=typeof force==="boolean"?force:p.hidden;
+ p.hidden=!open;t.setAttribute("aria-expanded",String(open));
+ t.textContent="🧾 ပြေစာ Scan ဖတ်ရန် "+(open?"▴":"▾");
+ if(open)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
+window.openReceiptScan=function(){openAdd("expense");toggleReceiptPanel(true)};
+
+const _openAddReceipt=openAdd;
+openAdd=function(type,wallet,date){
+ _openAddReceipt(type,wallet,date);
+ if((type||"expense")==="transfer")return;
+ let body=$("sheetBody");if(!body||$("receiptWrap"))return;
+ let seg=body.querySelector(".seg"),wrap=document.createElement("div");
+ wrap.innerHTML=receiptPanelHtml();
+ let node=wrap.firstElementChild;
+ if(seg)seg.after(node);else body.prepend(node);
+ receiptRenderState();
+ if(typeof decorateIcons==="function")decorateIcons(node)};
+const _viewHomeReceipt=viewHome;
+viewHome=function(){_viewHomeReceipt();
+ let quick=document.querySelector("#app .quick");
+ if(!quick||$("receiptHomeBtn"))return;
+ let b=document.createElement("button");
+ b.type="button";b.className="btn2";b.id="receiptHomeBtn";
+ b.style.gridColumn="1 / -1";
+ b.textContent="🧾 ပြေစာ Scan ဖတ်ရန်";
+ b.onclick=()=>openReceiptScan();
+ quick.appendChild(b)};
+
+function receiptMsg(text){let m=$("receiptMsg");if(m)m.textContent=text||""}
+window.receiptPick=async function(input){
+ let file=input.files&&input.files[0];input.value="";
+ if(!file)return;
+ if(!/^image\//.test(file.type)){receiptMsg("⚠️ ပုံဖိုင်ပဲ ရွေးပါ။");return}
+ if(file.size>15*1024*1024){receiptMsg("⚠️ ပုံက 15 MB ထက် ကြီးနေပါတယ် — သေးတဲ့ပုံ ရွေးပါ။");return}
+ receiptMsg("ပုံ ပြင်ဆင်နေပါတယ်…");
+ try{
+  let url=URL.createObjectURL(file);
+  let img=await new Promise((res,rej)=>{let i=new Image();
+   i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  let size=receiptDownscaleSize(img.naturalWidth,img.naturalHeight,1600);
+  let canvas=document.createElement("canvas");
+  canvas.width=size.w;canvas.height=size.h;
+  canvas.getContext("2d").drawImage(img,0,0,size.w,size.h);
+  URL.revokeObjectURL(url);
+  let dataUrl=canvas.toDataURL("image/jpeg",0.85);
+  _receipt={dataUrl:dataUrl,mime:"image/jpeg",
+   base64:dataUrl.split(",")[1]||"",result:null,busy:false};
+  receiptRenderState();
+  receiptMsg("ပုံ အဆင်သင့်ပါ — «AI နဲ့ ဖတ်ရန်» နှိပ်ပါ။");
+ }catch(e){receiptMsg("⚠️ ဒီပုံကို ဖွင့်လို့ မရပါ — JPG/PNG ပုံနဲ့ ထပ်စမ်းပါ။")}};
+function receiptShowResult(d){
+ let box=$("receiptResult");if(!box)return;
+ if(!d.isReceipt){box.innerHTML=`<div class="card">⚠️ ${esc(d.warning||"ဒီပုံက ပြေစာ မဟုတ်သလို ဖြစ်နေပါတယ် — form မှာ ဘာမှ မဖြည့်ထားပါ။")}</div>`;return}
+ let dup=receiptIsDuplicate(S.txs,d);
+ box.innerHTML=`<div class="card"><b>🧾 ဖတ်ပြီးပြီ — စစ်ပြင်ပြီးမှ သိမ်းရန် နှိပ်ပါ</b>
+ <p>${d.merchant?esc(d.merchant)+" · ":""}<b>${fmt(d.amount)}</b>${d.date?" · "+esc(d.date):""}${d.time?" "+esc(d.time):""}
+ ${d.category?"<br>အမျိုးအစား: "+esc(d.category):""}</p>
+ ${d.items.length?`<p class="mut">${d.items.map(x=>esc(x.name)+(x.amount?" — "+fmt(x.amount):"")).join("<br>")}</p>`:""}
+ ${dup?`<p>⚠️ ဒီပမာဏ/ရက်စွဲနဲ့ စာရင်း ရှိပြီးသား ဖြစ်နိုင်ပါတယ် (duplicate စစ်ပါ)။</p>`:""}
+ <p class="mut">အလိုအလျောက် မသိမ်းပါ — အောက်က form မှာ ဖြည့်ထားတာတွေ စစ်ပါ။</p></div>`}
+function receiptApply(d){
+ if(!d.isReceipt){receiptShowResult(d);return}
+ if(d.type!==addType){
+  openAdd(d.type,receiptWalletMatch(S.wallets,d.walletHint)||addWallet,d.date||null);
+  toggleReceiptPanel(true)}
+ if(d.amount&&$("aAmt"))$("aAmt").value=d.amount;
+ let wid=receiptWalletMatch(S.wallets,d.walletHint);
+ if(wid&&$("aWallet"))$("aWallet").value=wid;
+ let allowed=d.type==="income"?INCOME_CATS:EXPENSE_CATS;
+ if(d.category&&allowed.includes(d.category)){
+  S.lastCat=d.category;
+  if(d.type==="income")S.lastCatIncome=d.category;else S.lastCatExpense=d.category;
+  save();
+  document.querySelectorAll("#sheetBody .chip").forEach(ch=>{
+   let oc=ch.getAttribute("onclick")||"";
+   if(oc.includes("setLastCat"))
+    ch.classList.toggle("on",ch.textContent.trim().endsWith(d.category))})}
+ if(d.date&&$("aDate"))$("aDate").value=d.date;
+ if(d.merchant&&$("aRecipient"))$("aRecipient").value=d.merchant;
+ if($("aNote")){
+  let items=d.items.map(x=>x.name).join(", ");
+  $("aNote").value=(d.note||items).slice(0,200)}
+ _receipt.result=d;receiptShowResult(d);
+ receiptMsg("ဖြည့်ပြီးပြီ — စစ်ပြင်ပြီးမှ သိမ်းရန် နှိပ်ပါ။")}
+window.receiptRead=async function(){
+ if(_receipt.busy||!_receipt.base64)return;
+ if(!S.keys.length){
+  receiptMsg("⚠️ ဆက်တင် → Gemini (Nova) မှာ ကိုယ်ပိုင် Gemini key အရင် ထည့်ပေးပါ။");return}
+ _receipt.busy=true;receiptRenderState();
+ receiptMsg("AI ဖတ်နေပါတယ်…");
+ let cats=(addType==="income"?INCOME_CATS:EXPENSE_CATS).join(", ");
+ let prompt="Read this receipt or payment screenshot (Myanmar, amounts in MMK/Ks). "+
+  "Reply with ONLY a JSON object, no markdown: "+
+  '{"isReceipt":true,"type":"expense","amount":15500,"merchant":"shop name",'+
+  '"date":"YYYY-MM-DD","time":"HH:MM","category":"one of: '+cats+'",'+
+  '"walletHint":"KBZPay or WavePay or cash or bank or empty",'+
+  '"items":[{"name":"item","amount":1000}],"note":"","warning":""}. '+
+  "amount is the final total paid. type is income only if money was received. "+
+  "If the image is not a receipt/payment, set isReceipt false and explain in warning (Myanmar). "+
+  "Use empty string/0 for anything unreadable; never guess the total.";
+ let errs=[];
+ try{
+  for(let attempt=0;attempt<S.keys.length;attempt++){
+   let idx=(S.activeKey+attempt)%S.keys.length,last4=S.keys[idx].slice(-4);
+   try{
+    let ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),55000);
+    let r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+S.model+":generateContent",
+     {method:"POST",signal:ctl.signal,
+      headers:{"Content-Type":"application/json","x-goog-api-key":S.keys[idx]},
+      body:JSON.stringify({
+       contents:[{parts:[{text:prompt},
+        {inlineData:{mimeType:_receipt.mime,data:_receipt.base64}}]}],
+       generationConfig:{temperature:0,responseMimeType:"application/json"},
+       safetySettings:["HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH",
+        "HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_DANGEROUS_CONTENT"]
+        .map(c=>({category:c,threshold:"BLOCK_NONE"}))})})
+     .finally(()=>clearTimeout(timer));
+    let j=await r.json().catch(()=>({}));
+    if(r.ok){
+     S.activeKey=idx;save();
+     let text=j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+     receiptApply(parseReceiptText(text));return}
+    let detail=j.error?.message||("HTTP "+r.status);
+    if(r.status===404){receiptMsg("⚠️ Model မတွေ့ပါ (404): "+S.model+" — ဆက်တင်မှာ model ပြောင်းရွေးပါ။");return}
+    if(r.status===400){receiptMsg("⚠️ တောင်းဆိုချက် မမှန်ပါ (400): "+detail);return}
+    if(r.status===429)errs.push("••••"+last4+" quota ပြည့် (429)");
+    else if(r.status===401||r.status===403)errs.push("••••"+last4+" key မမှန်/ခွင့်မပြု ("+r.status+")");
+    else errs.push("••••"+last4+" HTTP "+r.status+": "+detail);
+   }catch(e){
+    if(e instanceof SyntaxError){receiptMsg("⚠️ AI အဖြေကို ဖတ်လို့ မရပါ — ထပ်စမ်းပါ။");return}
+    errs.push("••••"+last4+" "+(e.name==="AbortError"?"အချိန်ကုန် (55s)":"network မရပါ"))}}
+  receiptMsg("⚠️ Key အားလုံး မရပါ: "+errs.join(" · ")+" — ဆက်တင်မှာ key/model စစ်ပါ။");
+ }finally{_receipt.busy=false;receiptRenderState()}};
+
 save();render();
 </script>
 
