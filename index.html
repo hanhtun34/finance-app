@@ -1049,6 +1049,10 @@ function openIconPicker(kind,keyEnc){
  renderIconGrid("",cur);
  setTimeout(()=>$("iconSearch")?.focus(),60)}
 window.openIconPicker=openIconPicker;
+window.toggleIconSettings=function(btn){let b=$("iconSettingsBody");if(!b)return;
+ let open=b.style.display==="none";b.style.display=open?"":"none";
+ btn.setAttribute("aria-expanded",open?"true":"false");
+ btn.textContent=open?"✕ Icon ပိတ်ရန်":"🎨 Icon ပြောင်းရန်"};
 function iconBtnHtml(icon,cur){
  return `<button type="button" class="${icon===cur?"cur":""}" data-icon="${esc(icon)}"
   aria-label="${esc(icon)} ရွေးရန်"><span class="${icClass(icon)}">${esc(icon)}</span></button>`}
@@ -1090,6 +1094,8 @@ window.closeIconPicker=function(){$("iconPicker").classList.remove("open");picke
 const _viewSetL=viewSet;
 viewSet=function(){_viewSetL();let extra=document.createElement("div");
  extra.innerHTML=`<div class="card"><b>🎨 Icon များ (animated ${ICON_CATALOG.length} ခု)</b>
+ <button type="button" class="btn2" id="iconSettingsToggle" aria-expanded="false" onclick="toggleIconSettings(this)">🎨 Icon ပြောင်းရန်</button>
+ <div id="iconSettingsBody" style="display:none">
  <p class="mut">ငွေအိတ် / အမျိုးအစား icon ကို နှိပ်ပြီး ချိန်းလို့ရပါတယ် — ရှာ၊ မကြာသေးခင် သုံးခဲ့တာ၊ ကိုယ်ပိုင် emoji ပါပါတယ်။</p>
  <h2>👛 ငွေအိတ်များ</h2>
  ${S.wallets.map(w=>`<button class="iconPickRow" onclick="openIconPicker('wallet','${encodeURIComponent(w.id)}')">
@@ -1098,7 +1104,7 @@ viewSet=function(){_viewSetL();let extra=document.createElement("div");
  <h2>🏷️ အမျိုးအစားများ</h2><div class="catIconGrid">
  ${CATS.map(c=>`<button class="iconPickRow" onclick="openIconPicker('cat','${encodeURIComponent(c)}')">
   <span class="bigIc"><span class="${icClass(catIcon(c))}">${esc(catIcon(c))}</span></span>
-  <span>${esc(c)}</span></button>`).join("")}</div></div>
+  <span>${esc(c)}</span></button>`).join("")}</div></div></div>
  <div class="card"><b>☁️ Live Sync</b>
  <p class="mut" id="liveStatusText">${esc(liveStatusText())}</p>
  <label><input type="checkbox" style="width:auto;min-height:auto" ${liveEnabled()?"checked":""}
