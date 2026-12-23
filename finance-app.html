@@ -1,0 +1,2713 @@
+<!DOCTYPE html>
+<html lang="my"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ငွေစာရင်း</title>
+<meta name="theme-color" content="#0b3d2e">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Myanmar",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:86px}
+:root{--bg:#eef6f2;--card:#fff;--tx:#12211a;--mut:#5b6b62;--acc:#0e9f6e;--acc2:#0b3d2e;--bad:#e05252;--good:#159947;--line:#dce8e0}
+body[data-theme=navy]{--bg:#071426;--card:#0e2238;--tx:#e8f6ff;--mut:#9db8cc;--acc:#22d3ee;--acc2:#0e7490;--line:#1e3a52}
+body[data-theme=purple]{--bg:#17102b;--card:#241843;--tx:#f3efff;--mut:#b8a9d9;--acc:#a78bfa;--acc2:#6d28d9;--line:#3b2a66}
+body[data-theme=light]{--bg:#f6f7f9;--card:#fff;--tx:#171a1f;--mut:#68707c;--acc:#2563eb;--acc2:#1d4ed8;--line:#e3e6eb}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1}.nova{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:9px 16px;font-weight:700;cursor:pointer}
+main{max-width:760px;margin:auto;padding:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
+.big{font-size:34px;font-weight:800}.mut{color:var(--mut);font-size:13px}.row{display:flex;gap:10px}.row>*{flex:1}
+.pill{border-radius:14px;padding:12px}.inc{background:rgba(21,153,71,.13)}.exp{background:rgba(224,82,82,.13)}
+button{font:inherit}.btn{background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;cursor:pointer;width:100%}
+.btn2{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:700;cursor:pointer;width:100%}
+.quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:0 0 14px}
+.wallets{display:grid;grid-template-columns:1fr 1fr;gap:12px}.wallet{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;color:var(--tx);cursor:pointer}
+.wallet b{font-size:24px;display:block;margin-top:8px}h2{font-size:18px;margin:18px 0 10px}
+.tx{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.tx .amt{margin-left:auto;font-weight:800;text-align:right}.pos{color:var(--good)}.neg{color:var(--bad)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:var(--mut);font-size:11px;padding:6px 0;cursor:pointer}nav button.on{color:var(--acc);font-weight:800}
+nav .plus{background:var(--acc);color:#fff;border-radius:50%;width:48px;height:48px;font-size:26px;margin:-18px auto 0;display:block}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:none;align-items:flex-end}.sheet.open{display:flex}
+.sheet>div{background:var(--card);width:100%;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+label{font-size:13px;color:var(--mut);display:block;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.seg button{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-weight:700;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{border:1px solid var(--line);background:var(--bg);color:var(--tx);border-radius:999px;padding:8px 12px;cursor:pointer}
+.chip.on{background:var(--acc);color:#fff}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal div{padding:9px 2px;border-radius:10px;font-size:13px;min-height:42px}.cal .d{background:var(--bg);cursor:pointer}.cal .today{outline:2px solid var(--acc);font-weight:800}
+.cal .hol{color:var(--bad);font-weight:700}.dot{font-size:9px;display:block}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#novaPanel{position:fixed;inset:0;z-index:60;background:var(--card);display:none;flex-direction:column}#novaPanel.open{display:flex}
+#novaMsgs{flex:1;overflow:auto;padding:14px}.msg{max-width:88%;padding:11px 13px;border-radius:16px;margin:0 0 10px;white-space:pre-wrap;line-height:1.55}
+.msg.me{margin-left:auto;background:var(--acc);color:#fff}.msg.ai{background:var(--bg);border:1px solid var(--line)}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;z-index:70;background:#111;color:#fff;border-radius:14px;padding:13px;display:none;gap:10px;align-items:center}
+#toast button{margin-left:auto;background:none;border:0;color:#7dd3fc;font-weight:800}
+.mind{text-align:center}.mind .center{display:inline-block;background:var(--acc);color:#fff;border-radius:999px;padding:16px 22px;font-weight:800}
+.branch{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.node{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+@media(max-width:420px){.big{font-size:29px}.wallet b{font-size:20px}}
+
+/* profile/login/key audit 2026-12-20 */
+.profileChip{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:5px 12px 5px 5px;font-weight:700;cursor:pointer;max-width:42vw}
+.profileChip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.keyRow{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.keyRow input{width:22px;height:22px;min-height:22px;flex:none}.badge{background:var(--acc);color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800}
+.notice{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;line-height:1.6}
+.err{color:var(--bad);font-weight:700}.ok{color:var(--good);font-weight:700}
+/* UI/UX audit fixes 2026-12-20 */
+html{-webkit-text-size-adjust:100%}body{line-height:1.5;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font-size:16px}button{min-height:44px}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{min-height:60px;padding-top:calc(10px + env(safe-area-inset-top))}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nova{min-height:44px;padding:10px 18px;flex:none}.btn,.btn2{min-height:48px;padding:12px 10px;overflow-wrap:anywhere}
+main{padding:14px 14px 24px}.card{overflow:hidden}.big{overflow-wrap:anywhere;line-height:1.25}
+.row>*{min-width:0}.pill b{overflow-wrap:anywhere}.quick button{font-size:15px}
+.wallet{min-height:104px;min-width:0}.wallet b{overflow-wrap:anywhere;line-height:1.3}
+.tx{align-items:flex-start}.tx>div:first-child{min-width:0;overflow-wrap:anywhere}.tx .amt{flex:none;max-width:46%}
+.tx .chip{min-height:40px;margin-top:6px;padding:7px 10px}
+nav{min-height:72px}nav button{min-height:56px;min-width:0;padding:5px 1px;font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .plus{width:52px;height:52px;min-height:52px;line-height:52px;margin-top:-20px;box-shadow:0 4px 14px rgba(0,0,0,.22)}
+.sheet>div{max-height:94dvh;overscroll-behavior:contain}.sheetClose{float:right;width:44px;padding:8px;margin:-4px -4px 8px 8px}
+input,select,textarea{min-height:48px}.seg button{min-height:48px;padding:10px 6px;font-size:15px}
+.chip{min-height:44px;padding:9px 14px}.cal{gap:4px}.cal div{min-height:48px;padding:8px 1px;overflow:hidden}
+.cal .wd{font-size:11px;font-weight:800;min-height:34px}
+#novaPanel{height:100dvh}#novaMsgs{overscroll-behavior:contain}
+#sugg{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}#sugg .chip{flex:none}
+.novaInputRow{padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+#toast{bottom:calc(88px + env(safe-area-inset-bottom))}#toast button{min-height:44px;padding:8px}
+.empty{text-align:center;padding:28px 18px}.empty .ico{font-size:34px;display:block;margin-bottom:8px}
+@media(max-width:420px){.profileChip{padding:5px}.profileChip span:last-child{display:none}}
+@media(max-width:360px){main{padding:12px 10px 22px}.quick{gap:7px}.wallets{gap:9px}.wallet{padding:13px}nav button{font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style></head><body>
+<header><div style="font-size:24px">👛</div><h1>ငွေစာရင်း</h1><button class="profileChip" id="profileChip" aria-label="Profile နှင့် ဆက်တင်" onclick="tab='set';render()"></button><button class="nova" aria-label="Nova ဖွင့်ရန်" onclick="openNova()">✨ Nova</button></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sheetBody"></div></div>
+<div id="novaPanel">
+ <header><button class="btn2" style="width:44px" aria-label="Nova ပိတ်ရန်" onclick="closeNova()">✕</button><h1>✨ Nova</h1></header>
+ <div style="padding:10px 14px 0"><div class="seg" style="grid-template-columns:1fr 1fr">
+  <button id="modeFin" class="on" onclick="setMode('fin')">💰 ငွေကြေး</button>
+  <button id="modeGen" onclick="setMode('gen')">💬 အထွေထွေ</button></div>
+  <div class="chips" id="sugg" style="margin-top:10px"></div></div>
+ <div id="novaMsgs"></div>
+ <div class="novaInputRow" style="display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)">
+  <input id="novaIn" placeholder="Nova ကို မေးပါ…" onkeydown="if(event.key==='Enter')sendNova()">
+  <button class="btn" style="width:auto;padding:12px 18px" onclick="sendNova()">ပို့ရန်</button></div>
+</div>
+<div id="toast"><span id="toastTx"></span><button onclick="undoDel()">ပြန်ယူရန်</button></div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), fmt=n=>Math.round(n).toLocaleString("en-US")+" ကျပ်";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ja=v=>encodeURIComponent(String(v??""));
+const jd=v=>{try{return decodeURIComponent(String(v??""))}catch(e){return String(v??"")}};
+function yangonToday(){let p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ let o={};for(const x of p)o[x.type]=x.value;return `${o.year}-${o.month}-${o.day}`}
+function yangonDateKey(d){let p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d);
+ let o={};for(const x of p)o[x.type]=x.value;return `${o.year}-${o.month}-${o.day}`}
+function yangonDateTimeLocal(ts){let p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Yangon",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(ts));
+ let o={};for(const x of p)o[x.type]=x.value;return `${o.year}-${o.month}-${o.day}T${o.hour}:${o.minute}`}
+const CATS=["အစားအသောက်","သွားလာရေး","ဈေးဝယ်","ဘေလ်/ဝန်ဆောင်မှု","ကျန်းမာရေး","ပညာရေး","ဖျော်ဖြေရေး","လစာ","အခြားဝင်ငွေ","အခြား"];
+const HOL={"2025-01-01":"နှစ်သစ်ကူးနေ့","2025-01-04":"လွတ်လပ်ရေးနေ့","2025-02-12":"ပြည်ထောင်စုနေ့","2025-03-02":"တောင်သူလယ်သမားနေ့","2025-03-27":"တပ်မတော်နေ့","2025-05-01":"အလုပ်သမားနေ့","2025-07-19":"အာဇာနည်နေ့","2025-12-04":"အမျိုးသားနေ့","2025-12-25":"ခရစ္စမတ်နေ့",
+"2026-01-01":"နှစ်သစ်ကူးနေ့","2026-01-04":"လွတ်လပ်ရေးနေ့","2026-02-12":"ပြည်ထောင်စုနေ့","2026-03-02":"တောင်သူလယ်သမားနေ့","2026-03-27":"တပ်မတော်နေ့","2026-04-13":"သင်္ကြန်အကြို","2026-04-14":"သင်္ကြန်အကျ","2026-04-15":"သင်္ကြန်အကြတ်","2026-04-16":"သင်္ကြန်အတက်","2026-04-17":"နှစ်ဆန်း ၁ ရက်","2026-05-01":"အလုပ်သမားနေ့","2026-07-19":"အာဇာနည်နေ့","2026-12-04":"အမျိုးသားနေ့","2026-12-25":"ခရစ္စမတ်နေ့",
+"2027-01-01":"နှစ်သစ်ကူးနေ့","2027-01-04":"လွတ်လပ်ရေးနေ့","2027-02-12":"ပြည်ထောင်စုနေ့","2027-03-02":"တောင်သူလယ်သမားနေ့","2027-03-27":"တပ်မတော်နေ့","2027-05-01":"အလုပ်သမားနေ့","2027-07-19":"အာဇာနည်နေ့","2027-12-04":"အမျိုးသားနေ့","2027-12-25":"ခရစ္စမတ်နေ့"};
+const DEFAULTS={profile:{name:"han"},wallets:[{id:"cash",name:"ငွေသား",icon:"💵",opening:0},{id:"kpay",name:"KBZPay",icon:"📱",opening:0},
+ {id:"bank",name:"ဘဏ်အကောင့်",icon:"🏦",opening:0},{id:"wave",name:"WavePay",icon:"💛",opening:0}],
+ txs:[],debts:[],budget:0,theme:"emerald",model:"gemini-3.5-flash-lite",keys:[],activeKey:0,lastWallet:"kpay",lastCat:"အစားအသောက်"};
+function normalize(raw){let d=structuredClone(DEFAULTS);if(!raw||typeof raw!=="object")return d;
+ let x={...d,...raw,profile:{...d.profile,...(raw.profile||{})}};
+ if(!Array.isArray(x.wallets)||!x.wallets.length)x.wallets=d.wallets;
+ for(const k of["txs","debts","keys"])if(!Array.isArray(x[k]))x[k]=[];
+ x.keys=[...new Set(x.keys.filter(k=>typeof k==="string"&&k.trim()).map(k=>k.trim()))];
+ x.activeKey=Math.min(Math.max(0,Number(x.activeKey)||0),Math.max(0,x.keys.length-1));
+ if(!x.profile.name||typeof x.profile.name!=="string")x.profile.name="han";
+ return x}
+let S;try{S=normalize(JSON.parse(localStorage.getItem("ngweSayinWeb")||"null"))}catch(e){S=normalize(null)}
+let tab="home",calCursor=new Date(),novaMode="fin",novaHist=[],lastDeleted=null,reportView="month";
+let _saveErrShown=false;
+function save(){try{localStorage.setItem("ngweSayinWeb",JSON.stringify(S))}catch(e){
+  window._saveError=e;
+  if(!_saveErrShown){_saveErrShown=true;setTimeout(()=>{
+   if(confirm("⚠️ သိမ်းလို့ မရပါ — browser storage ပြည့်နေတာ/ပိတ်ထားတာ ဖြစ်နိုင်ပါတယ်။\nပြင်ထားတာတွေ မပျောက်အောင် backup JSON အခုပဲ ထုတ်မလား?"))
+    {try{exportData()}catch(_){}}
+   _saveErrShown=false},50)}
+  return false}
+ document.body.dataset.theme=S.theme==="emerald"?"":S.theme;return true}
+function bal(wid){let w=S.wallets.find(x=>x.id===wid),b=w?w.opening:0;
+ for(const t of S.txs){if(t.type==="income"&&t.wallet===wid)b+=t.amount;if(t.type==="expense"&&t.wallet===wid)b-=t.amount;
+ if(t.type==="transfer"&&t.wallet===wid)b-=t.amount;if(t.type==="transfer"&&t.to===wid)b+=t.amount}return b}
+function total(){return S.wallets.reduce((a,w)=>a+bal(w.id),0)}
+function monthTx(d=new Date()){return S.txs.filter(t=>{let x=new Date(t.date);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()})}
+function sums(list){let i=0,e=0;for(const t of list){if(t.type==="income")i+=t.amount;if(t.type==="expense")e+=t.amount}return{i,e,net:i-e}}
+function yangon(ts){return new Intl.DateTimeFormat("my-MM",{timeZone:"Asia/Yangon",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}).format(new Date(ts))}
+function wname(id){let w=S.wallets.find(x=>x.id===id);return w?w.icon+" "+w.name:id}
+const TABS=[["home","🏠","ပင်မ"],["list","☰","စာရင်း"],["debt","🤝","အကြွေး"],["add","+","ထည့်ရန်"],["cal","📅","ပြက္ခဒိန်"],["report","📊","အစီရင်ခံစာ"],["set","⚙️","ဆက်တင်"]];
+function render(){S=normalize(S);save();
+ let nm=S.profile.name.trim()||"han";
+ $("profileChip").innerHTML=`<span class="avatar">${esc(nm.slice(0,1).toUpperCase())}</span><span>${esc(nm)}</span>`;$("nav").innerHTML=TABS.map(t=>t[0]==="add"
+ ?`<button onclick="openAdd()"><span class="plus">+</span>${t[2]}</button>`
+ :`<button class="${tab===t[0]?"on":""}" onclick="tab='${t[0]}';render()">${t[1]}<br>${t[2]}</button>`).join("");
+ ({home:viewHome,list:viewList,debt:viewDebt,cal:viewCal,report:viewReport,set:viewSet}[tab]||viewHome)()}
+function txRow(t){let sign=t.type==="income"?"+":t.type==="expense"?"−":"⇄";
+ let cls=t.type==="income"?"pos":t.type==="expense"?"neg":"";
+ let sub=t.type==="transfer"?wname(t.wallet)+" → "+wname(t.to):wname(t.wallet);
+ return `<div class="tx"><div><div><b>${esc(t.note||t.cat||"ငွေလွှဲ")}</b></div>
+ <div class="mut">${esc(sub)} · ထည့်ချိန် ${yangon(t.created||t.date)}</div></div>
+ <div class="amt ${cls}">${sign}${fmt(t.amount)}<div><button class="chip" onclick="delTx('${ja(t.id)}')">ဖျက်</button>
+ <button class="chip" onclick="dupTx('${ja(t.id)}')">ပွား</button></div></div></div>`}
+function viewHome(){let m=sums(monthTx()),left=S.budget?S.budget-m.e:m.net;
+ let pct=S.budget?Math.min(100,m.e/S.budget*100):0;
+ $("app").innerHTML=`<div class="card"><div class="mut">စုစုပေါင်း လက်ကျန်ငွေ</div><div class="big">${fmt(total())}</div>
+ <div class="row" style="margin-top:12px"><div class="pill inc">ယခုလ ဝင်ငွေ<br><b class="pos">+${fmt(m.i)}</b></div>
+ <div class="pill exp">ယခုလ အသုံးစရိတ်<br><b class="neg">−${fmt(m.e)}</b></div></div>
+ <p>ဒီလ သုံးလို့ရသေးတာ: <b>${fmt(left)}</b></p>${S.budget?`<div class="bar"><i style="width:${pct}%"></i></div><div class="mut">ဘတ်ဂျက် ${fmt(S.budget)} ၏ ${Math.round(pct)}%</div>`:""}</div>
+ <div class="quick"><button class="btn2" onclick="openAdd('transfer')">⇄ ငွေလွှဲ</button>
+ <button class="btn2" onclick="openAdd('income')">↓ ဝင်ငွေ</button>
+ <button class="btn2" onclick="openAdd('expense')">↑ အသုံးစရိတ်</button></div>
+ <h2>👛 ငွေအိတ်များ</h2><div class="wallets">${S.wallets.map(w=>
+ `<button class="wallet" onclick="openWallet('${ja(w.id)}')">${esc(w.icon)} ${esc(w.name)}<b>${fmt(bal(w.id))}</b></button>`).join("")}</div>
+ <h2>🕒 နောက်ဆုံး စာရင်းများ</h2>${S.txs.slice().sort((a,b)=>b.created-a.created).slice(0,10).map(txRow).join("")||'<div class="card mut empty"><span class="ico">🧾</span>စာရင်း မရှိသေးပါ<br>+ နှိပ်ပြီး ပထမစာရင်း ထည့်ပါ</div>'}`}
+function viewList(){let q=window._q||"";let list=S.txs.filter(t=>!q||JSON.stringify(t).includes(q)).sort((a,b)=>b.created-a.created);
+ $("app").innerHTML=`<h2>စာရင်းများ</h2><input placeholder="ရှာရန်…" value="${esc(q)}" oninput="window._q=this.value;viewList();this.focus();this.setSelectionRange(99,99)" style="margin-bottom:12px">
+ ${list.map(txRow).join("")||'<div class="card mut empty"><span class="ico">🔍</span>ရှာတွေ့တာ မရှိပါ<br>စာလုံးပြောင်းပြီး ပြန်ရှာကြည့်ပါ</div>'}`}
+function delTx(id){id=jd(id);let i=S.txs.findIndex(t=>t.id===id);lastDeleted=S.txs[i];S.txs.splice(i,1);render();
+ $("toastTx").textContent="ဖျက်ပြီးပြီ";$("toast").style.display="flex";setTimeout(()=>$("toast").style.display="none",5000)}
+function undoDel(){if(lastDeleted){S.txs.push(lastDeleted);lastDeleted=null;$("toast").style.display="none";render()}}
+function dupTx(id){id=jd(id);let t={...S.txs.find(x=>x.id===id),id:"t"+Date.now(),created:Date.now()};S.txs.push(t);render()}
+function closeSheet(){$("sheet").classList.remove("open")}
+function openSheet(html){$("sheetBody").innerHTML=`<button class="btn2 sheetClose" aria-label="ပိတ်ရန်" onclick="closeSheet()">✕</button>`+html;$("sheet").classList.add("open")}
+let addType="expense",addWallet=null;
+function openAdd(type="expense",wallet=null,date=null){addType=type;addWallet=(wallet?jd(wallet):null)||S.lastWallet;
+ let freq=[...new Set(S.txs.filter(t=>t.cat).map(t=>t.cat))].slice(0,5);
+ openSheet(`<h2 style="margin-top:0">စာရင်း ထည့်ရန်</h2>
+ <div class="seg">${[["transfer","⇄ ငွေလွှဲ"],["income","↓ ဝင်ငွေ"],["expense","↑ အသုံးစရိတ်"]].map(x=>
+ `<button class="${addType===x[0]?"on":""}" onclick="openAdd('${x[0]}','${ja(addWallet)}')">${x[1]}</button>`).join("")}</div>
+ <label>ပမာဏ (ကျပ်)</label><input id="aAmt" type="number" inputmode="numeric" autofocus>
+ ${addType==="transfer"?`<label>ထွက်မည့် ငွေအိတ်</label><select id="aWallet">${wopts(addWallet)}</select>
+ <label>ဝင်မည့် ငွေအိတ်</label><select id="aTo">${wopts(S.wallets.find(w=>w.id!==addWallet)?.id)}</select>`
+ :`<label>${addType==="income"?"ဝင်မည့်":"သုံးမည့်"} ငွေအိတ်</label><select id="aWallet">${wopts(addWallet)}</select>
+ <label>အမျိုးအစား</label><div class="chips">${[...new Set([...freq,...CATS])].map(c=>
+ `<button class="chip ${S.lastCat===c?"on":""}" onclick="setLastCat('${ja(c)}')">${esc(c)}</button>`).join("")}</div>`}
+ <label>မှတ်ချက်</label><input id="aNote"><label>ရက်စွဲ</label>
+ <input id="aDate" type="date" value="${date||yangonToday()}">
+ <div style="height:14px"></div><button class="btn" onclick="saveTx()">သိမ်းရန်</button>`);
+ setTimeout(()=>$("aAmt")?.focus(),50)}
+function setLastCat(enc){S.lastCat=jd(enc);openAdd(addType,addWallet)}
+function wopts(sel){return S.wallets.map(w=>`<option value="${esc(w.id)}" ${w.id===sel?"selected":""}>${esc(w.icon)} ${esc(w.name)} (${fmt(bal(w.id))})</option>`).join("")}
+function saveTx(){let amt=Number($("aAmt").value);if(!amt||amt<=0)return alert("ပမာဏ ထည့်ပါ");
+ let t={id:"t"+Date.now(),type:addType,amount:amt,wallet:$("aWallet").value,cat:addType==="transfer"?"ငွေလွှဲ":S.lastCat,
+ note:$("aNote").value.trim(),date:$("aDate").value,created:Date.now()};
+ if(addType==="transfer"){t.to=$("aTo").value;if(t.to===t.wallet)return alert("အိတ်နှစ်ခု မတူရပါ")}
+ S.lastWallet=t.wallet;S.txs.push(t);closeSheet();render()}
+function openWallet(id){id=jd(id);let w=S.wallets.find(x=>x.id===id);
+ openSheet(`<h2 style="margin-top:0">ငွေအိတ် ပြင်ဆင်ရန်</h2>
+ <div class="quick"><button class="btn2" onclick="openAdd('transfer','${ja(id)}')">⇄ ငွေလွှဲ</button>
+ <button class="btn2" onclick="openAdd('income','${ja(id)}')">↓ ဝင်ငွေ</button>
+ <button class="btn2" onclick="openAdd('expense','${ja(id)}')">↑ အသုံးစရိတ်</button></div>
+ <label>ငွေအိတ်အမည်</label><input id="wName" value="${esc(w.name)}">
+ <label>စဖွင့် လက်ကျန် (MMK (ကျပ်))</label><input id="wOpen" type="number" value="${w.opening}">
+ <p>လက်ရှိ လက်ကျန်: <b>${fmt(bal(id))}</b></p>
+ <label>လက်ကျန်ညှိရန် — အစစ်လက်ကျန်</label><input id="wAdj" type="number" placeholder="${bal(id)}">
+ <div style="height:12px"></div><button class="btn" onclick="saveWallet('${ja(id)}')">သိမ်းရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="closeSheet()">ပိတ်ရန်</button>`)}
+function saveWallet(id){id=jd(id);let w=S.wallets.find(x=>x.id===id);w.name=$("wName").value.trim()||w.name;w.opening=Number($("wOpen").value)||0;
+ let adj=$("wAdj").value;if(adj!==""){let diff=Number(adj)-bal(id);
+ if(diff!==0)S.txs.push({id:"t"+Date.now(),type:diff>0?"income":"expense",amount:Math.abs(diff),wallet:id,
+ cat:"ညှိနှိုင်းမှု",note:"လက်ကျန်ညှိနှိုင်းမှု",date:yangonToday(),created:Date.now()})}
+ closeSheet();render()}
+function viewDebt(){let recv=S.debts.filter(d=>d.kind==="recv"),pay=S.debts.filter(d=>d.kind==="pay");
+ const card=d=>`<div class="card"><b>${esc(d.name)}</b> — ${fmt(d.amount-d.paid)} ကျန်
+ <div class="mut">ပြန်ဆပ်ရက် ${esc(d.due||"-")}</div><div style="height:8px"></div>
+ <button class="btn2" onclick="repay('${ja(d.id)}')">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</button></div>`;
+ $("app").innerHTML=`<h2>အကြွေး</h2><button class="btn" onclick="openDebt()">+ အကြွေး အသစ်</button>
+ <h2>ကိုယ့်ဆီက ချေးထားသူများ (ရရန်)</h2>${recv.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}
+ <h2>ကိုယ်ချေးထားသူများ (ပေးရန်)</h2>${pay.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}`}
+function openDebt(){openSheet(`<h2 style="margin-top:0">အကြွေး အသစ်</h2>
+ <label>အမျိုးအစား</label><select id="dKind"><option value="recv">ရရန် (ကိုယ့်ဆီက ချေးထား)</option>
+ <option value="pay">ပေးရန် (ကိုယ် ချေးထား)</option></select>
+ <label>အမည်</label><input id="dName"><label>ပမာဏ</label><input id="dAmt" type="number">
+ <label>ပြန်ဆပ်ရက်</label><input id="dDue" type="date"><div style="height:14px"></div>
+ <button class="btn" onclick="S.debts.push({id:'d'+Date.now(),kind:$('dKind').value,name:$('dName').value,amount:Number($('dAmt').value)||0,paid:0,due:$('dDue').value});closeSheet();render()">သိမ်းရန်</button>`)}
+function repay(id){id=jd(id);let d=S.debts.find(x=>x.id===id),a=prompt("ပမာဏ (ကျန် "+fmt(d.amount-d.paid)+")");
+ if(a){d.paid=Math.min(d.amount,d.paid+(Number(a)||0));render()}}
+function viewCal(){let y=calCursor.getFullYear(),mo=calCursor.getMonth();
+ let first=new Date(y,mo,1),days=new Date(y,mo+1,0).getDate(),start=(first.getDay()+6)%7;
+ let m=sums(monthTx(calCursor)),cells="";
+ for(let i=0;i<start;i++)cells+="<div></div>";
+ for(let d=1;d<=days;d++){let key=`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  let day=S.txs.filter(t=>t.date===key),s=sums(day),today=new Date().toDateString()===new Date(y,mo,d).toDateString();
+  cells+=`<div class="d ${today?"today":""} ${HOL[key]?"hol":""}" title="${esc(HOL[key]||"")}" onclick="calDay('${key}')">${d}
+  ${HOL[key]?'<span class="dot">🔴</span>':""}${s.i?'<span class="dot pos">●</span>':""}${s.e?'<span class="dot neg">●</span>':""}</div>`}
+ $("app").innerHTML=`<div class="row" style="align-items:center"><button class="btn2" onclick="calCursor.setMonth(calCursor.getMonth()-1);render()">‹</button>
+ <h2 style="text-align:center">${y} · ${mo+1} လ</h2>
+ <button class="btn2" onclick="calCursor.setMonth(calCursor.getMonth()+1);render()">›</button></div>
+ <div class="card"><div class="row" style="text-align:center"><div>ဝင်ငွေ<br><b class="pos">${fmt(m.i)}</b></div>
+ <div>အသုံးစရိတ်<br><b class="neg">${fmt(m.e)}</b></div><div>အသားတင်<br><b>${fmt(m.net)}</b></div></div></div>
+ <div class="card"><div class="cal">${["တနင်္လာ","အင်္ဂါ","ဗုဒ္ဓ","ကြာ","သောကြာ","စနေ","တနင်္ဂနွေ"].map(x=>`<div class="wd">${x}</div>`).join("")}${cells}</div>
+ <p class="mut">🔴 ပိတ်ရက် · ရက်နှိပ်ရင် အဲဒီရက် စာရင်းနဲ့ + ထည့်ရန် ပေါ်မယ်</p></div>`}
+function calDay(key){let list=S.txs.filter(t=>t.date===key);
+ openSheet(`<h2 style="margin-top:0">${key}${HOL[key]?" · "+esc(HOL[key]):""}</h2>
+ ${list.map(txRow).join("")||'<p class="mut">စာရင်း မရှိပါ</p>'}
+ <button class="btn" onclick="openAdd('expense',null,'${key}')">+ ဒီရက်အတွက် ထည့်ရန်</button>`)}
+function viewReport(){let m=sums(monthTx()),byCat={};
+ for(const t of monthTx())if(t.type==="expense")byCat[t.cat]=(byCat[t.cat]||0)+t.amount;
+ let cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]),max=cats[0]?.[1]||1;
+ let body="";
+ if(reportView==="mind")body=`<div class="card mind"><div class="center">လက်ကျန်<br>${fmt(total())}</div>
+  <div class="branch"><span class="node pos">ဝင်ငွေ ${fmt(m.i)}</span><span class="node neg">အသုံးစရိတ် ${fmt(m.e)}</span></div>
+  <div class="branch">${cats.map(c=>`<span class="node">${esc(c[0])}<br>${fmt(c[1])}</span>`).join("")}</div>
+  <div class="branch">${S.wallets.map(w=>`<span class="node">${esc(w.icon)} ${esc(w.name)}<br>${fmt(bal(w.id))}</span>`).join("")}</div></div>`;
+ else if(reportView==="year"){let rows=[];for(let i=0;i<12;i++){let d=new Date(new Date().getFullYear(),i,1),s=sums(monthTx(d));
+   rows.push(`<div class="tx"><span>${i+1} လ</span><span class="amt"><span class="pos">+${fmt(s.i)}</span> <span class="neg">−${fmt(s.e)}</span></span></div>`)}
+  body=rows.join("")}
+ else body=`<div class="card"><p>ယခုလ ဝင်ငွေ <b class="pos">${fmt(m.i)}</b> · အသုံးစရိတ် <b class="neg">${fmt(m.e)}</b> · အသားတင် <b>${fmt(m.net)}</b></p>
+  ${cats.map(c=>`<p>${esc(c[0])} — ${fmt(c[1])}</p><div class="bar"><i style="width:${c[1]/max*100}%"></i></div>`).join("")||'<p class="mut">အသုံးစရိတ် မရှိသေးပါ</p>'}</div>`;
+ $("app").innerHTML=`<h2>အစီရင်ခံစာ</h2><div class="chips" style="margin-bottom:12px">
+ ${[["month","လချုပ်"],["mind","🧠 Mind Map"],["year","နှစ်ချုပ်"]].map(x=>
+ `<button class="chip ${reportView===x[0]?"on":""}" onclick="reportView='${x[0]}';render()">${x[1]}</button>`).join("")}</div>${body}`}
+function viewSet(){$("app").innerHTML=`<h2>ဆက်တင်</h2>
+ <div class="card"><b>👤 Profile</b>
+ <label>အမည်</label><input id="profName" value="${esc(S.profile.name)}" maxlength="40" autocomplete="name">
+ <div style="height:10px"></div><button class="btn" onclick="saveProfile()">Profile သိမ်းရန်</button>
+ <p class="mut" id="profMsg"></p></div>
+ <div class="card"><b>☁️ Login / Cloud Sync</b>
+ <p class="mut">AI Studio နဲ့ account အတူတူပဲ သုံးလို့ရပါတယ်။ Login မဝင်ဘဲလည်း သုံးလို့ရပြီး sync က ရွေးချယ်ခွင့်ပါ။ API key တွေ sync မလုပ်ပါ။</p>
+ <div id="syncBox">${syncHtml()}</div></div>
+ <div class="card"><b>Theme</b><div class="chips" style="margin-top:10px">
+ ${[["emerald","အစိမ်း"],["navy","အပြာနက် Cyan"],["purple","ခရမ်း ည"],["light","အလင်း သန့်ရှင်း"]].map(x=>
+ `<button class="chip ${S.theme===x[0]?"on":""}" onclick="S.theme='${x[0]}';render()">${x[1]}</button>`).join("")}</div></div>
+ <div class="card"><b>လစဉ်ဘတ်ဂျက်</b><input id="bud" type="number" value="${S.budget||""}" style="margin:10px 0">
+ <button class="btn" onclick="S.budget=Number($('bud').value)||0;render()">သိမ်းရန်</button></div>
+ <div class="card"><b>Gemini (Nova)</b><p class="mut">Key ${S.keys.length} ခု သိမ်းထား${S.keys.length?` · သုံးနေသည် ••••${esc(S.keys[S.activeKey].slice(-4))}`:""} · ကိုယ်ပိုင် key သုံးပါတယ်၊ အပြင်မှာ မပြပါ</p><p id="keyMsg" aria-live="polite"></p>
+ <label>Model</label><select onchange="S.model=this.value;save()">
+ ${["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-4-hydrogen","gemini-helium","gemini-3.6-flash","gemini-3.1-flash-lite"].map(x=>
+ `<option ${S.model===x?"selected":""}>${x}</option>`).join("")}</select>
+ <label>Key အသစ် ထည့်ရန်</label><input id="newKey" type="password" autocomplete="off" placeholder="Gemini API key ကူးထည့်ပါ">
+ <div style="height:10px"></div><button class="btn" onclick="addKey()">Key သိမ်းရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="openKeyDrawer()">Key ဖျက်ရန်</button></div>
+ <div class="card"><b>ဒေတာ</b><div style="height:10px"></div>
+ <button class="btn2" onclick="exportData()">JSON ထုတ်ရန်</button><div style="height:10px"></div>
+ <label class="btn2" style="text-align:center">JSON သွင်းရန်<input type="file" accept=".json" hidden onchange="importData(this)"></label></div>`}
+
+/* Supabase sync login 2026-12-20 — same project as AI Studio, anon key only */
+const SB_URL="https://byhocfzwlbhzmkusnflx.supabase.co";
+const SB_ANON="sb_publishable_TTe0Edac7tcvgn77Kns6Vw_ix7AVHXY";
+let sbSession=null;try{sbSession=JSON.parse(localStorage.getItem("ngweSyncSession")||"null")}catch(e){}
+function sbSaveSession(x){sbSession=x;if(x)localStorage.setItem("ngweSyncSession",JSON.stringify(x));else localStorage.removeItem("ngweSyncSession")}
+function syncHtml(){
+ if(sbSession&&sbSession.access_token)return `<div class="notice">✅ Login ဝင်ထားသည်<br><b>${esc(sbSession.user?.email||"")}</b></div>
+ <div style="height:10px"></div><button class="btn" onclick="syncPush()">☁️ Cloud သို့ တင်ရန် (Push)</button>
+ <div style="height:10px"></div><button class="btn2" onclick="syncPull()">☁️ Cloud မှ ဆွဲရန် (Pull)</button>
+ <div style="height:10px"></div><button class="btn2" onclick="syncLogout()">Logout</button>
+ <p class="mut" id="syncMsg" aria-live="polite"></p>`;
+ return `<label>Email</label><input id="syncEmail" type="email" autocomplete="email" placeholder="email@example.com">
+ <label>Password</label><input id="syncPass" type="password" autocomplete="current-password" placeholder="Password">
+ <div style="height:10px"></div><button class="btn" onclick="syncAuth(false)">Login ဝင်ရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="syncAuth(true)">Account အသစ် ဖွင့်ရန် (Sign up)</button>
+ <p class="mut" id="syncMsg" aria-live="polite"></p>`}
+function syncMsg(t,err){let m=$("syncMsg");if(m)m.innerHTML=`<span class="${err?"err":"ok"}">${esc(t)}</span>`}
+async function sbFetch(path,opts={}){
+ let r=await fetch(SB_URL+path,{...opts,headers:{apikey:SB_ANON,"Content-Type":"application/json",
+ ...(sbSession?.access_token?{Authorization:"Bearer "+sbSession.access_token}:{}),...(opts.headers||{})}});
+ let tx=await r.text(),j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+ if(!r.ok)throw new Error(j?.msg||j?.message||j?.error_description||("HTTP "+r.status));
+ return j}
+async function syncAuth(signup){
+ let email=$("syncEmail").value.trim(),password=$("syncPass").value;
+ if(!email||!password)return syncMsg("Email နဲ့ password ထည့်ပါ။",1);
+ if(password.length<6)return syncMsg("Password အနည်းဆုံး 6 လုံး ထားပါ။",1);
+ syncMsg("ခဏစောင့်ပါ…");
+ try{
+  let j=await sbFetch(signup?"/auth/v1/signup":"/auth/v1/token?grant_type=password",
+   {method:"POST",body:JSON.stringify({email,password})});
+  if(signup&&!j.access_token){syncMsg("Account ဖွင့်ပြီးပြီ — email အတည်ပြုရန် လိုနိုင်ပါတယ်၊ ပြီးမှ Login ဝင်ပါ။");return}
+  sbSaveSession({access_token:j.access_token,refresh_token:j.refresh_token,user:j.user});
+  render();syncMsg("Login ဝင်ပြီးပြီ ✓");
+ }catch(e){syncMsg("မရပါ: "+e.message,1)}}
+async function syncLogout(){try{await sbFetch("/auth/v1/logout",{method:"POST"})}catch(e){}
+ sbSaveSession(null);render()}
+async function sbRow(){
+ let rows=await sbFetch("/rest/v1/ai_studio_sync?select=data,updated_at&user_id=eq."+sbSession.user.id);
+ return rows&&rows[0]?rows[0]:null}
+function financePayload(){let {keys,activeKey,...safe}=S;
+ return {app:"ngwe-sayin-finance-web",version:1,savedAt:new Date().toISOString(),data:safe}}
+async function syncPush(){
+ if(!confirm("လက်ရှိ ငွေစာရင်းကို Cloud သို့ တင်ပြီး အရင် cloud finance data ကို အစားထိုးမှာ သေချာလား? (API key မပါပါ၊ AI Studio data မထိပါ)"))return;
+ syncMsg("တင်နေသည်…");
+ try{
+  let row=await sbRow(),data=(row&&row.data&&typeof row.data==="object")?{...row.data}:{};
+  data.finance_web_v1=financePayload();
+  await sbFetch("/rest/v1/ai_studio_sync",{method:"POST",
+   headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+   body:JSON.stringify({user_id:sbSession.user.id,data,updated_at:new Date().toISOString()})});
+  syncMsg("Cloud သို့ တင်ပြီးပြီ ✓ "+yangon(Date.now()));
+ }catch(e){syncMsg("တင်မရပါ: "+e.message+" — table မရှိရင် README setup စစ်ပါ။",1)}}
+async function syncPull(){
+ syncMsg("ဆွဲနေသည်…");
+ try{
+  let row=await sbRow(),fin=row?.data?.finance_web_v1;
+  if(!fin||!fin.data){syncMsg("Cloud မှာ finance data မရှိသေးပါ — အရင် Push လုပ်ပါ။",1);return}
+  let when=fin.savedAt?yangon(fin.savedAt):"";
+  if(!confirm("Cloud finance data ("+when+") နဲ့ လက်ရှိဒေတာကို အစားထိုးမှာ သေချာလား? (API key တွေ မပျောက်ပါ)")){syncMsg("မဆွဲတော့ပါ။");return}
+  let keepKeys=S.keys,keepActive=S.activeKey;
+  S=normalize(fin.data);S.keys=keepKeys;S.activeKey=keepActive;render();
+  syncMsg("Cloud မှ ဆွဲပြီးပြီ ✓");
+ }catch(e){syncMsg("ဆွဲမရပါ: "+e.message,1)}}
+
+function saveProfile(){let v=$("profName").value.trim();if(!v){$("profMsg").innerHTML='<span class="err">အမည် ထည့်ပါ။</span>';return}
+ S.profile.name=v;render();let m=$("profMsg");if(m)m.innerHTML='<span class="ok">သိမ်းပြီးပြီ ✓</span>'}
+function addKey(){let v=$("newKey").value.trim(),m=$("keyMsg");
+ if(!v){m.innerHTML='<span class="err">Key အရင် ထည့်ပါ။</span>';return}
+ if(v.length<20||/\s/.test(v)){m.innerHTML='<span class="err">Key ပုံစံ မမှန်ပါ — အလွတ်မပါဘဲ အပြည့်အစုံ ကူးထည့်ပါ။</span>';return}
+ if(S.keys.includes(v)){m.innerHTML='<span class="err">ဒီ key ထည့်ပြီးသားပါ။</span>';$("newKey").value="";return}
+ S.keys.push(v);$("newKey").value="";render();
+ let m2=$("keyMsg");if(m2)m2.innerHTML='<span class="ok">Key သိမ်းပြီးပြီ ✓ (••••'+esc(v.slice(-4))+')</span>'}
+function openKeyDrawer(){openSheet(`<h2 style="margin-top:0">🔐 Key အံဆွဲ</h2>
+ <p class="mut">နောက်ဆုံး 4 လုံးသာ ပြထားပါတယ်။ ဖျက်ချင်တာ ရွေးပါ၊ သုံးချင်တဲ့ key ကို «သုံးရန်» နှိပ်ပါ။</p>
+ ${S.keys.map((k,i)=>`<div class="keyRow"><input type="checkbox" class="delKey" value="${i}" aria-label="••••${esc(k.slice(-4))} ဖျက်ရန် ရွေးရန်">
+ <span>••••${esc(k.slice(-4))}</span>${i===S.activeKey?'<span class="badge">သုံးနေသည်</span>':`<button class="chip" style="margin-left:auto" onclick="S.activeKey=${i};save();openKeyDrawer()">သုံးရန်</button>`}</div>`).join("")||'<p class="mut">Key မရှိပါ — ဆက်တင်မှာ အရင် ထည့်ပါ။</p>'}
+ <div style="height:8px"></div><button class="btn" onclick="delKeys()">ရွေးထားတာ ဖျက်ရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="closeSheet()">ပိတ်ရန်</button>`)}
+function delKeys(){let idx=[...document.querySelectorAll(".delKey:checked")].map(x=>Number(x.value));
+ if(!idx.length)return alert("ဖျက်ချင်တဲ့ key ကို အရင် ရွေးပါ။");
+ if(!confirm(idx.length+" ခု ဖျက်မှာ သေချာလား?"))return;
+ let active=S.keys[S.activeKey];
+ S.keys=S.keys.filter((_,i)=>!idx.includes(i));
+ S.activeKey=Math.max(0,S.keys.indexOf(active));closeSheet();render()}
+function exportData(){let {keys,activeKey,...safe}=S;
+ let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));
+ a.download="ngwe-sayin-backup.json";a.click();alert("Backup ထုတ်ပြီးပြီ — API key မပါပါ။")}
+function importData(inp){let f=inp.files[0];if(!f)return;
+ f.text().then(t=>{let raw;try{raw=JSON.parse(t)}catch(e){return alert("JSON ဖိုင် မမှန်ပါ — သွင်းလို့ မရပါ။")}
+ if(!raw||typeof raw!=="object"||(!Array.isArray(raw.txs)&&!Array.isArray(raw.wallets)))
+  return alert("ငွေစာရင်း backup ဖိုင် မဟုတ်ပါ — သွင်းလို့ မရပါ။");
+ if(!confirm("လက်ရှိဒေတာကို backup နဲ့ အစားထိုးမှာ သေချာလား? (API key တွေ မပျောက်ပါ)"))return;
+ let keepKeys=S.keys,keepActive=S.activeKey;S=normalize(raw);S.keys=keepKeys;S.activeKey=keepActive;render();
+ alert("သွင်းပြီးပြီ ✓")}).catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"));inp.value=""}
+const SUGG={fin:["ဒီလ အသုံးစရိတ် အကျဉ်းချုပ်","ဘယ် category အများဆုံးသုံးလဲ","budget အကြံပေး","စုငွေ တိုးအောင် ဘယ်လိုလုပ်ရမလဲ","လက်ကျန်/အကြွေး အခြေအနေ"],
+gen:["ဒီနေ့ စိတ်ဝင်စားစရာ အချက်တစ်ခု ပြောပြပါ","မြန်မာစာ စာလုံးပေါင်း စစ်ပေးပါ"]};
+function openNova(){$("novaPanel").classList.add("open");setMode(novaMode);
+ if(!novaHist.length)addMsg("ai","မင်္ဂလာပါ "+(S.profile.name||"han")+"၊ Nova ပါ။ ငွေကြေးကော အထွေထွေကော မေးလို့ရပါတယ်။")}
+function closeNova(){$("novaPanel").classList.remove("open")}
+function setMode(m){novaMode=m;$("modeFin").classList.toggle("on",m==="fin");$("modeGen").classList.toggle("on",m==="gen");
+ $("sugg").innerHTML=SUGG[m].map(s=>`<button class="chip" onclick="$('novaIn').value='${s}';sendNova()">${s}</button>`).join("")}
+function addMsg(who,text){let d=document.createElement("div");d.className="msg "+who;d.textContent=text;
+ $("novaMsgs").appendChild(d);$("novaMsgs").scrollTop=1e9;return d}
+function financeContext(){let m=sums(monthTx()),byCat={};
+ for(const t of monthTx())if(t.type==="expense")byCat[t.cat]=(byCat[t.cat]||0)+t.amount;
+ return `တိကျသော ကိန်းဂဏန်းများ (ဒါတွေကိုသာ သုံးပါ၊ မခန့်မှန်းပါနှင့်): စုစုပေါင်းလက်ကျန် ${fmt(total())}; `+
+ S.wallets.map(w=>`${w.name} ${fmt(bal(w.id))}`).join(", ")+
+ `; ယခုလ ဝင်ငွေ ${fmt(m.i)}, အသုံးစရိတ် ${fmt(m.e)}, အသားတင် ${fmt(m.net)}; category အလိုက် `+
+ Object.entries(byCat).map(c=>`${c[0]} ${fmt(c[1])}`).join(", ")+
+ `; အကြွေး ရရန် ${fmt(S.debts.filter(d=>d.kind==="recv").reduce((a,d)=>a+d.amount-d.paid,0))}, ပေးရန် ${fmt(S.debts.filter(d=>d.kind==="pay").reduce((a,d)=>a+d.amount-d.paid,0))}`}
+async function sendNova(){let q=$("novaIn").value.trim();if(!q)return;
+ if(!S.keys.length){addMsg("ai","ဆက်တင် → Gemini (Nova) မှာ ကိုယ်ပိုင် Gemini key အရင် ထည့်ပေးပါ။");return}
+ if(novaMode==="fin"&&!confirm("Nova ဆီ ပို့မယ့် အကျဉ်းချုပ်:\n\n"+financeContext()+"\n\nပို့မလား?"))return;
+ $("novaIn").value="";addMsg("me",q);let wait=addMsg("ai","စဉ်းစားနေပါတယ်…");
+ let prompt=(novaMode==="fin"?financeContext()+"\n\n":"")+"မြန်မာလို ဖြေပါ။ မေးခွန်း: "+q;
+ let errs=[];
+ for(let attempt=0;attempt<S.keys.length;attempt++){
+  let idx=(S.activeKey+attempt)%S.keys.length,last4=S.keys[idx].slice(-4);
+  try{let ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),55000);
+   let r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent`,
+   {method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","x-goog-api-key":S.keys[idx]},
+    body:JSON.stringify({contents:[{parts:[{text:prompt}]}],
+    safetySettings:["HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH","HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_DANGEROUS_CONTENT"]
+    .map(c=>({category:c,threshold:"BLOCK_NONE"}))})}).finally(()=>clearTimeout(timer));
+   let j=await r.json().catch(()=>({}));
+   if(r.ok){S.activeKey=idx;save();
+    wait.textContent=j.candidates?.[0]?.content?.parts?.map(p=>p.text).join("")||"အဖြေ မရပါ — ထပ်မေးကြည့်ပါ။";return}
+   let detail=j.error?.message||("HTTP "+r.status);
+   if(r.status===404){wait.textContent="Model မတွေ့ပါ (404): "+S.model+" — ဆက်တင်မှာ model ပြောင်းရွေးပါ။";return}
+   if(r.status===400){wait.textContent="တောင်းဆိုချက် မမှန်ပါ (400): "+detail;return}
+   if(r.status===429)errs.push("••••"+last4+" quota ပြည့် (429)");
+   else if(r.status===401||r.status===403)errs.push("••••"+last4+" key မမှန်/ခွင့်မပြု ("+r.status+")");
+   else errs.push("••••"+last4+" HTTP "+r.status+": "+detail);
+  }catch(e){errs.push("••••"+last4+" "+(e.name==="AbortError"?"အချိန်ကုန် (55s)":"network မရပါ"))}}
+ wait.textContent="Key အားလုံး မရပါ:\n"+errs.join("\n")+"\nဆက်တင်မှာ key/model စစ်ပါ။"}
+render();
+</script>
+<style>
+/* Space parity 2026-12-20 */
+body{font-size:14.5px}h2{font-size:17px}.card{border-radius:16px}
+.cal .posDay{background:rgba(21,153,71,.16)!important}.cal .negDay{background:rgba(224,82,82,.16)!important}
+.cal .due{box-shadow:inset 0 -3px 0 var(--acc)}
+.donut{width:170px;height:170px;border-radius:50%;margin:12px auto;display:grid;place-items:center}
+.donut>div{background:var(--card);width:104px;height:104px;border-radius:50%;display:grid;place-items:center;text-align:center;font-weight:800;padding:8px}
+.miniBars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:12px}
+.miniBars div{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%}
+.miniBars i{display:block;width:42%;border-radius:5px 5px 0 0;min-height:2px}
+#pinLock{position:fixed;inset:0;z-index:90;background:var(--bg);display:none;place-items:center;padding:20px}
+#pinLock.open{display:grid}.pinBox{width:min(360px,100%);text-align:center}
+.eyeBtn{float:right;background:var(--bg);border:1px solid var(--line);border-radius:50%;width:44px;height:44px}
+details.card summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.srcFig{display:none;margin-top:8px;font-size:12.5px;color:var(--mut);white-space:pre-wrap}
+</style>
+<div id="pinLock"><div class="card pinBox"><div style="font-size:40px">🔒</div><h2>ငွေစာရင်း</h2>
+<p class="mut">Screen lock PIN ထည့်ပါ<br><small>Screen lock သာဖြစ်ပြီး data encryption မဟုတ်ပါ</small></p><input id="pinIn" type="password" inputmode="numeric" maxlength="4" style="text-align:center;font-size:24px;letter-spacing:8px">
+<div style="height:12px"></div><button class="btn" onclick="unlockPin()">ဖွင့်ရန်</button><p class="err" id="pinMsg"></p></div></div>
+<script>
+"use strict";
+/* Space parity layer: recurring, budgets, CSV, PIN, charts, calendar+, Nova confirm card */
+S.recurring=Array.isArray(S.recurring)?S.recurring:[];
+S.catBudgets=S.catBudgets&&typeof S.catBudgets==="object"?S.catBudgets:{};
+S.pin=typeof S.pin==="string"?S.pin:"";S.hideBal=!!S.hideBal;
+S.homeHide=S.homeHide&&typeof S.homeHide==="object"?S.homeHide:{};
+const _save0=save;save=function(){_save0()};
+function applyRecurring(){let now=new Date(),changed=false;
+ for(const r of S.recurring){if(!r.active)continue;
+  let guard=0;while(guard++<24){let last=r.lastApplied?new Date(r.lastApplied):null;
+   let due=new Date(now.getFullYear(),now.getMonth(),Math.min(r.day||1,28));
+   if(due>now)break;if(last&&last>=due)break;
+   let key=yangonDateKey(due);
+   if(!S.txs.some(t=>t.recurringId===r.id&&t.date===key)){
+    S.txs.push({id:"t"+Date.now()+Math.random(),type:r.type,amount:r.amount,wallet:r.wallet,cat:r.cat,note:r.name,date:key,created:Date.now(),recurringId:r.id});changed=true}
+   r.lastApplied=key;break}}
+ if(changed)save()}
+applyRecurring();
+const MONTHS_MY=["ဇန်နဝါရီ","ဖေဖော်ဝါရီ","မတ်","ဧပြီ","မေ","ဇွန်","ဇူလိုင်","ဩဂုတ်","စက်တင်ဘာ","အောက်တိုဘာ","နိုဝင်ဘာ","ဒီဇင်ဘာ"];
+function prevMonthTx(){let d=new Date();d.setMonth(d.getMonth()-1);return monthTx(d)}
+function budgetCard(){let m=sums(monthTx());
+ if(!S.budget)return `<div class="card"><b>🎯 ယခုလ ဘတ်ဂျက်အခြေအနေ</b>
+ <p class="mut">ယခုလအတွက် ဘတ်ဂျက် မသတ်မှတ်ရသေးပါ။ ဆက်တင် → လစဉ်ဘတ်ဂျက်မှာ လစဉ် စုစုပေါင်းနဲ့ အမျိုးအစားအလိုက် သတ်မှတ်နိုင်ပါတယ် — 80% ရောက်ရင် သတိပေးပြီး 100% ကျော်ရင် အနီပြပါမယ်။</p></div>`;
+ let pct=Math.round(m.e/S.budget*100),warn=pct>=100?"🚨 ဘတ်ဂျက် ကျော်သွားပြီ":pct>=80?"⚠️ ဘတ်ဂျက် 80% ကျော်ပြီ":"";
+ return `<div class="card"><b>🎯 ယခုလ ဘတ်ဂျက်အခြေအနေ</b> <span class="mut">${pct}%</span>
+ <div class="bar" style="margin:10px 0"><i style="width:${Math.min(100,pct)}%;${pct>=100?"background:var(--bad)":""}"></i></div>
+ <div class="mut">သုံးပြီး ${fmt(m.e)} / ${fmt(S.budget)} · ကျန် ${fmt(S.budget-m.e)} ${warn}</div>
+ ${Object.entries(S.catBudgets).map(([c,b])=>{let spent=monthTx().filter(t=>t.type==="expense"&&t.cat===c).reduce((a,t)=>a+t.amount,0);
+  let p=b?Math.round(spent/b*100):0;return `<p>${esc(c)} — ${fmt(spent)} / ${fmt(b)} (${p}%) ${p>=100?"🚨":p>=80?"⚠️":""}</p>`}).join("")}</div>`}
+function chart6(){let rows=[],max=1;
+ for(let k=5;k>=0;k--){let d=new Date();d.setMonth(d.getMonth()-k);let s=sums(monthTx(d));rows.push({d,s});max=Math.max(max,s.i,s.e)}
+ return `<div class="card"><b>နောက်ဆုံး 6 လ ဝင်ငွေ / အသုံးစရိတ်</b>
+ <div class="miniBars">${rows.map(r=>`<div><i style="height:${Math.max(2,r.s.i/max*100)}%;background:var(--good)"></i><i style="height:${Math.max(2,r.s.e/max*100)}%;background:var(--bad)"></i></div>`).join("")}</div>
+ <div class="row" style="text-align:center;font-size:11px;color:var(--mut)">${rows.map(r=>`<span>${MONTHS_MY[r.d.getMonth()]}</span>`).join("")}</div>
+ <p class="mut"><span class="pos">■</span> ဝင်ငွေ <span class="neg">■</span> အသုံးစရိတ်</p></div>`}
+const _viewHome0=viewHome;
+viewHome=function(){_viewHome0();let app=$("app");
+ let eye=document.createElement("button");eye.className="eyeBtn";eye.textContent=S.hideBal?"🙈":"👁️";
+ eye.setAttribute("aria-label","လက်ကျန် ဝှက်/ပြ");eye.onclick=()=>{S.hideBal=!S.hideBal;render()};
+ app.querySelector(".card")?.prepend(eye);
+ if(S.hideBal)app.querySelectorAll(".big,.wallet b").forEach(e=>e.textContent="••••••");
+ let extra=document.createElement("div");
+ extra.innerHTML=(S.homeHide.budget?"":budgetCard())+(S.homeHide.chart?"":chart6());
+ app.appendChild(extra)};
+/* tx detail/edit via ⋯ */
+const _txRow0=txRow;
+txRow=function(t){return _txRow0(t).replace("</div></div>",
+ `<button class="chip" aria-label="အသေးစိတ်" onclick="txDetail('${ja(t.id)}')">⋯</button></div></div>`)};
+window.txDetail=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);if(!t)return;
+ openSheet(`<h2 style="margin-top:0">${esc(t.note||t.cat)}</h2>
+ <p><b>${t.type==="income"?"+":t.type==="expense"?"−":"⇄"}${fmt(t.amount)}</b></p>
+ <p class="mut">${esc(wname(t.wallet))}${t.to?" → "+esc(wname(t.to)):""} · ${esc(t.cat||"")}<br>
+ ရက်စွဲ ${esc(t.date)} · ထည့်ချိန် ${yangon(t.created||t.date)}</p>
+ <label>ပမာဏ</label><input id="eAmt" type="number" value="${t.amount}">
+ <label>မှတ်ချက်</label><input id="eNote" value="${esc(t.note||"")}">
+ <label>ရက်စွဲ</label><input id="eDate" type="date" value="${esc(t.date)}">
+ <label>ထည့်ခဲ့သည့်အချိန်</label><input id="eCreated" type="datetime-local" value="${yangonDateTimeLocal(t.created||Date.now())}">
+ <div style="height:12px"></div><button class="btn" onclick="saveTxEdit('${ja(id)}')">သိမ်းရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="dupTx('${ja(id)}');closeSheet()">ပွားရန်</button>
+ <div style="height:10px"></div><button class="btn2" onclick="delTx('${ja(id)}');closeSheet()">ဖျက်ရန်</button>`)};
+window.saveTxEdit=function(id){id=jd(id);let t=S.txs.find(x=>x.id===id);if(!t)return;
+ let amount=Number($("eAmt").value),date=$("eDate").value;
+ if(!Number.isFinite(amount)||amount<=0){alert("ပမာဏကို သုညထက်ကြီးအောင် ထည့်ပါ");return}
+ if(aDate(date)!==date){alert("ရက်စွဲ မှန်ကန်အောင် ရွေးပါ");return}
+ let linked=t.debtId?S.debts.find(x=>x.id===t.debtId):null;
+ if(linked){let next=(Number(linked.paid)||0)-Number(t.amount||0)+amount;
+  if(next<0||next>Number(linked.amount)){alert("ပြင်မည့်ပမာဏက အကြွေးကျန်ပမာဏကို ကျော်နေပါသည်");return}
+  linked.paid=next}
+ t.amount=amount;t.note=$("eNote").value.trim();t.date=date;
+ let c=$("eCreated").value;if(c&&Number.isFinite(new Date(c).getTime()))t.created=new Date(c).getTime();closeSheet();render()};
+/* calendar upgrades */
+const _viewCal0=viewCal;
+viewCal=function(){_viewCal0();let y=calCursor.getFullYear(),mo=calCursor.getMonth();
+ document.querySelectorAll(".cal .d").forEach(cell=>{
+  let d=parseInt(cell.textContent),key=`${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  let s=sums(S.txs.filter(t=>t.date===key));
+  if(s.i&&s.i>=s.e)cell.classList.add("posDay");else if(s.e)cell.classList.add("negDay");
+  if(S.debts.some(x=>x.due===key)||S.recurring.some(r=>r.active&&(r.day||1)===d))cell.classList.add("due")});
+ let m=sums(monthTx(calCursor)),p=sums(prevMonthTx());
+ let days=new Date(y,mo+1,0).getDate(),allow=S.budget?Math.round((S.budget-m.e)/Math.max(1,days-new Date().getDate()+1)):0;
+ let extra=document.createElement("div");
+ extra.innerHTML=`<details class="card"><summary>အရင်လနှင့် နှိုင်းယှဉ်ချက်</summary>
+ <p>ဝင်ငွေ ${fmt(m.i)} (အရင်လ ${fmt(p.i)})<br>အသုံးစရိတ် ${fmt(m.e)} (အရင်လ ${fmt(p.e)})<br>အသားတင် ${fmt(m.net)} (အရင်လ ${fmt(p.net)})</p></details>
+ ${S.budget?`<div class="card"><b>နေ့စဉ်သုံးခွင့်</b><p>${allow<0?"⚠️ လစဉ်ဘတ်ဂျက် ကျော်သုံးထားပါတယ်":fmt(allow)+" / ရက် ကျန်ရက်များအတွက်"}</p></div>`:""}
+ <div class="card"><b>ပိတ်ရက်များ</b>${Object.entries(HOL).filter(([k])=>k.startsWith(`${y}-${String(mo+1).padStart(2,"0")}`))
+ .map(([k,v])=>`<p>🔴 ${k} — ${esc(v)}</p>`).join("")||'<p class="mut">ဒီလ ပိတ်ရက် မရှိပါ</p>'}</div>`;
+ $("app").appendChild(extra)};
+/* report chart view */
+const _viewReport0=viewReport;
+viewReport=function(){if(reportView!=="chart"){_viewReport0();
+  let chips=document.querySelector("#app .chips");
+  if(chips&&!chips.innerHTML.includes("Chart"))chips.innerHTML+=
+   `<button class="chip" onclick="reportView='chart';render()">Chart အသေးစိတ်</button>`;return}
+ let m=sums(monthTx()),p=sums(prevMonthTx()),byCat={};
+ for(const t of monthTx())if(t.type==="expense")byCat[t.cat]=(byCat[t.cat]||0)+t.amount;
+ let cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+ let cols=["#0e9f6e","#22d3ee","#a78bfa","#f59e0b","#e05252","#64748b"],acc=0;
+ let grad=cats.length?cats.map((c,i)=>{let a=acc/m.e*360;acc+=c[1];return `${cols[i%6]} ${a}deg ${acc/m.e*360}deg`}).join(","):"#ccc 0 360deg";
+ let daily={};for(const t of monthTx())if(t.type==="expense")daily[t.date]=(daily[t.date]||0)+t.amount;
+ let dmax=Math.max(1,...Object.values(daily));
+ $("app").innerHTML=`<h2>အစီရင်ခံစာ</h2><div class="chips" style="margin-bottom:12px">
+ ${[["month","လချုပ်"],["chart","Chart အသေးစိတ်"],["mind","🧠 Mind Map"],["year","နှစ်ချုပ်"]].map(x=>
+ `<button class="chip ${reportView===x[0]?"on":""}" onclick="reportView='${x[0]}';render()">${x[1]}</button>`).join("")}</div>
+ <div class="card"><b>လချုပ် အစီရင်ခံစာ</b>
+ <p>ဝင်ငွေ ${fmt(m.i)} · အသုံးစရိတ် ${fmt(m.e)} · အသားတင် ${fmt(m.net)}<br>
+ စုဆောင်းနှုန်း ${m.i?Math.round(m.net/m.i*100):0}% · အရင်လ အသားတင် ${fmt(p.net)}</p>
+ <div class="donut" style="background:conic-gradient(${grad})"><div>အသုံးစရိတ်<br>${fmt(m.e)}</div></div>
+ ${cats.map((c,i)=>`<p><span style="color:${cols[i%6]}">■</span> ${esc(c[0])} — ${fmt(c[1])} (${m.e?Math.round(c[1]/m.e*100):0}%)</p>`).join("")}</div>
+ <div class="card"><b>နေ့အလိုက် အသုံးစရိတ်</b><div class="miniBars">
+ ${Object.entries(daily).sort().map(([d,v])=>`<div title="${d} ${fmt(v)}"><i style="height:${Math.max(2,v/dmax*100)}%;background:var(--bad)"></i></div>`).join("")||'<p class="mut">မရှိပါ</p>'}</div></div>
+ ${chart6()}
+ <div class="card"><b>ငွေအိတ် လက်ကျန်များ</b>${S.wallets.map(w=>`<p>${esc(w.icon)} ${esc(w.name)} — ${fmt(bal(w.id))}</p>`).join("")}</div>`};
+/* settings extras */
+const _viewSet0=viewSet;
+viewSet=function(){_viewSet0();let extra=document.createElement("div");
+ extra.innerHTML=`
+ <div class="card"><b>🔁 ပုံမှန်စာရင်း (Recurring)</b>
+ ${S.recurring.map(r=>`<p>${esc(r.name)} — ${fmt(r.amount)} · လစဉ် ${r.day} ရက် · ${r.active?"ဖွင့်ထား":"ပိတ်ထား"}
+ <button class="chip" onclick="toggleRec('${ja(r.id)}')">${r.active?"ပိတ်ရန်":"ဖွင့်ရန်"}</button>
+ <button class="chip" onclick="delRec('${ja(r.id)}')">ဖျက်</button></p>`).join("")||'<p class="mut">မရှိပါ</p>'}
+ <label>အမည်</label><input id="rName"><label>ပမာဏ</label><input id="rAmt" type="number">
+ <label>အမျိုးအစား</label><select id="rType"><option value="expense">အသုံးစရိတ်</option><option value="income">ဝင်ငွေ</option></select>
+ <label>ငွေအိတ်</label><select id="rWallet">${wopts(S.lastWallet)}</select>
+ <label>လစဉ် ရက် (1-28)</label><input id="rDay" type="number" min="1" max="28" value="1">
+ <div style="height:10px"></div><button class="btn" onclick="addRec()">Recurring ထည့်ရန်</button></div>
+ <div class="card"><b>🎯 အမျိုးအစား ဘတ်ဂျက်</b>
+ ${CATS.map(c=>`<label>${c}</label><input type="number" class="catBud" data-cat="${esc(c)}" value="${S.catBudgets[c]||""}">`).join("")}
+ <div style="height:10px"></div><button class="btn" onclick="saveCatBudgets()">သိမ်းရန်</button></div>
+ <div class="card"><b>👛 ငွေအိတ်များ</b>${S.wallets.map(w=>
+ `<p><button class="btn2" onclick="openWallet('${ja(w.id)}')">${esc(w.icon)} ${esc(w.name)} — ${fmt(bal(w.id))}</button></p>`).join("")}</div>
+ <div class="card"><b>🏠 ပင်မ ကတ် ပြရန်/ဝှက်ရန်</b>
+ <label><input type="checkbox" style="width:auto;min-height:auto" ${S.homeHide.budget?"":"checked"} onchange="S.homeHide.budget=!this.checked;save()"> ဘတ်ဂျက်ကတ်</label>
+ <label><input type="checkbox" style="width:auto;min-height:auto" ${S.homeHide.chart?"":"checked"} onchange="S.homeHide.chart=!this.checked;save()"> 6 လ Chart</label></div>
+ <div class="card"><b>📄 CSV</b><div style="height:10px"></div>
+ <button class="btn2" onclick="exportCsv()">CSV ထုတ်ရန်</button><div style="height:10px"></div>
+ <label class="btn2" style="text-align:center">CSV သွင်းရန်<input type="file" accept=".csv" hidden onchange="importCsv(this)"></label></div>
+ <div class="card"><b>🔒 Screen Lock (PIN)</b><p class="mut">${S.pin?"Screen lock ဖွင့်ထားပါတယ်":"Screen lock မရှိပါ"}<br>⚠️ ဒါက screen ကိုဖုံးတဲ့ lock သာဖြစ်ပြီး data encryption မဟုတ်ပါ — စက်�/browser storage ကို ဝင်ကြည့်နိုင်သူက data ကို မြင်နိုင်ပါတယ်။</p>
+ <label>PIN အသစ် (ဂဏန်း 4 လုံး)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="4">
+ <div style="height:10px"></div><button class="btn" onclick="setPin()">PIN သိမ်းရန်</button>
+ ${S.pin?'<div style="height:10px"></div><button class="btn2" onclick="S.pin=\'\';save();render()">PIN ဖယ်ရန်</button>':""}</div>`;
+ $("app").appendChild(extra)};
+window.toggleRec=id=>{id=jd(id);let r=S.recurring.find(x=>x.id===id);r.active=!r.active;applyRecurring();render()};
+window.delRec=id=>{id=jd(id);S.recurring=S.recurring.filter(x=>x.id!==id);render()};
+window.addRec=()=>{let amt=Number($("rAmt").value);if(!amt)return alert("ပမာဏ ထည့်ပါ");
+ S.recurring.push({id:"r"+Date.now(),name:$("rName").value.trim()||"ပုံမှန်စာရင်း",amount:amt,
+ type:$("rType").value,wallet:$("rWallet").value,cat:S.lastCat,day:Math.min(28,Math.max(1,Number($("rDay").value)||1)),active:true});
+ applyRecurring();render()};
+window.saveCatBudgets=()=>{S.catBudgets={};document.querySelectorAll(".catBud").forEach(i=>{
+ let v=Number(i.value);if(v>0)S.catBudgets[i.dataset.cat]=v});render()};
+window.exportCsv=()=>{let rows=[["date","type","amount","wallet","to","category","note","created"],
+ ...S.txs.map(t=>[t.date,t.type,t.amount,t.wallet,t.to||"",t.cat||"",t.note||"",t.created||""])];
+ let csv=rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(",")).join("\n");
+ let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
+ a.download="ngwe-sayin.csv";a.click()};
+window.importCsv=inp=>{let f=inp.files[0];if(!f)return;f.text().then(t=>{
+ let lines=t.trim().split(/\r?\n/).slice(1),n=0;
+ for(const line of lines){let c=line.split(",").map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"'));
+  if(c.length<4||!Number(c[2]))continue;
+  S.txs.push({id:"t"+Date.now()+n,type:c[1],amount:Number(c[2]),wallet:c[3],to:c[4]||undefined,
+  cat:c[5]||"အခြား",note:c[6]||"",date:c[0],created:Number(c[7])||Date.now()});n++}
+ render();alert(n+" ခု သွင်းပြီးပြီ ✓")});inp.value=""};
+window.setPin=()=>{let v=$("pinNew").value.trim();
+ if(!/^\d{4}$/.test(v))return alert("PIN ဂဏန်း 4 လုံး ထည့်ပါ");S.pin=v;save();render();alert("PIN သိမ်းပြီးပြီ ✓")};
+window.unlockPin=()=>{if($("pinIn").value===S.pin)$("pinLock").classList.remove("open");
+ else $("pinMsg").textContent="PIN မမှန်ပါ"};
+if(S.pin)$("pinLock").classList.add("open");
+/* Nova: 6 suggestions, in-panel confirm, source figures */
+SUGG.fin=["ဒီလ အသုံးစရိတ် အကျဉ်းချုပ်","ဘယ် category အများဆုံးသုံးလဲ","budget အကြံပေး",
+"စုငွေ တိုးအောင် ဘယ်လိုလုပ်ရမလဲ","အရင်လနဲ့ ယှဉ်ပြပါ","လက်ကျန်/အကြွေး အခြေအနေ"];
+const _sendNova0=sendNova;
+sendNova=async function(){let q=$("novaIn").value.trim();
+ if(novaMode==="fin"&&q&&S.keys.length&&!window._novaConfirmed){
+  let box=addMsg("ai","");box.innerHTML=`<b>ပို့မယ့် အကျဉ်းချုပ် စစ်ပါ</b><div class="srcFig" style="display:block">${esc(financeContext())}</div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="novaYes">ပို့မည်</button>
+  <button class="btn2" id="novaNo">မပို့တော့ပါ</button></div>`;
+  $("novaYes").onclick=()=>{window._novaConfirmed=true;box.remove();sendNova()};
+  $("novaNo").onclick=()=>box.remove();return}
+ window._novaConfirmed=false;
+ let origConfirm=window.confirm;window.confirm=()=>true;
+ try{await _sendNova0()}finally{window.confirm=origConfirm}
+ if(novaMode==="fin"){let msgs=document.querySelectorAll("#novaMsgs .msg.ai"),last=msgs[msgs.length-1];
+  if(last&&!last.querySelector(".srcFig")){let d=document.createElement("div");
+   d.innerHTML=`<button class="chip" onclick="this.nextElementSibling.style.display='block'">အခြေခံ ကိန်းဂဏန်းများ</button>
+   <div class="srcFig">${esc(financeContext())}</div>`;last.appendChild(d)}}};
+render();
+</script>
+
+<style>
+/* Evening Space parity 2026-12-20: Money Manager + animated avatars/icons */
+@keyframes icBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes icPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@keyframes icBeat{0%,100%{transform:scale(1)}25%{transform:scale(1.28)}45%{transform:scale(1.05)}65%{transform:scale(1.22)}}
+@keyframes icWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-6deg)}}
+@keyframes icSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes icBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-6px)}65%{transform:translateY(1px)}}
+@keyframes icFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.ic{display:inline-block;animation:icBob 2.2s ease-in-out infinite;will-change:transform}
+.ic-spin{animation:icSpin 5s linear infinite}.ic-beat{animation:icBeat 1.5s ease-in-out infinite}
+.ic-wiggle{animation:icWiggle 2s ease-in-out infinite;transform-origin:top center}
+.ic-pulse{animation:icPulse 2s ease-in-out infinite}.ic-sway{animation:icSway 2.6s ease-in-out infinite}
+.ic-bounce{animation:icBounce 1.9s ease-in-out infinite}.ic-float{animation:icFloat 3s ease-in-out infinite}
+nav button.on .ic{animation:icBounce 1.4s ease-in-out infinite;font-size:19px}
+.avDisc{display:inline-grid;place-items:center;border-radius:50%;color:#fff;flex:none}
+.avGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
+.avPick{background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:8px 2px;cursor:pointer;color:var(--tx);font-size:11px;min-height:64px}
+.avPick.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.avPick .avDisc{width:40px;height:40px;font-size:23px}
+.calcPad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.calcPad button{min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--tx);font-weight:800;cursor:pointer}
+.calcToggle{margin-top:8px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--tx);font-weight:700;cursor:pointer;padding:0 14px}
+.calcHead{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.calcHead label{margin:0}.calcClose{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--tx);font-weight:800;cursor:pointer}
+.creditInfo{display:block;margin-top:8px;font-size:12.5px;color:var(--mut);line-height:1.55;font-weight:400}
+@media(prefers-reduced-motion:reduce){.ic,.avDisc{animation:none!important}}
+</style>
+<script>
+"use strict";
+/* Evening parity: payday, sub-categories, recipient, credit card, calculator, avatars, animated icons */
+S.payday=Math.min(28,Math.max(1,Number(S.payday)||1));
+S.subcats=S.subcats&&typeof S.subcats==="object"?S.subcats:{};
+const SUB_DEFAULTS={"အစားအသောက်":["မနက်စာ","နေ့လယ်စာ","ညစာ","ကော်ဖီ"],"သွားလာရေး":["ကားခ","ဆီ","တက္ကစီ"],
+"ဈေးဝယ်":["အဝတ်အစား","အိမ်သုံးပစ္စည်း"],"ဘေလ်/ဝန်ဆောင်မှု":["ဖုန်းဘေလ်","အင်တာနက်","မီးဘေလ်"]};
+for(const k in SUB_DEFAULTS)if(!Array.isArray(S.subcats[k]))S.subcats[k]=[...SUB_DEFAULTS[k]];
+S.profile.avatar=S.profile.avatar||"✨";
+const AVATARS=[["🐉","နဂါး"],["🐱","ကြောင်"],["✨","Nova ကြယ်"],["🦉","ဇီးကွက်"],["🐼","ပန်ဒါ"],["⭐","ကြယ်"],["🦊","မြေခွေး"],["💰","ငွေအိတ်"],
+["🤖","စက်ရုပ်"],["👻","သရဲ"],["🚀","ဒုံးပျံ"],["🦄","ယူနီကွန်း"],["🦁","ခြင်္သေ့"],["🐳","ဝေလငါး"],["👑","သရဖူ"],["🔥","မီး"],
+["🐶","ခွေး"],["🐰","ယုန်"],["🐸","ဖား"],["🐵","မျောက်"],["🦋","လိပ်ပြာ"],["🌸","ပန်း"],["🍀","ကံကောင်း"],["🎧","သီချင်း"],
+["🎮","ဂိမ်း"],["📚","စာအုပ်"],["☕","ကော်ဖီ"],["🌙","လ"],["☀️","နေ"],["🌈","သက်တံ"],["⚡","လျှပ်စီး"],["💎","စိန်"],
+["🎩","ဦးထုပ်"],["🧙","မှော်ဆရာ"],["🦸","သူရဲကောင်း"],["🐯","ကျား"],["🐨","ကိုအာလာ"],["🦩","ဖလမင်ဂို"],["🐙","ရေဘဝဲ"],["🦀","ဂဏန်း"]];
+const AV_ANIM=["ic-bounce","ic-pulse","ic-float","ic-sway","ic-bob","ic-pulse","ic-bounce","ic-beat"];
+const AV_GRAD=["linear-gradient(135deg,#0e9f6e,#22d3ee)","linear-gradient(135deg,#a78bfa,#ec4899)","linear-gradient(135deg,#f59e0b,#ef4444)",
+"linear-gradient(135deg,#2563eb,#22d3ee)","linear-gradient(135deg,#10b981,#84cc16)","linear-gradient(135deg,#6366f1,#a78bfa)"];
+function avHtml(emoji,size){let i=Math.max(0,AVATARS.findIndex(a=>a[0]===emoji));
+ return `<span class="avDisc ${AV_ANIM[i%AV_ANIM.length]}" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.62)}px;background:${AV_GRAD[i%AV_GRAD.length]}">${esc(emoji)}</span>`}
+/* --- payday period --- */
+function periodRange(ref){let now=ref||new Date(),pd=S.payday||1;
+ let start=new Date(now.getFullYear(),now.getMonth(),pd);
+ if(now.getDate()<pd)start=new Date(now.getFullYear(),now.getMonth()-1,pd);
+ let end=new Date(start.getFullYear(),start.getMonth()+1,pd-1);
+ const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+ return{start,end,startKey:key(start),endKey:key(end)}}
+function periodTx(){let r=periodRange();return S.txs.filter(t=>t.date>=r.startKey&&t.date<=r.endKey)}
+const _monthTx0=monthTx;
+monthTx=function(d){return d?_monthTx0(d):periodTx()};
+function periodLabel(){let r=periodRange();return S.payday>1?`လစရက် ${S.payday} ရက် · ${r.startKey} – ${r.endKey}`:"ပုံမှန်လ (1 ရက်မှ)"}
+/* --- animated icons --- */
+function icClass(e){if(e.includes("⚙")||e.includes("🔁"))return"ic ic-spin";
+ if(/[❤️💛💚💙🧡💜🩷]/.test(e))return"ic ic-beat";
+ if(e.includes("🔔"))return"ic ic-wiggle";
+ if(e.includes("✨")||e.includes("⭐")||e.includes("🌟"))return"ic ic-pulse";
+ if(e.includes("📅")||e.includes("📊")||e.includes("🧮"))return"ic ic-sway";
+ if(e.includes("👛")||e.includes("💰")||e.includes("💵"))return"ic ic-bounce";
+ return"ic"}
+const EMOJI_RE=/(\p{Extended_Pictographic}️?)/u;
+function decorateIcons(root){if(!root)return;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode(n){
+  if(!n.nodeValue||!EMOJI_RE.test(n.nodeValue))return NodeFilter.FILTER_REJECT;
+  if(n.parentElement.closest(".ic,.avDisc,script,style,textarea,input,select,option"))return NodeFilter.FILTER_REJECT;
+  return NodeFilter.FILTER_ACCEPT}});
+ let nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const n of nodes){let m=n.nodeValue.match(EMOJI_RE);if(!m)continue;
+  let idx=n.nodeValue.indexOf(m[0]);
+  let before=n.nodeValue.slice(0,idx),after=n.nodeValue.slice(idx+m[0].length);
+  let span=document.createElement("span");span.className=icClass(m[0]);span.textContent=m[0];
+  let frag=document.createDocumentFragment();
+  if(before)frag.appendChild(document.createTextNode(before));
+  frag.appendChild(span);
+  if(after)frag.appendChild(document.createTextNode(after));
+  n.replaceWith(frag)}}
+/* --- render wrapper: avatar + icons + credit info + period label --- */
+const _renderE=render;
+render=function(){_renderE();
+ let chip=$("profileChip");
+ if(chip)chip.innerHTML=avHtml(S.profile.avatar,34)+`<span>${esc(S.profile.name||"han")}</span>`;
+ let novaBtn=document.querySelector("header .nova");
+ if(novaBtn)novaBtn.innerHTML=avHtml("✨",24)+" Nova";
+ let novaH=document.querySelector("#novaPanel header h1");
+ if(novaH)novaH.innerHTML=avHtml("✨",30)+" Nova";
+ if(tab==="home"){let first=document.querySelector("#app .card .mut");
+  if(first&&!first.innerHTML.includes("လစရက်"))first.innerHTML+=" · "+esc(periodLabel());
+  document.querySelectorAll(".wallet").forEach((el,i)=>{let w=S.wallets[i];
+   if(w&&w.kind==="credit"&&!el.querySelector(".creditInfo"))el.insertAdjacentHTML("beforeend",creditInfoHtml(w))})}
+ decorateIcons(document.body)};
+function creditDates(w){let now=new Date(),bd=Math.min(28,w.billingDay||1),dd=Math.min(28,w.dueDay||1);
+ let stmt=new Date(now.getFullYear(),now.getMonth(),bd);
+ if(stmt>now)stmt=new Date(now.getFullYear(),now.getMonth()-1,bd);
+ let nextStmt=new Date(stmt.getFullYear(),stmt.getMonth()+1,bd);
+ let due=new Date(stmt.getFullYear(),stmt.getMonth()+(dd>bd?0:1),dd);
+ if(due<new Date(now.getFullYear(),now.getMonth(),now.getDate())&&Math.max(0,-bal(w.id))===0)
+  due=new Date(nextStmt.getFullYear(),nextStmt.getMonth()+(dd>bd?0:1),dd);
+ const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+ return{stmt:key(stmt),nextStmt:key(nextStmt),due:key(due)}}
+function creditInfoHtml(w){let owed=Math.max(0,-bal(w.id)),d=creditDates(w);
+ let today=new Date();today.setHours(0,0,0,0);
+ let dueIn=Math.round((new Date(d.due)-today)/864e5);
+ let warn=owed>0&&dueIn<0?`🚨 ပေးရက်လွန် ${-dueIn} ရက်`:owed>0&&dueIn<=3?`🔔 ပေးရန် ${dueIn} ရက်သာ ကျန်`:"";
+ return `<span class="creditInfo">💳 Credit card${w.limit?` · limit ${fmt(w.limit)} · သုံးလို့ရသေး ${fmt(Math.max(0,w.limit-owed))}`:""}<br>
+ ပေးရန်ကျန် ${fmt(owed)} · statement ${d.stmt} · နောက် statement ${d.nextStmt}<br>ပေးရမယ့်ရက် ${d.due} ${warn}</span>`}
+/* --- tx row: subcat + recipient --- */
+const _txRowE=txRow;
+txRow=function(t){let html=_txRowE(t),extra="";
+ if(t.subcat)extra+=` · ${esc(t.cat||"")} > ${esc(t.subcat)}`;
+ if(t.recipient)extra+=` · 👤 ${esc(t.recipient)}`;
+ if(extra)html=html.replace("ထည့်ချိန်",esc(extra.replace(/^ · /,""))+" · ထည့်ချိန်");
+ return html};
+/* --- add form: calculator + subcat + recipient --- */
+let calcExpr="";
+window.toggleCalc=function(open){let panel=$("calcPanel"),btn=$("calcToggle");
+ if(!panel)return;let show=open!==undefined?open:panel.hidden;
+ panel.hidden=!show;if(btn)btn.hidden=show;
+ if(show){let disp=$("calcDisp");if(disp)disp.focus()}};
+window.calcKey=function(k){let disp=$("calcDisp");
+ if(k==="C")calcExpr="";else if(k==="⌫")calcExpr=calcExpr.slice(0,-1);
+ else if(k==="="){let v=calcEval(calcExpr);if(v!==null){$("aAmt").value=v;calcExpr=String(v);
+   if(disp)disp.value=calcExpr;toggleCalc(false);return}}
+ else calcExpr+=k;
+ if(disp)disp.value=calcExpr};
+function calcEval(expr){if(!/^[0-9+\-*/.() ]+$/.test(expr)||!expr.trim())return null;
+ try{let v=Function('"use strict";return('+expr+")")();
+  return typeof v==="number"&&isFinite(v)?Math.round(v):null}catch(e){return null}}
+const _openAddE=openAdd;
+openAdd=function(type,wallet,date){_openAddE(type,wallet,date);calcExpr="";
+ let body=$("sheetBody");if(!body||$("calcDisp"))return;
+ let amt=$("aAmt");
+ if(amt){let wrap=document.createElement("div");
+  wrap.innerHTML=`<button type="button" id="calcToggle" class="calcToggle" onclick="toggleCalc(true)">🧮 Calculator</button>
+  <div id="calcPanel" hidden>
+  <div class="calcHead"><label>🧮 ပမာဏ calculator</label>
+  <button type="button" class="calcClose" onclick="toggleCalc(false)" aria-label="Calculator ပိတ်ရန်">✕</button></div>
+  <input id="calcDisp" readonly placeholder="ဥပမာ 1500+2500" aria-label="Calculator">
+  <div class="calcPad">${["7","8","9","⌫","4","5","6","+","1","2","3","-","0","00","*","/","C","(",")","="]
+   .map(k=>`<button type="button" onclick="calcKey('${k}')">${k}</button>`).join("")}</div></div>`;
+  amt.after(wrap)}
+ let note=$("aNote");
+ if(note&&addType!=="transfer"){let subs=S.subcats[S.lastCat]||[];
+  let wrap=document.createElement("div");
+  wrap.innerHTML=`<label>အမျိုးအစားခွဲ (${esc(S.lastCat)})</label>
+  <div class="chips" id="subChips">${subs.map(s=>
+   `<button type="button" class="chip" onclick="pickSub(this,'${ja(s)}')">${esc(s)}</button>`).join("")}
+   <button type="button" class="chip" onclick="pickSub(this,'')">မခွဲပါ</button></div>
+  <input id="aSubcat" placeholder="အမျိုးအစားခွဲ အသစ် (ဥပမာ ကော်ဖီ)" style="margin-top:8px">
+  <label>👤 Recipient — ${addType==="income"?"ဘယ်သူ့ဆီက ရလဲ":"ဘယ်သူ့ကို ပေးလိုက်လဲ"}</label>
+  <input id="aRecipient" placeholder="အမည် / ဆိုင်">`;
+  note.before(wrap);window._subcat=""}
+ decorateIcons(body)};
+window.pickSub=function(btn,s){s=jd(s);window._subcat=s;
+ document.querySelectorAll("#subChips .chip").forEach(c=>c.classList.remove("on"));btn.classList.add("on");
+ let inp=$("aSubcat");if(inp)inp.value=s};
+const _saveTxE=saveTx;
+saveTx=function(){let before=S.txs.length;
+ let sub=($("aSubcat")?.value||window._subcat||"").trim();
+ let recip=($("aRecipient")?.value||"").trim();
+ _saveTxE();
+ if(S.txs.length>before){let t=S.txs[S.txs.length-1];
+  if(sub){t.subcat=sub;
+   if(!S.subcats[t.cat])S.subcats[t.cat]=[];
+   if(!S.subcats[t.cat].includes(sub))S.subcats[t.cat].push(sub)}
+  if(recip)t.recipient=recip;
+  save();render()}};
+/* --- wallet sheet: credit card fields --- */
+const _openWalletE=openWallet;
+openWallet=function(id){id=jd(id);_openWalletE(id);let w=S.wallets.find(x=>x.id===id);if(!w)return;
+ let btn=document.querySelector("#sheetBody .btn");if(!btn||$("wCredit"))return;
+ let wrap=document.createElement("div");
+ wrap.innerHTML=`<label><input type="checkbox" id="wCredit" style="width:auto;min-height:auto" ${w.kind==="credit"?"checked":""}> 💳 Credit card ငွေအိတ်</label>
+ <label>Card limit (ကျပ်)</label><input id="wLimit" type="number" value="${w.limit||""}">
+ <label>Statement / billing ရက် (1-28)</label><input id="wBilling" type="number" min="1" max="28" value="${w.billingDay||1}">
+ <label>ပေးရမယ့်ရက် (1-28)</label><input id="wDue" type="number" min="1" max="28" value="${w.dueDay||25}">
+ ${w.kind==="credit"?`<p>${creditInfoHtml(w)}</p>`:""}`;
+ btn.before(wrap);decorateIcons($("sheetBody"))};
+const _saveWalletE=saveWallet;
+saveWallet=function(id){id=jd(id);let w=S.wallets.find(x=>x.id===id);
+ let credit=$("wCredit")?.checked,limit=Number($("wLimit")?.value)||0,
+  billing=Math.min(28,Math.max(1,Number($("wBilling")?.value)||1)),
+  due=Math.min(28,Math.max(1,Number($("wDue")?.value)||25));
+ _saveWalletE(id);
+ if(w){w.kind=credit?"credit":"";w.limit=limit;w.billingDay=billing;w.dueDay=due;save();render()}};
+/* --- settings: payday, avatars, subcats, add credit card --- */
+const _viewSetE=viewSet;
+viewSet=function(){_viewSetE();let extra=document.createElement("div");
+ extra.innerHTML=`
+ <div class="card"><b>📅 လစရက် (Payday month start)</b>
+ <p class="mut">လက်ရှိကာလ: ${esc(periodLabel())} — ပင်မ/ဘတ်ဂျက်/အစီရင်ခံစာ ဒီကာလအတိုင်း တွက်ပါတယ် (ပြက္ခဒိန်က ပုံမှန်လပါ)။</p>
+ <label>လစဉ် လအစရက် (1-28)</label>
+ <select id="paydaySel">${Array.from({length:28},(_,i)=>i+1).map(d=>
+  `<option value="${d}" ${S.payday===d?"selected":""}>${d} ရက်</option>`).join("")}</select>
+ <div style="height:10px"></div><button class="btn" onclick="S.payday=Number($('paydaySel').value);save();render()">လစရက် သိမ်းရန်</button></div>
+ <div class="card"><b>🎭 Profile Avatar (animated ${AVATARS.length} ခု)</b>
+ <p class="mut">နှိပ်ရွေးတာနဲ့ တန်းသိမ်းပြီး header profile မှာ animated ပေါ်ပါမယ်။</p>
+ <div class="avGrid">${AVATARS.map(a=>
+  `<button class="avPick ${S.profile.avatar===a[0]?"on":""}" onclick="pickAvatar('${a[0]}')" aria-label="${esc(a[1])}">${avHtml(a[0],40)}<br>${esc(a[1])}</button>`).join("")}</div></div>
+ <div class="card"><b>🍜 အမျိုးအစားခွဲများ</b>
+ ${Object.entries(S.subcats).map(([c,subs])=>`<p><b>${esc(c)}</b><br>${subs.map(s=>
+  `<button class="chip" onclick="delSubcat('${ja(c)}','${ja(s)}')" title="ဖျက်ရန်">${esc(s)} ✕</button>`).join(" ")||'<span class="mut">မရှိပါ</span>'}</p>`).join("")}
+ <label>အမျိုးအစား</label><select id="subCatSel">${CATS.map(c=>`<option>${c}</option>`).join("")}</select>
+ <label>အမျိုးအစားခွဲ အသစ်</label><input id="subNew" placeholder="ဥပမာ ကော်ဖီ">
+ <div style="height:10px"></div><button class="btn" onclick="addSubcat()">အမျိုးအစားခွဲ ထည့်ရန်</button></div>
+ <div class="card"><b>💳 Credit card အသစ်</b>
+ <label>Card အမည်</label><input id="ccName" placeholder="ဥပမာ KBZ Credit Card">
+ <label>Limit (ကျပ်)</label><input id="ccLimit" type="number">
+ <label>Statement ရက် (1-28)</label><input id="ccBilling" type="number" min="1" max="28" value="1">
+ <label>ပေးရမယ့်ရက် (1-28)</label><input id="ccDue" type="number" min="1" max="28" value="25">
+ <div style="height:10px"></div><button class="btn" onclick="addCreditCard()">Card ထည့်ရန်</button></div>`;
+ $("app").appendChild(extra)};
+window.pickAvatar=function(e){S.profile.avatar=e;save();render()};
+window.addSubcat=function(){let c=$("subCatSel").value,s=$("subNew").value.trim();
+ if(!s)return alert("အမျိုးအစားခွဲ အမည် ထည့်ပါ");
+ if(!S.subcats[c])S.subcats[c]=[];
+ if(!S.subcats[c].includes(s))S.subcats[c].push(s);save();render()};
+window.delSubcat=function(c,s){c=jd(c);s=jd(s);S.subcats[c]=(S.subcats[c]||[]).filter(x=>x!==s);save();render()};
+window.addCreditCard=function(){let name=$("ccName").value.trim();
+ if(!name)return alert("Card အမည် ထည့်ပါ");
+ S.wallets.push({id:"cc"+Date.now(),name,icon:"💳",opening:0,kind:"credit",
+  limit:Number($("ccLimit").value)||0,
+  billingDay:Math.min(28,Math.max(1,Number($("ccBilling").value)||1)),
+  dueDay:Math.min(28,Math.max(1,Number($("ccDue").value)||25))});
+ save();render()};
+/* --- report: recipient + subcat stats --- */
+const _viewReportE=viewReport;
+viewReport=function(){_viewReportE();
+ let list=periodTx(),byRec={},bySub={};
+ for(const t of list){if(t.recipient){byRec[t.recipient]=byRec[t.recipient]||{i:0,e:0};
+   if(t.type==="income")byRec[t.recipient].i+=t.amount;
+   if(t.type==="expense")byRec[t.recipient].e+=t.amount}
+  if(t.type==="expense"&&t.subcat){let k=(t.cat||"")+" > "+t.subcat;bySub[k]=(bySub[k]||0)+t.amount}}
+ let recs=Object.entries(byRec).sort((a,b)=>(b[1].e+b[1].i)-(a[1].e+a[1].i));
+ let subs=Object.entries(bySub).sort((a,b)=>b[1]-a[1]);
+ let extra=document.createElement("div");
+ extra.innerHTML=`<div class="card"><b>👤 Recipient အလိုက် (${esc(periodLabel())})</b>
+ ${recs.map(([n,v])=>`<p>${esc(n)} — <span class="neg">ပေး ${fmt(v.e)}</span> · <span class="pos">ရ ${fmt(v.i)}</span></p>`).join("")||'<p class="mut">Recipient ပါတဲ့ စာရင်း မရှိသေးပါ — စာရင်းထည့်ရာမှာ 👤 Recipient ဖြည့်ပါ။</p>'}</div>
+ <div class="card"><b>🍜 အမျိုးအစားခွဲ အလိုက် အသုံးစရိတ်</b>
+ ${subs.map(([n,v])=>`<p>${esc(n)} — ${fmt(v)}</p>`).join("")||'<p class="mut">အမျိုးအစားခွဲနဲ့ မှတ်ထားတာ မရှိသေးပါ။</p>'}</div>`;
+ $("app").appendChild(extra);decorateIcons(extra)};
+/* --- calendar: credit billing/due marks --- */
+const _viewCalE=viewCal;
+viewCal=function(){_viewCalE();
+ let credits=S.wallets.filter(w=>w.kind==="credit");
+ if(credits.length){document.querySelectorAll(".cal .d").forEach(cell=>{
+  let d=parseInt(cell.textContent);
+  if(credits.some(w=>w.billingDay===d||w.dueDay===d)){cell.classList.add("due");
+   cell.title=(cell.title?cell.title+" · ":"")+"💳 card statement/ပေးရက်"}});
+  let note=document.createElement("div");note.className="card";
+  note.innerHTML="<b>💳 Credit card ရက်များ</b>"+credits.map(w=>
+   `<p>${esc(w.name)} — statement လစဉ် ${w.billingDay} ရက် · ပေးရန် လစဉ် ${w.dueDay} ရက်</p>`).join("");
+  $("app").appendChild(note);decorateIcons(note)}};
+/* --- Nova context: period + recipient/subcat/credit --- */
+const _financeContextE=financeContext;
+financeContext=function(){let base=_financeContextE();
+ let byRec={},bySub={};
+ for(const t of periodTx()){if(t.recipient&&t.type==="expense")byRec[t.recipient]=(byRec[t.recipient]||0)+t.amount;
+  if(t.subcat&&t.type==="expense"){let k=(t.cat||"")+">"+t.subcat;bySub[k]=(bySub[k]||0)+t.amount}}
+ let credits=S.wallets.filter(w=>w.kind==="credit").map(w=>{
+  let d=creditDates(w);return `${w.name} ပေးရန်ကျန် ${fmt(Math.max(0,-bal(w.id)))}, ပေးရက် ${d.due}`});
+ return base+`; ကာလ ${periodLabel()}`+
+ (Object.keys(byRec).length?`; recipient အလိုက် ပေး `+Object.entries(byRec).map(([n,v])=>`${n} ${fmt(v)}`).join(", "):"")+
+ (Object.keys(bySub).length?`; အမျိုးအစားခွဲ `+Object.entries(bySub).map(([n,v])=>`${n} ${fmt(v)}`).join(", "):"")+
+ (credits.length?`; credit card: `+credits.join(", "):"")};
+save();render();
+</script>
+
+
+<style>
+/* Detailed Space upgrade 2026-12-20: livelier animations + icon picker + live sync */
+@keyframes icBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4.5px)}}
+@keyframes icPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.24)}}
+@keyframes icSpin{to{transform:rotate(360deg)}}
+@keyframes icBeat{0%,100%{transform:scale(1)}25%{transform:scale(1.36)}45%{transform:scale(1.06)}65%{transform:scale(1.28)}}
+@keyframes icWiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}40%{transform:rotate(-15deg)}60%{transform:rotate(10deg)}80%{transform:rotate(-7deg)}}
+@keyframes icSway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+@keyframes icBounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-8px)}65%{transform:translateY(1.5px)}}
+@keyframes icFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-7px) rotate(4deg)}}
+.ic{animation-duration:1.7s}.ic-spin{animation-duration:3.9s}.ic-beat{animation-duration:1.17s}
+.ic-wiggle{animation-duration:1.56s}.ic-pulse{animation-duration:1.56s}.ic-sway{animation-duration:2s}
+.ic-bounce{animation-duration:1.48s}.ic-float{animation-duration:2.34s}
+nav button.on .ic{animation-duration:1.1s}
+#livePill{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:999px;
+ padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;flex:none;min-height:36px;white-space:nowrap}
+#liveBanner{position:fixed;left:12px;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:75;
+ background:var(--card);border:2px solid var(--acc);border-radius:16px;padding:13px;display:none;
+ box-shadow:0 8px 28px rgba(0,0,0,.25);line-height:1.55}
+#liveBanner.open{display:block}
+#liveToast{position:fixed;left:16px;right:16px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:76;
+ background:#111;color:#fff;border-radius:14px;padding:13px;display:none;text-align:center;font-weight:700}
+#iconPicker,#liveModal{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.5);display:none;align-items:flex-end}
+#iconPicker.open,#liveModal.open{display:flex}
+#iconPicker>div,#liveModal>div{background:var(--card);color:var(--tx);width:100%;max-height:94dvh;overflow:auto;
+ border-radius:22px 22px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.iconGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 16px}
+.iconGrid button{min-height:54px;border:1px solid var(--line);border-radius:14px;background:var(--bg);
+ font-size:27px;cursor:pointer;color:var(--tx)}
+.iconGrid button.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.iconGrid button:nth-child(3n) .ic{animation-delay:.25s}.iconGrid button:nth-child(3n+1) .ic{animation-delay:.5s}
+.iconPickRow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--bg);
+ border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;cursor:pointer;color:var(--tx)}
+.iconPickRow .bigIc{font-size:27px;flex:none}
+.catIconGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:420px){#livePill{padding:6px 7px;font-size:11px}header{gap:6px}}
+@media(prefers-reduced-motion:reduce){.ic,.avDisc{animation:none!important}}
+</style>
+<div id="liveBanner" role="status"></div>
+<div id="liveToast" role="status"></div>
+<div id="iconPicker" onclick="if(event.target===this)closeIconPicker()"><div id="iconPickerBody"></div></div>
+<div id="liveModal"><div id="liveModalBody"></div></div>
+<script>
+"use strict";
+/* Detailed upgrade: icon picker (264), livelier icons, live sync. Keys/Nova untouched. */
+/*PURE-START*/
+const ICON_GROUPS=[
+["💰 ငွေကြေး","💰 ငွေအိတ် money bag|👛 ပိုက်ဆံအိတ် purse wallet|💵 ငွေသား cash money|💸 ငွေပျံ flying money|🪙 အကြွေစေ့ coin|💳 ကတ် card credit|🏦 ဘဏ် bank|🏧 ATM ငွေထုတ်|💎 စိန် diamond|🧾 ပြေစာ receipt bill|📈 တက် chart up profit|📉 ကျ chart down loss|🐷 ဝက်စုဘူး piggy bank saving|🤑 ငွေမျက်နှာ money face|💲 ဒေါ်လာ dollar|💴 ယန်း yen|💶 ယူရို euro|💷 ပေါင် pound|🧮 ဂဏန်းတွက် calculator|⚖️ ချိန်ခွင် scale balance|🔐 သော့ပိတ် lock secure|🔑 သော့ key|📊 ဇယား chart graph statistics|🎯 ပစ်မှတ် target goal budget"],
+["🍜 အစားအသောက်","🍜 ခေါက်ဆွဲ noodle food|🍚 ထမင်း rice|🍔 ဘာဂါ burger|🍕 ပီဇာ pizza|🍗 ကြက်သား chicken|🍳 ကြက်ဥကြော် fried egg|🥗 အသုပ် salad|🍎 ပန်းသီး apple|🍌 ငှက်ပျောသီး banana|🍇 စပျစ်သီး grape|🍓 စတော်ဘယ်ရီ strawberry|🥭 သရက်သီး mango|🍰 ကိတ် cake|🍩 ဒိုးနပ် donut|🍦 ရေခဲမုန့် ice cream|☕ ကော်ဖီ coffee|🍵 လက်ဖက်ရည် tea|🥤 အအေး drink soda|🧋 ပူတင်းလက်ဖက်ရည် bubble tea|🍺 ဘီယာ beer|🍷 ဝိုင် wine|🥛 နို့ milk|🍞 ပေါင်မုန့် bread|🥚 ကြက်ဥ egg"],
+["🚗 သွားလာရေး","🚗 ကား car|🚕 တက္ကစီ taxi|🚌 ဘတ်စ်ကား bus|🚆 ရထား train|✈️ လေယာဉ် plane flight|🚲 စက်ဘီး bicycle bike|🏍️ ဆိုင်ကယ် motorbike motorcycle|⛽ ဆီ fuel petrol gas|🛵 စကူတာ scooter|🚚 ကုန်ကား truck|🚢 သင်္ဘော ship|⛵ လှေ boat sail|🚁 ရဟတ်ယာဉ် helicopter|🛺 သုံးဘီး tuk tuk|🚦 မီးပွိုင့် traffic light|🅿️ ကားရပ် parking|🧭 သံလိုက်အိမ်မြှောင် compass|🗺️ မြေပုံ map|🎫 လက်မှတ် ticket|🧳 ခရီးဆောင်အိတ် luggage suitcase|🛣️ လမ်းမ road highway|🚧 ဆောက်လုပ်ရေး construction|🔧 ပြင် repair tool wrench|🛞 တာယာ tire wheel"],
+["🏠 အိမ်","🏠 အိမ် house home|🏡 ခြံအိမ် home garden|🛏️ အိပ်ရာ bed|🛋️ ဆိုဖာ sofa couch|🚿 ရေချိုး shower|💡 မီးသီး light bulb electric|🔌 ပလပ် plug electric|🧹 တံမြက်စည်း broom clean|🧺 အဝတ်ခြင်း laundry basket|🪑 ကုလားထိုင် chair|🚪 တံခါး door|🪟 ပြတင်းပေါက် window|🔨 တူ hammer|🪛 ဝက်အူလှည့် screwdriver|🧱 အုတ် brick|🪣 ပုံး bucket|🧼 ဆပ်ပြာ soap|🪥 သွားတိုက်တံ toothbrush|🧻 တစ်ရှူး tissue toilet paper|🛒 ဈေးခြင်း cart shopping|📦 သေတ္တာ box package|🗑️ အမှိုက် trash bin|🌡️ အပူချိန် thermometer|🕯️ ဖယောင်းတိုင် candle"],
+["💊 ကျန်းမာရေး","💊 ဆေး medicine pill|🏥 ဆေးရုံ hospital|🩺 နားကြပ် stethoscope doctor|💉 ဆေးထိုး injection vaccine|🩹 ပလာစတာ bandage|🦷 သွား tooth dental|👓 မျက်မှန် glasses|🏃 ပြေး running exercise|🏋️ အလေးမ gym weight|🧘 ယောဂ yoga meditation|🚶 လမ်းလျှောက် walking|💪 ကြွက်သား muscle strength|❤️ အသည်း heart love health|🧠 ဦးနှောက် brain|👁️ မျက်စိ eye|🦴 အရိုး bone|🩸 သွေး blood|😷 နှာခေါင်းစည်း mask|🧴 လိုးရှင်း lotion cream|🛁 ရေချိုးကန် bath|😴 အိပ် sleep|🍏 ပန်းသီးစိမ်း green apple healthy|🥦 ပန်းဂေါ်ဖီစိမ်း broccoli vegetable|💧 ရေ water"],
+["🛍️ ဈေးဝယ်","🛍️ ဈေးဝယ်အိတ် shopping bags|👕 အင်္ကျီ shirt clothes|👖 ဘောင်းဘီ pants trousers|👗 ဂါဝန် dress|👟 ဖိနပ် shoes sneakers|🧢 ဦးထုပ် cap hat|👜 လက်ကိုင်အိတ် handbag|🎒 ကျောပိုးအိတ် backpack|⌚ လက်ပတ်နာရီ watch|📱 ဖုန်း phone mobile|💻 လက်ပ်တော့ laptop computer|🎧 နားကြပ် headphones|📷 ကင်မရာ camera|📺 တီဗီ tv television|🖨️ ပရင်တာ printer|⌨️ ကီးဘုတ် keyboard|🖱️ မောက်စ် mouse computer|🔋 ဘက်ထရီ battery|💾 ဒစ် disk save|🎁 လက်ဆောင် gift present|🏷️ တံဆိပ် tag label price|🧦 ခြေအိတ် socks|🧥 ကုတ်အင်္ကျီ coat jacket|🕶️ နေကာမျက်မှန် sunglasses"],
+["💼 အလုပ်","💼 အလုပ်အိတ် briefcase work|📁 ဖိုင်တွဲ folder file|📄 စာရွက် document page|✏️ ခဲတံ pencil|🖊️ ဘောပင် pen|📅 ပြက္ခဒိန် calendar date|⏰ နှိုးစက် alarm clock time|📞 ဖုန်းခေါ် phone call|📧 အီးမေးလ် email mail|🤝 လက်ဆွဲနှုတ်ဆက် handshake deal|👔 လည်စည်း tie suit|🏢 ရုံး office building|📋 စာရင်းဘုတ် clipboard list|📌 ပင်အပ် pin|📎 စာရွက်ညှပ် paperclip|✂️ ကတ်ကြေး scissors|📏 ပေတံ ruler measure|🔍 ရှာ search magnify|🧑‍💻 ပရိုဂရမ်မာ developer computer work|👨‍🏫 ဆရာ teacher|👩‍⚕️ ဆရာဝန် doctor woman|🧑‍🔧 စက်ပြင် mechanic technician|📚 စာအုပ်များ books study|🎓 ဘွဲ့ graduation education"],
+["🎮 ပျော်ရွှင်","🎮 ဂိမ်း game gaming|🎬 ရုပ်ရှင် movie film|🎵 သီချင်း music song|🎤 မိုက် microphone karaoke|🎸 ဂစ်တာ guitar|⚽ ဘောလုံး football soccer|🏀 ဘတ်စကက်ဘော basketball|🎾 တင်းနစ် tennis|🏸 ကြက်တောင် badminton|🎲 အန်စာ dice|🃏 ဖဲ card game|🎨 ပန်းချီ art paint|📖 စာအုပ် book read|🍿 ပေါက်ပေါက် popcorn movie|🎉 ပွဲတော် party celebrate|🎂 မွေးနေ့ကိတ် birthday cake|🏖️ ကမ်းခြေ beach holiday|🏕️ စခန်းချ camping tent|🎣 ငါးမျှား fishing|♟️ စစ်တုရင် chess|🧩 ပဟေဠိ puzzle|🪁 စွန်လွှတ် kite|🎭 ပြဇာတ် theatre drama|📸 ဓာတ်ပုံ photo camera flash"],
+["👤 လူ / အလှူ","👤 လူ person user|👨 ယောက်ျား man|👩 မိန်းမ woman|🧒 ကလေး child kid|👶 ကလေးငယ် baby|👴 အဘိုး old man grandfather|👵 အဘွား old woman grandmother|👪 မိသားစု family|💑 စုံတွဲ couple love|🙏 ဆုတောင်း အလှူ pray donation|🤲 လက်ဖဝါး hands giving donation|🎗️ ဖဲကြိုး ribbon charity|🇲🇲 မြန်မာအလံ myanmar flag|👋 လက်ပြ wave hello|👍 လက်မ thumbs up good|👏 လက်ခုပ် clap applause|🫶 အသည်းလက် heart hands love|💝 အသည်းလက်ဆောင် heart gift|🌹 နှင်းဆီ rose flower love|🕊️ ချိုးငှက် dove peace|☸️ ဓမ္မစက် dharma buddhist|🕌 ဗလီ mosque muslim|⛪ ခရစ်ယာန်ဘုရားကျောင်း church christian|🛕 ဟိန္ဒူဘုရားကျောင်း temple hindu"],
+["🌿 သဘာဝ","🌿 အရွက် leaf nature plant|🌸 ပန်း flower blossom|🌻 နေကြာပန်း sunflower|🌳 သစ်ပင် tree|🌴 အုန်းပင် palm tree|🍀 ကံကောင်းရွက် clover luck|🌊 လှိုင်း wave ocean sea|🔥 မီး fire flame|⭐ ကြယ် star|🌙 လ moon night|☀️ နေ sun sunny|🌈 သက်တံ rainbow|⚡ လျှပ်စီး lightning thunder|❄️ နှင်း snow cold|🌧️ မိုး rain|🐶 ခွေး dog|🐱 ကြောင် cat|🐰 ယုန် rabbit bunny|🦊 မြေခွေး fox|🐼 ပန်ဒါ panda|🦉 ဇီးကွက် owl|🐉 နဂါး dragon|🦋 လိပ်ပြာ butterfly|🐳 ဝေလငါး whale"],
+["✨ သင်္ကေတ","✨ တောက်ပ sparkles nova magic|🔔 ခေါင်းလောင်း bell alert|⚙️ ဂီယာ gear settings|🔁 ထပ်ခါ repeat recurring|✅ မှန် check done ok|❌ မှား cross cancel no|⚠️ သတိပေး warning|🚨 အရေးပေါ် alert alarm|ℹ️ အချက်အလက် info information|❓ မေးခွန်း question|❗ အာမေဋိတ် exclamation important|➕ အပေါင်း plus add|➖ အနှုတ် minus remove|🔄 ပြန်လည် refresh sync update|⏳ သဲနာရီ hourglass time wait|📍 တည်နေရာ location pin place|🔗 လင့်ခ် link connect|🔒 သော့ပိတ် lock locked|🔓 သော့ဖွင့် unlock open|🙈 မမြင် hide private eye|🏆 ဆုဖလား trophy winner|🥇 ရွှေတံဆိပ် gold medal first|👑 သရဖူ crown king queen|🚀 ဒုံးပျံ rocket launch"]
+];
+const ICON_CATALOG=ICON_GROUPS.flatMap(([g,items])=>items.split("|").map(s=>{
+ const i=s.indexOf(" ");return{group:g,icon:s.slice(0,i),kw:s.slice(i+1).toLowerCase()}}));
+function stableStringify(v){
+ if(v===null||typeof v!=="object")return JSON.stringify(v);
+ if(Array.isArray(v))return"["+v.map(stableStringify).join(",")+"]";
+ return"{"+Object.keys(v).sort().filter(k=>v[k]!==undefined)
+  .map(k=>JSON.stringify(k)+":"+stableStringify(v[k])).join(",")+"}"}
+function hashStr(s){let h1=0xdeadbeef,h2=0x41c6ce57;
+ for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);
+  h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+ h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function safeDataOf(state){let{keys,activeKey,...safe}=state||{};return safe}
+function dataHash(state){return hashStr(stableStringify(safeDataOf(state)))}
+const MERGE_COLLECTIONS=["txs","wallets","debts","recurring"];
+function mergeData(local,remote,baseSide){
+ local=local||{};remote=remote||{};
+ let merged=JSON.parse(JSON.stringify(baseSide==="remote"?remote:local));
+ let conflicts=[];
+ let tomb={};
+ for(const src of[local.tombstones||{},remote.tombstones||{}])
+  for(const coll in src)for(const id in src[coll]){
+   tomb[coll]=tomb[coll]||{};tomb[coll][id]=Math.max(tomb[coll][id]||0,src[coll][id]||0)}
+ for(const coll of MERGE_COLLECTIONS){
+  let lm=new Map((local[coll]||[]).map(r=>[String(r.id),r]));
+  let rm=new Map((remote[coll]||[]).map(r=>[String(r.id),r]));
+  let out=[];
+  for(const id of new Set([...lm.keys(),...rm.keys()])){
+   let a=lm.get(id),b=rm.get(id),dead=tomb[coll]?.[id];
+   if(a&&b){
+    if(stableStringify(a)===stableStringify(b))out.push(a);
+    else{conflicts.push({coll,id,local:a,remote:b});out.push(a)}}
+   else{let rec=a||b;
+    if(dead&&!(rec._ts>dead))continue;
+    if(dead&&rec._ts>dead){conflicts.push({coll,id,local:a||null,remote:b||null});if(a)out.push(a)}
+    else out.push(rec)}}
+  merged[coll]=out}
+ merged.tombstones=tomb;
+ let recents=[...(local.iconRecents||[]),...(remote.iconRecents||[])];
+ merged.iconRecents=[...new Set(recents)].slice(0,24);
+ return{merged,conflicts}}
+/*PURE-END*/
+
+/* --- state defaults (also after remote apply) --- */
+const CAT_ICON_DEFAULTS={"အစားအသောက်":"🍜","သွားလာရေး":"🚗","ဈေးဝယ်":"🛍️",
+"ဘေလ်/ဝန်ဆောင်မှု":"🧾","ကျန်းမာရေး":"💊","ပညာရေး":"📚","ဖျော်ဖြေရေး":"🎮",
+"လစာ":"💰","အခြားဝင်ငွေ":"💸","အခြား":"✨"};
+function ensureState(){
+ S.catIcons=S.catIcons&&typeof S.catIcons==="object"?S.catIcons:{};
+ for(const c of CATS)if(!S.catIcons[c])S.catIcons[c]=CAT_ICON_DEFAULTS[c]||"✨";
+ S.iconRecents=Array.isArray(S.iconRecents)?S.iconRecents.slice(0,24):[];
+ S.tombstones=S.tombstones&&typeof S.tombstones==="object"?S.tombstones:{};
+ S.recurring=Array.isArray(S.recurring)?S.recurring:[];
+ S.catBudgets=S.catBudgets&&typeof S.catBudgets==="object"?S.catBudgets:{};
+ S.subcats=S.subcats&&typeof S.subcats==="object"?S.subcats:{};
+ S.homeHide=S.homeHide&&typeof S.homeHide==="object"?S.homeHide:{};
+ S.payday=Math.min(28,Math.max(1,Number(S.payday)||1));
+ S.profile=S.profile||{name:"han"};S.profile.avatar=S.profile.avatar||"✨";
+ if(typeof S.pin!=="string")S.pin=""}
+ensureState();
+function catIcon(c){return S.catIcons?.[c]||CAT_ICON_DEFAULTS[c]||"✨"}
+
+/* --- icon picker --- */
+let pickerTarget=null;
+function openIconPicker(kind,keyEnc){
+ pickerTarget={kind,key:decodeURIComponent(keyEnc),
+  sheetWasOpen:$("sheet").classList.contains("open")};
+ let cur=kind==="wallet"?(S.wallets.find(w=>w.id===pickerTarget.key)?.icon||"👛"):catIcon(pickerTarget.key);
+ let title=kind==="wallet"?(S.wallets.find(w=>w.id===pickerTarget.key)?.name||"ငွေအိတ်"):pickerTarget.key;
+ $("iconPickerBody").innerHTML=`
+ <button class="btn2 sheetClose" aria-label="ပိတ်ရန်" onclick="closeIconPicker()">✕</button>
+ <h2 style="margin-top:0">🎨 Icon ရွေးရန် — ${esc(title)}</h2>
+ <p class="mut">Animated emoji ${ICON_CATALOG.length} ခု · အုပ်စု ${ICON_GROUPS.length} ခု · မြန်မာ/English ရှာလို့ရပါတယ်</p>
+ <input id="iconSearch" type="search" placeholder="ရှာရန် — ဥပမာ ကော်ဖီ / coffee" aria-label="Icon ရှာရန်"
+  oninput="renderIconGrid(this.value,'${esc(cur)}')">
+ <div id="iconGridWrap"></div>
+ <label>ကိုယ်ပိုင် emoji ထည့်ရန်</label>
+ <div class="row"><input id="iconCustom" maxlength="16" placeholder="ဥပမာ 🦄" aria-label="ကိုယ်ပိုင် emoji">
+ <button class="btn" style="flex:none;width:auto;padding:12px 20px" onclick="pickCustomIcon()">သုံးရန်</button></div>
+ <p class="err" id="iconErr"></p>`;
+ $("iconPicker").classList.add("open");
+ renderIconGrid("",cur);
+ setTimeout(()=>$("iconSearch")?.focus(),60)}
+window.openIconPicker=openIconPicker;
+function iconBtnHtml(icon,cur){
+ return `<button type="button" class="${icon===cur?"cur":""}" data-icon="${esc(icon)}"
+  aria-label="${esc(icon)} ရွေးရန်"><span class="${icClass(icon)}">${esc(icon)}</span></button>`}
+window.renderIconGrid=function(q,cur){
+ q=(q||"").trim().toLowerCase();
+ let wrap=$("iconGridWrap");if(!wrap)return;
+ let html="";
+ if(!q&&S.iconRecents.length)html+=`<h2>🕒 မကြာသေးခင် သုံးခဲ့တာများ</h2>
+  <div class="iconGrid">${S.iconRecents.map(i=>iconBtnHtml(i,cur)).join("")}</div>`;
+ let any=false;
+ for(const[g]of ICON_GROUPS){
+  let items=ICON_CATALOG.filter(x=>x.group===g&&(!q||x.kw.includes(q)||x.icon.includes(q)));
+  if(!items.length)continue;any=true;
+  html+=`<h2>${esc(g)}</h2><div class="iconGrid">${items.map(x=>iconBtnHtml(x.icon,cur)).join("")}</div>`}
+ if(!any)html=`<div class="card mut empty"><span class="ico">🔍</span>ရှာတွေ့တာ မရှိပါ<br>စာလုံးပြောင်းပြီး ပြန်ရှာကြည့်ပါ</div>`;
+ wrap.innerHTML=html};
+$("iconPickerBody").addEventListener("click",e=>{
+ let b=e.target.closest("button[data-icon]");if(b)applyPickedIcon(b.dataset.icon)});
+function applyPickedIcon(icon){
+ if(!pickerTarget)return;
+ if(pickerTarget.kind==="wallet"){
+  let w=S.wallets.find(x=>x.id===pickerTarget.key);if(w)w.icon=icon}
+ else S.catIcons[pickerTarget.key]=icon;
+ S.iconRecents=[icon,...S.iconRecents.filter(i=>i!==icon)].slice(0,24);
+ let target={...pickerTarget};
+ closeIconPicker();save();render();
+ if(target.sheetWasOpen&&target.kind==="wallet")openWallet(target.key)}
+window.pickCustomIcon=function(){
+ let v=($("iconCustom").value||"").trim(),err=$("iconErr");
+ let grapheme=v;
+ try{let seg=new Intl.Segmenter(undefined,{granularity:"grapheme"});
+  grapheme=[...seg.segment(v)][0]?.segment||""}catch(e){}
+ if(!grapheme||grapheme.length>16||!/\p{Extended_Pictographic}/u.test(grapheme)){
+  err.textContent="Emoji တစ်ခု ထည့်ပါ (ဥပမာ 🦄)။";return}
+ applyPickedIcon(grapheme)};
+window.closeIconPicker=function(){$("iconPicker").classList.remove("open");pickerTarget=null};
+
+/* --- picker entry points: settings card, wallet sheet, category chips, tx rows --- */
+const _viewSetL=viewSet;
+viewSet=function(){_viewSetL();let extra=document.createElement("div");
+ extra.innerHTML=`<div class="card"><b>🎨 Icon များ (animated ${ICON_CATALOG.length} ခု)</b>
+ <p class="mut">ငွေအိတ် / အမျိုးအစား icon ကို နှိပ်ပြီး ချိန်းလို့ရပါတယ် — ရှာ၊ မကြာသေးခင် သုံးခဲ့တာ၊ ကိုယ်ပိုင် emoji ပါပါတယ်။</p>
+ <h2>👛 ငွေအိတ်များ</h2>
+ ${S.wallets.map(w=>`<button class="iconPickRow" onclick="openIconPicker('wallet','${encodeURIComponent(w.id)}')">
+  <span class="bigIc"><span class="${icClass(w.icon)}">${esc(w.icon)}</span></span>
+  <span>${esc(w.name)}</span><span style="margin-left:auto" class="mut">ချိန်းရန် ›</span></button>`).join("")}
+ <h2>🏷️ အမျိုးအစားများ</h2><div class="catIconGrid">
+ ${CATS.map(c=>`<button class="iconPickRow" onclick="openIconPicker('cat','${encodeURIComponent(c)}')">
+  <span class="bigIc"><span class="${icClass(catIcon(c))}">${esc(catIcon(c))}</span></span>
+  <span>${esc(c)}</span></button>`).join("")}</div></div>
+ <div class="card"><b>☁️ Live Sync</b>
+ <p class="mut" id="liveStatusText">${esc(liveStatusText())}</p>
+ <label><input type="checkbox" style="width:auto;min-height:auto" ${liveEnabled()?"checked":""}
+  onchange="setLiveEnabled(this.checked)"> Live sync ဖွင့်ထားရန် (auto push/pull)</label>
+ <p class="mut">အကောင့်ဝင်ထားရင် ပြင်တာကို Cloud သို့ အလိုအလျောက် ပို့ပြီး တခြားစက်က ပြင်တာကို
+ ၂၅ စက္ကန့်တစ်ခါ polling နဲ့ ယူပါတယ် (Realtime မဟုတ်ပါ — status မှာ အမှန်အတိုင်း ပြပါတယ်)။
+ စာရင်းဖြည့်နေဆဲ form ပွင့်နေရင် update ကို စောင့်ထားပြီး form ပိတ်မှ ဝင်ပါမယ်။
+ နှစ်ဖက်လုံး တစ်ပြိုင်နက် ပြင်မိရင် merge လုပ်ပြီး တူညီတဲ့စာရင်းကိုပဲ ရွေးခိုင်းပါမယ် — အသံတိတ် overwrite မလုပ်ပါ။
+ API key တွေ sync မလုပ်ပါ။</p>
+ <button class="btn2" onclick="liveSyncNow()">အခုပဲ Sync လုပ်ရန်</button></div>`;
+ $("app").appendChild(extra);decorateIcons(extra)};
+const _openWalletL=openWallet;
+openWallet=function(id){id=jd(id);_openWalletL(id);let w=S.wallets.find(x=>x.id===id);
+ let body=$("sheetBody");if(!w||!body||$("walletIconBtn"))return;
+ let row=document.createElement("div");
+ row.innerHTML=`<button class="iconPickRow" id="walletIconBtn"
+  onclick="openIconPicker('wallet','${encodeURIComponent(id)}')">
+  <span class="bigIc"><span class="${icClass(w.icon)}">${esc(w.icon)}</span></span>
+  <span>Icon ချိန်းရန်</span><span style="margin-left:auto" class="mut">${ICON_CATALOG.length} ခုထဲက ရွေးရန် ›</span></button>`;
+ let h=body.querySelector("h2");if(h)h.after(row);else body.prepend(row)};
+const _openAddL=openAdd;
+openAdd=function(type,wallet,date){_openAddL(type,wallet,date);
+ document.querySelectorAll("#sheetBody .chip").forEach(ch=>{
+  let name=ch.textContent.trim();
+  if(CATS.includes(name)&&!ch.dataset.iconDone){ch.dataset.iconDone="1";
+   ch.innerHTML=`<span class="${icClass(catIcon(name))}">${esc(catIcon(name))}</span> ${esc(name)}`}})};
+const _txRowL=txRow;
+txRow=function(t){let html=_txRowL(t);
+ if(t.cat&&CATS.includes(t.cat))
+  html=html.replace("<div><b>",`<div><span class="${icClass(catIcon(t.cat))}">${esc(catIcon(t.cat))}</span> <b>`);
+ return html};
+/* tombstones so live merge does not resurrect deletes */
+const _delTxL=delTx;
+delTx=function(id){id=jd(id);S.tombstones.txs=S.tombstones.txs||{};S.tombstones.txs[id]=Date.now();_delTxL(id);save()};
+const _delRecL=window.delRec;
+if(_delRecL)window.delRec=id=>{id=jd(id);S.tombstones.recurring=S.tombstones.recurring||{};
+ S.tombstones.recurring[id]=Date.now();_delRecL(id);save()};
+
+/* --- live sync engine (polling fallback, honest status) --- */
+const LIVE_POLL_MS=25000;
+let liveState={status:"off",detail:"",lastSync:0,busy:false,pendingRemote:null,
+ choiceRemote:null,conflict:null,pushTimer:null,started:false};
+function liveEnabled(){return localStorage.getItem("ngweLiveSyncEnabled")!=="0"}
+window.setLiveEnabled=function(on){
+ localStorage.setItem("ngweLiveSyncEnabled",on?"1":"0");
+ setLiveStatus(on?"idle":"off",on?"":"Live sync ပိတ်ထားပါတယ်");
+ if(on)liveSyncNow();render()};
+function deviceId(){let d=localStorage.getItem("ngweDeviceId");
+ if(!d){d="dev-"+Math.random().toString(36).slice(2,10);localStorage.setItem("ngweDeviceId",d)}return d}
+function liveMeta(){try{return JSON.parse(localStorage.getItem("ngweLiveSyncMeta")||"null")}catch(e){return null}}
+function setLiveMeta(m){if(m)localStorage.setItem("ngweLiveSyncMeta",JSON.stringify(m));
+ else localStorage.removeItem("ngweLiveSyncMeta")}
+function liveStatusText(){
+ if(!sbSession?.access_token)return"Login မဝင်ရသေးပါ — အကောင့်ဝင်ရင် Live sync အလိုအလျောက် စပါမယ်။";
+ if(!liveEnabled())return"Live sync ပိတ်ထားပါတယ်။";
+ let when=liveState.lastSync?" · နောက်ဆုံး sync "+yangon(liveState.lastSync):"";
+ switch(liveState.status){
+  case"syncing":return"Sync လုပ်နေဆဲ…"+when;
+  case"offline":return"Offline — အင်တာနက် ပြန်ရရင် အလိုအလျောက် sync လုပ်ပါမယ်။"+when;
+  case"error":return"Sync မရပါ: "+liveState.detail+when;
+  case"waiting":return"ရွေးချယ်ရန် စောင့်နေပါတယ် — Cloud / ဒီစက် / ပေါင်းမည် ရွေးပါ။"+when;
+  case"pending":return"တခြားစက်က update ရောက်နေပါတယ် — form ပိတ်ရင် ဝင်ပါမယ်။"+when;
+  case"synced":return"Synced · Polling (၂၅ စက္ကန့်တစ်ခါ စစ်)"+when;
+  default:return"Live sync အဆင်သင့်"+when}}
+function setLiveStatus(status,detail){
+ liveState.status=status;liveState.detail=detail||"";
+ let pill=$("livePill");
+ if(pill){let short={syncing:"☁️ Sync…",offline:"☁️ Offline",error:"☁️ Sync ⚠️",
+   waiting:"☁️ ရွေးရန်",pending:"☁️ Update ရှိ",synced:"☁️ Synced",off:"☁️ Off",idle:"☁️ Live"}[status]||"☁️ Live";
+  pill.textContent=short;pill.title=liveStatusText()}
+ let t=$("liveStatusText");if(t)t.textContent=liveStatusText()}
+function liveToast(msg){let t=$("liveToast");t.textContent=msg;t.style.display="block";
+ clearTimeout(liveToast._h);liveToast._h=setTimeout(()=>t.style.display="none",4200)}
+function showLiveBanner(html){let b=$("liveBanner");b.innerHTML=html;b.classList.add("open")}
+function hideLiveBanner(){$("liveBanner").classList.remove("open")}
+function formOpen(){return $("sheet").classList.contains("open")||
+ $("iconPicker").classList.contains("open")}
+async function sbFetchLive(path,opts={},retried){
+ try{return await sbFetch(path,opts)}
+ catch(e){
+  if(!retried&&sbSession?.refresh_token&&/401|jwt|token|expired/i.test(e.message)){
+   let r=await fetch(SB_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+    headers:{apikey:SB_ANON,"Content-Type":"application/json"},
+    body:JSON.stringify({refresh_token:sbSession.refresh_token})});
+   let j=await r.json().catch(()=>null);
+   if(r.ok&&j?.access_token){sbSaveSession({access_token:j.access_token,
+     refresh_token:j.refresh_token||sbSession.refresh_token,user:j.user||sbSession.user});
+    return sbFetchLive(path,opts,true)}}
+  throw e}}
+async function liveRow(){
+ let rows=await sbFetchLive("/rest/v1/ai_studio_sync?select=data,updated_at&user_id=eq."+sbSession.user.id);
+ return rows&&rows[0]?rows[0]:null}
+async function livePush(row,dataOverride){
+ let data=dataOverride||safeDataOf(S),hash=dataHash(data);
+ let all=(row&&row.data&&typeof row.data==="object")?{...row.data}:{};
+ all.finance_web_v1={app:"ngwe-sayin-finance-web",version:2,
+  savedAt:new Date().toISOString(),deviceId:deviceId(),hash,data};
+ await sbFetchLive("/rest/v1/ai_studio_sync",{method:"POST",
+  headers:{Prefer:"resolution=merge-duplicates,return=minimal"},
+  body:JSON.stringify({user_id:sbSession.user.id,data:all,updated_at:new Date().toISOString()})});
+ setLiveMeta({userId:sbSession.user.id,hash});
+ liveState.lastSync=Date.now();setLiveStatus("synced")}
+function applyRemoteData(data,hash,notify){
+ let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+ S=normalize(JSON.parse(JSON.stringify(data)));
+ S.keys=keepKeys;S.activeKey=keepActive;if(keepPin)S.pin=keepPin;
+ ensureState();save();
+ if(hash)setLiveMeta({userId:sbSession.user.id,hash});
+ liveState.lastSync=Date.now();setLiveStatus("synced");
+ render();
+ if(notify)liveToast("☁️ တခြားစက်က update ရပြီ — လက်ကျန် ပြန်တွက်ထားပါတယ်")}
+function isEmptyish(d){return(!d.txs||!d.txs.length)&&(!d.debts||!d.debts.length)&&
+ (!d.recurring||!d.recurring.length)}
+async function resolveMerge(localData,remoteData,row,baseSide){
+ let{merged,conflicts}=mergeData(localData,remoteData,baseSide||"local");
+ if(!conflicts.length){
+  applyRemoteData(merged,null,false);
+  await livePush(row,safeDataOf(S));
+  liveToast("☁️ နှစ်ဖက် ပေါင်းပြီး sync လုပ်ပြီးပြီ");return}
+ liveState.conflict={merged,conflicts,row,idx:0,choices:{}};
+ setLiveStatus("waiting");showConflict()}
+function recSummary(coll,r){
+ if(!r)return"(ဖျက်ထားသည်)";
+ if(coll==="txs")return esc(r.note||r.cat||r.type)+" · "+fmt(r.amount||0)+" · "+esc(r.date||"");
+ if(coll==="wallets")return esc(r.icon||"")+" "+esc(r.name||"")+" · စဖွင့် "+fmt(r.opening||0);
+ if(coll==="debts")return esc(r.name||"")+" · "+fmt((r.amount||0)-(r.paid||0))+" ကျန်";
+ return esc(r.name||"")+" · "+fmt(r.amount||0)}
+function showConflict(){
+ let st=liveState.conflict;if(!st)return;
+ let c=st.conflicts[st.idx];
+ let label={txs:"စာရင်း",wallets:"ငွေအိတ်",debts:"အကြွေး",recurring:"ပုံမှန်စာရင်း"}[c.coll]||c.coll;
+ $("liveModalBody").innerHTML=`<h2 style="margin-top:0">⚠️ နှစ်ဖက်လုံး ပြင်ထားတဲ့ ${label}</h2>
+ <p class="mut">${st.idx+1} / ${st.conflicts.length} — ဘယ်ဘက်ကို ထားမလဲ ရွေးပါ။ ဘယ်ဘက်ကိုမှ အသံတိတ် မဖျက်ပါ။</p>
+ <button class="iconPickRow" onclick="chooseConflict('local')"><span>📱 ဒီစက်<br><b>${recSummary(c.coll,c.local)}</b></span></button>
+ <button class="iconPickRow" onclick="chooseConflict('remote')"><span>☁️ Cloud<br><b>${recSummary(c.coll,c.remote)}</b></span></button>`;
+ $("liveModal").classList.add("open")}
+window.chooseConflict=async function(side){
+ let st=liveState.conflict;if(!st)return;
+ let c=st.conflicts[st.idx];
+ let chosen=side==="local"?c.local:c.remote;
+ let arr=st.merged[c.coll]||[];
+ let i=arr.findIndex(r=>String(r.id)===String(c.id));
+ if(chosen){if(i>=0)arr[i]=chosen;else arr.push(chosen)}
+ else if(i>=0)arr.splice(i,1);
+ st.merged[c.coll]=arr;st.idx++;
+ if(st.idx<st.conflicts.length){showConflict();return}
+ $("liveModal").classList.remove("open");
+ let row=st.row,merged=st.merged;liveState.conflict=null;
+ try{setLiveStatus("syncing");
+  applyRemoteData(merged,null,false);
+  await livePush(row,safeDataOf(S));
+  liveToast("☁️ ရွေးပြီးပြီ — ပေါင်းပြီး sync လုပ်ပြီးပြီ")}
+ catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
+function showChoice(remote,row){
+ liveState.choiceRemote={remote,row};setLiveStatus("waiting");
+ showLiveBanner(`<b>☁️ Live sync စတင်ရန် ရွေးပါ</b><br>
+ <span class="mut">ဒီစက်နဲ့ Cloud ဒေတာ မတူပါ။ လက်ကျန် မှန်တဲ့ဘက်ကို ရွေးပါ — မသေချာရင် «ပေါင်းမည်» က အလုံခြုံဆုံးပါ။</span>
+ <div class="row" style="margin-top:10px">
+ <button class="btn2" onclick="liveChoice('cloud')">☁️ Cloud</button>
+ <button class="btn2" onclick="liveChoice('device')">📱 ဒီစက်</button>
+ <button class="btn" onclick="liveChoice('merge')">🔀 ပေါင်းမည်</button></div>`)}
+window.liveChoice=async function(which){
+ let st=liveState.choiceRemote;if(!st)return;
+ liveState.choiceRemote=null;hideLiveBanner();
+ try{setLiveStatus("syncing");
+  if(which==="cloud")applyRemoteData(st.remote.data,st.remote.hash||dataHash(st.remote.data),true);
+  else if(which==="device")await livePush(st.row,null,true);
+  else await resolveMerge(safeDataOf(S),st.remote.data,st.row,"local")}
+ catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
+async function liveCycle(){
+ if(liveState.busy||liveState.choiceRemote||liveState.conflict)return;
+ if(!sbSession?.access_token){setLiveStatus("off");return}
+ if(!liveEnabled()){setLiveStatus("off");return}
+ if(!navigator.onLine){setLiveStatus("offline");return}
+ liveState.busy=true;setLiveStatus("syncing");
+ try{
+  let row=await liveRow();
+  let remote=row?.data?.finance_web_v1||null;
+  let localData=safeDataOf(S),localHash=dataHash(localData);
+  if(!remote||!remote.data){await livePush(row);return}
+  let remoteHash=remote.hash||dataHash(remote.data);
+  if(remoteHash===localHash){
+   setLiveMeta({userId:sbSession.user.id,hash:localHash});
+   liveState.lastSync=Date.now();setLiveStatus("synced");return}
+  let meta=liveMeta();
+  let baseline=meta&&meta.userId===sbSession.user.id?meta.hash:null;
+  if(!baseline){
+   if(isEmptyish(localData)&&!isEmptyish(remote.data)){
+    if(formOpen()){deferRemote(remote,remoteHash);return}
+    applyRemoteData(remote.data,remoteHash,true);return}
+   if(isEmptyish(remote.data)&&!isEmptyish(localData)){await livePush(row);return}
+   showChoice(remote,row);return}
+  let localChanged=localHash!==baseline,remoteChanged=remoteHash!==baseline;
+  if(!localChanged&&!remoteChanged){
+   liveState.lastSync=Date.now();setLiveStatus("synced");return}
+  if(localChanged&&!remoteChanged){await livePush(row);return}
+  if(remoteChanged&&!localChanged){
+   if(formOpen()){deferRemote(remote,remoteHash);return}
+   applyRemoteData(remote.data,remoteHash,true);return}
+  /* both changed: merge, never silent overwrite */
+  if(formOpen()){deferRemote(remote,remoteHash);return}
+  await resolveMerge(localData,remote.data,row,"local");
+ }catch(e){
+  setLiveStatus(navigator.onLine?"error":"offline",
+   e.message+" — table မရှိရင် README setup စစ်ပါ");
+ }finally{liveState.busy=false}}
+function deferRemote(remote,remoteHash){
+ liveState.pendingRemote={remote,remoteHash};setLiveStatus("pending");
+ showLiveBanner(`<b>☁️ တခြားစက်က update ရောက်နေပါတယ်</b><br>
+ <span class="mut">ဖြည့်နေဆဲ form မပျောက်အောင် စောင့်ထားပါတယ် — form ပိတ်ရင် အလိုအလျောက် ဝင်ပါမယ်။</span>
+ <div style="height:10px"></div>
+ <button class="btn" onclick="applyPendingRemote()">အခုပဲ ယူမည်</button>`)}
+window.applyPendingRemote=async function(){
+ let p=liveState.pendingRemote;if(!p)return;
+ liveState.pendingRemote=null;hideLiveBanner();
+ /* local may have changed while form was open: re-run cycle to merge safely */
+ setLiveMeta(liveMeta());liveCycle()};
+window.liveSyncNow=function(){liveCycle()};
+const _closeSheetL=closeSheet;
+closeSheet=function(){_closeSheetL();
+ if(liveState.pendingRemote)setTimeout(()=>window.applyPendingRemote(),80)};
+/* auto-push on meaningful local change (hash-gated; render/save alone won't loop) */
+const _saveL=save;
+save=function(){_saveL();
+ if(!sbSession?.access_token||!liveEnabled()||liveState.busy)return;
+ let meta=liveMeta();
+ if(meta&&meta.userId===sbSession.user.id&&meta.hash===dataHash(safeDataOf(S)))return;
+ clearTimeout(liveState.pushTimer);
+ liveState.pushTimer=setTimeout(()=>liveCycle(),1200)};
+/* login/logout hooks */
+const _syncAuthL=syncAuth;
+syncAuth=async function(signup){await _syncAuthL(signup);
+ if(sbSession?.access_token)setTimeout(()=>liveCycle(),300)};
+const _syncLogoutL=syncLogout;
+syncLogout=async function(){await _syncLogoutL();
+ liveState.pendingRemote=null;liveState.choiceRemote=null;
+ hideLiveBanner();setLiveStatus("off");render()};
+/* header status pill */
+(function(){
+ let header=document.querySelector("body>header");
+ if(header&&!$("livePill")){
+  let pill=document.createElement("button");
+  pill.id="livePill";pill.type="button";
+  pill.setAttribute("aria-label","Live sync အခြေအနေ — ဆက်တင်ဖွင့်ရန်");
+  pill.onclick=()=>{tab="set";render()};
+  let chip=$("profileChip");
+  if(chip)header.insertBefore(pill,chip);else header.appendChild(pill)}
+ setLiveStatus(sbSession?.access_token?(liveEnabled()?"idle":"off"):"off");
+ setInterval(()=>{if(document.visibilityState==="visible")liveCycle()},LIVE_POLL_MS);
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible")liveCycle()});
+ window.addEventListener("online",()=>liveCycle());
+ window.addEventListener("offline",()=>setLiveStatus("offline"));
+ if(sbSession?.access_token&&liveEnabled())setTimeout(()=>liveCycle(),900);
+})();
+save();render();
+</script>
+
+<script>
+"use strict";
+/* Audit fixes 2026-12-20: import schema/XSS, save errors, sync conditional write,
+   settings merge conflicts, Yangon dates. Nova BLOCK_NONE kept per user instruction. */
+/*AUDIT-PURE-START*/
+const AUDIT_MODELS=["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-4-hydrogen","gemini-helium","gemini-3.6-flash","gemini-3.1-flash-lite"];
+const AUDIT_THEMES=["emerald","navy","purple","light"];
+function aStr(v,max){return typeof v==="string"?v.slice(0,max||200):""}
+function aNum(v,min,max){let n=Number(v);if(!Number.isFinite(n))return null;
+ return Math.min(max,Math.max(min,n))}
+function aId(v,prefix,i){let s=typeof v==="string"?v:"";
+ return /^[A-Za-z0-9._-]{1,80}$/.test(s)?s:prefix+"-imp-"+i+"-"+Math.abs([...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)).toString(36)}
+function aIcon(v,fallback){let s=aStr(v,16).trim();
+ try{let seg=new Intl.Segmenter(undefined,{granularity:"grapheme"});
+  s=[...seg.segment(s)][0]?.segment||""}catch(e){s=s.slice(0,4)}
+ return s&&/\p{Extended_Pictographic}/u.test(s)?s:fallback}
+function aDate(v){let s=aStr(v,10);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+ let d=new Date(s+"T00:00:00Z");
+ return !isNaN(d)&&d.toISOString().slice(0,10)===s?s:null}
+function aTs(v){let n=aNum(v,0,4102444800000);return n===null?undefined:Math.round(n)}
+function sanitizeData(raw,opts){
+ opts=opts||{};
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("data object မဟုတ်ပါ");
+ for(const k of["wallets","txs","debts","recurring"])
+  if(raw[k]!==undefined&&!Array.isArray(raw[k]))throw new Error(k+" array မဟုတ်ပါ");
+ if((raw.txs||[]).length>50000||(raw.wallets||[]).length>200)throw new Error("record များလွန်းပါတယ်");
+ let out={};
+ out.profile={name:aStr(raw.profile?.name,40).trim()||"han",
+  avatar:aIcon(raw.profile?.avatar,"✨")};
+ let walletIdMap=new Map(),seenW=new Set();
+ out.wallets=(raw.wallets||[]).map((w,i)=>{
+  if(!w||typeof w!=="object")return null;
+  let id=aId(w.id,"wallet",i);while(seenW.has(id))id=id+"-"+i;seenW.add(id);
+  if(typeof w.id==="string")walletIdMap.set(w.id,id);
+  let r={id,name:aStr(w.name,60).trim()||"ငွေအိတ်",icon:aIcon(w.icon,"👛"),
+   opening:aNum(w.opening,-1e12,1e12)??0};
+  if(w.kind==="credit"){r.kind="credit";r.limit=aNum(w.limit,0,1e12)??0;
+   r.billingDay=Math.round(aNum(w.billingDay,1,28)??1);
+   r.dueDay=Math.round(aNum(w.dueDay,1,28)??25)}
+  let ts=aTs(w._ts);if(ts!==undefined)r._ts=ts;return r}).filter(Boolean);
+ if(!out.wallets.length)out.wallets=[
+  {id:"cash",name:"ငွေသား",icon:"💵",opening:0},{id:"kpay",name:"KBZPay",icon:"📱",opening:0},
+  {id:"bank",name:"ဘဏ်အကောင့်",icon:"🏦",opening:0},{id:"wave",name:"WavePay",icon:"💛",opening:0}];
+ const wid=v=>walletIdMap.get(v)||(seenW.has(v)?v:out.wallets[0].id);
+ let seenT=new Set();
+ out.txs=(raw.txs||[]).map((t,i)=>{
+  if(!t||typeof t!=="object")return null;
+  if(!["income","expense","transfer"].includes(t.type))return null;
+  let amount=aNum(t.amount,0,1e12),date=aDate(t.date);
+  if(amount===null||amount<=0||!date)return null;
+  let id=aId(t.id,"tx",i);while(seenT.has(id))id=id+"-"+i;seenT.add(id);
+  let r={id,type:t.type,amount,wallet:wid(t.wallet),
+   cat:aStr(t.cat,60)||"အခြား",note:aStr(t.note,300),date,
+   created:aTs(t.created)??Date.now()};
+  if(t.type==="transfer")r.to=wid(t.to);
+  let sub=aStr(t.subcat,60).trim();if(sub)r.subcat=sub;
+  let rec=aStr(t.recipient,80).trim();if(rec)r.recipient=rec;
+  if(typeof t.recurringId==="string")r.recurringId=aId(t.recurringId,"rec",i);
+  let ts=aTs(t._ts);if(ts!==undefined)r._ts=ts;return r}).filter(Boolean);
+ out.debts=(raw.debts||[]).slice(0,5000).map((d,i)=>{
+  if(!d||typeof d!=="object"||!["recv","pay"].includes(d.kind))return null;
+  let amount=aNum(d.amount,0,1e12);if(amount===null)return null;
+  let r={id:aId(d.id,"debt",i),kind:d.kind,name:aStr(d.name,80),amount,
+   paid:Math.min(amount,aNum(d.paid,0,1e12)??0),due:aDate(d.due)||""};
+  let ts=aTs(d._ts);if(ts!==undefined)r._ts=ts;return r}).filter(Boolean);
+ out.recurring=(raw.recurring||[]).slice(0,1000).map((r,i)=>{
+  if(!r||typeof r!=="object"||!["income","expense"].includes(r.type))return null;
+  let amount=aNum(r.amount,0,1e12);if(amount===null||amount<=0)return null;
+  let x={id:aId(r.id,"rec",i),name:aStr(r.name,80)||"ပုံမှန်စာရင်း",amount,
+   type:r.type,wallet:wid(r.wallet),cat:aStr(r.cat,60)||"အခြား",
+   day:Math.round(aNum(r.day,1,28)??1),active:r.active!==false};
+  let la=aDate(r.lastApplied);if(la)x.lastApplied=la;
+  let ts=aTs(r._ts);if(ts!==undefined)x._ts=ts;return x}).filter(Boolean);
+ out.budget=aNum(raw.budget,0,1e12)??0;
+ out.theme=AUDIT_THEMES.includes(raw.theme)?raw.theme:"emerald";
+ out.model=AUDIT_MODELS.includes(raw.model)?raw.model:"gemini-3.5-flash-lite";
+ out.lastWallet=wid(raw.lastWallet);
+ out.lastCat=aStr(raw.lastCat,60)||"အစားအသောက်";
+ out.payday=Math.round(aNum(raw.payday,1,28)??1);
+ out.hideBal=raw.hideBal===true;
+ out.catBudgets={};
+ if(raw.catBudgets&&typeof raw.catBudgets==="object")
+  for(const[k,v]of Object.entries(raw.catBudgets).slice(0,100)){
+   let n=aNum(v,0,1e12);if(n!==null&&n>0)out.catBudgets[aStr(k,60)]=n}
+ out.subcats={};
+ if(raw.subcats&&typeof raw.subcats==="object")
+  for(const[k,v]of Object.entries(raw.subcats).slice(0,100))
+   if(Array.isArray(v))out.subcats[aStr(k,60)]=
+    [...new Set(v.map(x=>aStr(x,60).trim()).filter(Boolean))].slice(0,50);
+ out.catIcons={};
+ if(raw.catIcons&&typeof raw.catIcons==="object")
+  for(const[k,v]of Object.entries(raw.catIcons).slice(0,100))
+   out.catIcons[aStr(k,60)]=aIcon(v,"✨");
+ out.iconRecents=Array.isArray(raw.iconRecents)?
+  [...new Set(raw.iconRecents.map(x=>aIcon(x,"")).filter(Boolean))].slice(0,24):[];
+ out.homeHide={};
+ if(raw.homeHide&&typeof raw.homeHide==="object")
+  for(const k of["budget","chart"])if(typeof raw.homeHide[k]==="boolean")out.homeHide[k]=raw.homeHide[k];
+ out.tombstones={};
+ if(raw.tombstones&&typeof raw.tombstones==="object")
+  for(const coll of["txs","wallets","debts","recurring"]){
+   let src=raw.tombstones[coll];
+   if(src&&typeof src==="object"){out.tombstones[coll]={};
+    for(const[id,ts]of Object.entries(src).slice(0,10000)){
+     let t=aTs(ts);if(t!==undefined)out.tombstones[coll][aId(id,coll,0)]=t}}}
+ out.pin=opts.keepPin&&typeof raw.pin==="string"&&/^\d{4}$/.test(raw.pin)?raw.pin:"";
+ if(opts.keepKeys){
+  out.keys=Array.isArray(raw.keys)?
+   [...new Set(raw.keys.filter(k=>typeof k==="string"&&k.trim()&&k.length<=500).map(k=>k.trim()))]:[];
+  out.activeKey=Math.min(Math.max(0,Number(raw.activeKey)||0),Math.max(0,out.keys.length-1));
+ }else{out.keys=[];out.activeKey=0}
+ return out}
+const SETTING_KEYS=["profile","budget","catBudgets","theme","model","payday","subcats","catIcons","homeHide","hideBal","lastWallet","lastCat"];
+function settingsOf(d){let o={};for(const k of SETTING_KEYS)o[k]=d?.[k];return o}
+function mergeSettings(local,remote,baseline,merged,conflicts){
+ const eq=(a,b)=>stableStringify(a)===stableStringify(b);
+ for(const k of SETTING_KEYS){
+  let a=local?.[k],b=remote?.[k],base=baseline?.[k];
+  if(eq(a,b)){merged[k]=a;continue}
+  if(baseline&&eq(a,base)){merged[k]=b;continue}
+  if(baseline&&eq(b,base)){merged[k]=a;continue}
+  /* object settings: per-key three-way so different subkeys union */
+  if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){
+   let out={},baseObj=(base&&typeof base==="object")?base:{};
+   for(const sub of new Set([...Object.keys(a),...Object.keys(b)])){
+    if(eq(a[sub],b[sub]))out[sub]=a[sub];
+    else if(baseline&&eq(a[sub],baseObj[sub]))out[sub]=b[sub];
+    else if(baseline&&eq(b[sub],baseObj[sub]))out[sub]=a[sub];
+    else{conflicts.push({coll:"settings",id:k+":"+sub,local:a[sub],remote:b[sub]});
+     out[sub]=a[sub]}}
+   merged[k]=out;continue}
+  conflicts.push({coll:"settings",id:k,local:a,remote:b});
+  merged[k]=a}
+ return merged}
+/*AUDIT-PURE-END*/
+
+/* normalize now always sanitizes (import, sync pull, live apply, local load) */
+const _normalizeAudit=normalize;
+normalize=function(raw){
+ try{let keepKeys=!!(raw&&Array.isArray(raw.keys)&&raw.keys.length);
+  return sanitizeData(raw||{},{keepKeys,keepPin:true})}
+ catch(e){return _normalizeAudit(null)}};
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();
+
+/* --- import JSON: size cap + schema validation, keys/PIN never imported --- */
+window.importData=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်) — သွင်းလို့ မရပါ။");
+ f.text().then(t=>{let raw;try{raw=JSON.parse(t)}catch(e){return alert("JSON ဖိုင် မမှန်ပါ — သွင်းလို့ မရပါ။")}
+  let clean;try{clean=sanitizeData(raw,{keepKeys:false,keepPin:false})}
+  catch(e){return alert("Backup schema မမှန်ပါ: "+e.message+" — သွင်းလို့ မရပါ။")}
+  if(!confirm(`စစ်ပြီးပြီ: စာရင်း ${clean.txs.length} ခု၊ ငွေအိတ် ${clean.wallets.length} ခု။\nလက်ရှိဒေတာကို backup နဲ့ အစားထိုးမှာ သေချာလား? (API key နဲ့ screen-lock PIN မပျောက်ပါ)`))return;
+  let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+  S=clean;S.keys=keepKeys;S.activeKey=keepActive;S.pin=keepPin;
+  ensureState();render();alert("သွင်းပြီးပြီ ✓")})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+/* --- import CSV: proper quoted parse + row validation --- */
+function parseCsv(t){let rows=[],row=[],cur="",q=false;
+ for(let i=0;i<t.length;i++){let c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c==='"')q=true;
+  else if(c===","){row.push(cur);cur=""}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;
+   row.push(cur);cur="";if(row.some(x=>x!==""))rows.push(row);row=[]}
+  else cur+=c}
+ row.push(cur);if(row.some(x=>x!==""))rows.push(row);return rows}
+window.importCsv=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်)။");
+ f.text().then(t=>{
+  let rows=parseCsv(t.replace(/^\ufeff/,"")).slice(1,10001),n=0,skip=0;
+  let walletIds=new Set(S.wallets.map(w=>w.id));
+  for(const c of rows){
+   let date=aDate((c[0]||"").trim()),type=(c[1]||"").trim(),
+    amount=aNum(c[2],0,1e12),wallet=(c[3]||"").trim();
+   if(!date||!["income","expense","transfer"].includes(type)||
+      amount===null||amount<=0||!walletIds.has(wallet)){skip++;continue}
+   let to=(c[4]||"").trim();
+   if(type==="transfer"&&!walletIds.has(to)){skip++;continue}
+   S.txs.push({id:"t"+Date.now()+"-"+n,type,amount,wallet,
+    ...(type==="transfer"?{to}:{}),
+    cat:aStr(c[5],60)||"အခြား",note:aStr(c[6],300),date,
+    created:aTs(Number(c[7]))??Date.now()});n++}
+  render();alert(n+" ခု သွင်းပြီးပြီ ✓"+(skip?" · မမှန်လို့ ကျော်ခဲ့တာ "+skip+" ခု":""))})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+
+/* --- merge: sanitize both sides + settings conflicts (no silent loss) --- */
+const _mergeDataAudit=mergeData;
+mergeData=function(local,remote,baseSide){
+ let cleanLocal,baseline=null;
+ try{cleanLocal=sanitizeData(local||{},{keepKeys:false,keepPin:true})}catch(e){cleanLocal=local}
+ let cleanRemote;
+ try{cleanRemote=sanitizeData(remote||{},{keepKeys:false,keepPin:false})}catch(e){cleanRemote=remote}
+ let meta=liveMeta();
+ if(meta&&meta.settings)baseline=meta.settings;
+ let{merged,conflicts}=_mergeDataAudit(cleanLocal,cleanRemote,baseSide);
+ mergeSettings(cleanLocal,cleanRemote,baseline,merged,conflicts);
+ return{merged,conflicts}};
+/* baseline settings snapshot stored with live meta */
+const _setLiveMetaAudit=setLiveMeta;
+setLiveMeta=function(m){
+ if(m&&!m.settings){try{m={...m,settings:settingsOf(safeDataOf(S))}}catch(e){}}
+ _setLiveMetaAudit(m)};
+/* conflict UI: handle settings entries */
+const _recSummaryAudit=recSummary;
+recSummary=function(coll,r){
+ if(coll==="settings"){
+  if(r===undefined)return"(မရှိ)";
+  let s=typeof r==="object"?JSON.stringify(r):String(r);
+  return esc(s.slice(0,120))}
+ return _recSummaryAudit(coll,r)};
+window.chooseConflict=async function(side){
+ let st=liveState.conflict;if(!st)return;
+ let c=st.conflicts[st.idx];
+ let chosen=side==="local"?c.local:c.remote;
+ if(c.coll==="settings"){
+  let[k,sub]=String(c.id).split(/:(.*)/s).filter(x=>x!=="");
+  if(sub===undefined)st.merged[k]=chosen;
+  else{st.merged[k]=st.merged[k]&&typeof st.merged[k]==="object"?st.merged[k]:{};
+   if(chosen===undefined)delete st.merged[k][sub];else st.merged[k][sub]=chosen}
+ }else{
+  let arr=st.merged[c.coll]||[];
+  let i=arr.findIndex(r=>String(r.id)===String(c.id));
+  if(chosen){if(i>=0)arr[i]=chosen;else arr.push(chosen)}
+  else if(i>=0)arr.splice(i,1);
+  st.merged[c.coll]=arr}
+ st.idx++;
+ if(st.idx<st.conflicts.length){showConflict();return}
+ $("liveModal").classList.remove("open");
+ let row=st.row,merged=st.merged;liveState.conflict=null;
+ try{setLiveStatus("syncing");
+  applyRemoteData(merged,null,false);
+  await livePush(row,safeDataOf(S));
+  liveToast("☁️ ရွေးပြီးပြီ — ပေါင်းပြီး sync လုပ်ပြီးပြီ")}
+ catch(e){setLiveStatus(navigator.onLine?"error":"offline",e.message)}};
+
+/* --- sync conditional write: fresh read + updated_at guard (ETag-ish) --- */
+async function conditionalWrite(allData,expectedUpdatedAt){
+ if(expectedUpdatedAt){
+  let rows=await sbFetchLive(
+   "/rest/v1/ai_studio_sync?user_id=eq."+encodeURIComponent(sbSession.user.id)+
+   "&updated_at=eq."+encodeURIComponent(expectedUpdatedAt),
+   {method:"PATCH",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({data:allData,updated_at:new Date().toISOString()})});
+  if(!rows||!rows.length){
+   let err=new Error("Cloud မှာ တခြားစက်/AI Studio က အရင် ပြင်သွားလို့ stale data နဲ့ မရေးဘဲ ရပ်ထားပါတယ် — နောက် sync မှာ merge လုပ်ပါမယ်");
+   err.code="SYNC_CONFLICT";throw err}
+  return rows[0]}
+ /* no row yet: plain insert, never upsert-overwrite a race-created row */
+ try{
+  let rows=await sbFetchLive("/rest/v1/ai_studio_sync",
+   {method:"POST",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({user_id:sbSession.user.id,data:allData,
+     updated_at:new Date().toISOString()})});
+  return rows&&rows[0]}
+ catch(e){let err=new Error("Cloud row အသစ် ပေါ်လာလို့ မရေးဘဲ ရပ်ထားပါတယ် — နောက် sync မှာ merge လုပ်ပါမယ်");
+  err.code="SYNC_CONFLICT";throw err}}
+const _livePushAudit=livePush;
+livePush=async function(row,dataOverride,forceFinance){
+ let data=dataOverride||safeDataOf(S),hash=dataHash(data);
+ let fresh=await liveRow();
+ let freshFin=fresh?.data?.finance_web_v1||null;
+ let expectedFin=row?.data?.finance_web_v1||null;
+ if(!forceFinance&&freshFin&&expectedFin&&
+    (freshFin.hash||dataHash(freshFin.data||{}))!==(expectedFin.hash||dataHash(expectedFin.data||{}))&&
+    (freshFin.hash||"")!==hash){
+  let err=new Error("Finance cloud data ပြောင်းသွားလို့ stale overwrite မလုပ်ဘဲ ရပ်ထားပါတယ် — merge လုပ်ပါမယ်");
+  err.code="SYNC_CONFLICT";throw err}
+ let all=(fresh&&fresh.data&&typeof fresh.data==="object")?{...fresh.data}:{};
+ all.finance_web_v1={app:"ngwe-sayin-finance-web",version:2,
+  savedAt:new Date().toISOString(),deviceId:deviceId(),hash,data};
+ await conditionalWrite(all,fresh?.updated_at||null);
+ setLiveMeta({userId:sbSession.user.id,hash});
+ liveState.lastSync=Date.now();setLiveStatus("synced")};
+/* manual Push: same guard, AI Studio keys preserved from fresh row */
+window.syncPush=async function(){
+ if(!sbSession?.access_token)return syncMsg("Login အရင် ဝင်ပါ။",1);
+ syncMsg("စစ်နေသည်…");
+ try{
+  let row=await liveRow();
+  let fin=row?.data?.finance_web_v1;
+  let when=fin?.savedAt?yangon(fin.savedAt):"မရှိ";
+  if(!confirm("လက်ရှိ ငွေစာရင်းကို Cloud သို့ တင်ပြီး အရင် cloud finance data ("+when+") ကို အစားထိုးမှာ သေချာလား? (API key မပါပါ၊ AI Studio data မထိပါ)"))
+   {syncMsg("မတင်တော့ပါ။");return}
+  syncMsg("တင်နေသည်…");
+  await livePush(row,null,true);
+  syncMsg("Cloud သို့ တင်ပြီးပြီ ✓ "+yangon(Date.now()));
+ }catch(e){syncMsg("တင်မရပါ: "+e.message,1)}};
+save();render();
+</script>
+
+
+<script>
+"use strict";
+/* Second audit fixes 2026-12-20: debt validation/edit/delete, recurring
+   catch-up choice, debt repayment linked to wallet tx, import preview +
+   auto backup, separate income/expense category defaults.
+   Nova BLOCK_NONE kept per user instruction (not touched here). */
+const INCOME_CATS=["လစာ","အခြားဝင်ငွေ","အခြား"];
+const EXPENSE_CATS=CATS.filter(c=>!INCOME_CATS.includes(c)||c==="အခြား");
+function catDefaultFor(type){
+ if(type==="income")return INCOME_CATS.includes(S.lastCatIncome)?S.lastCatIncome:"လစာ";
+ return EXPENSE_CATS.includes(S.lastCatExpense)?S.lastCatExpense:"အစားအသောက်"}
+function ensureCatDefaults(){
+ if(!INCOME_CATS.includes(S.lastCatIncome))S.lastCatIncome="လစာ";
+ if(!EXPENSE_CATS.includes(S.lastCatExpense))S.lastCatExpense="အစားအသောက်"}
+ensureCatDefaults();
+if(!SETTING_KEYS.includes("lastCatIncome"))SETTING_KEYS.push("lastCatIncome","lastCatExpense");
+/* preserve new fields through sanitize/normalize (render calls normalize) */
+const _sanitizeAudit2=sanitizeData;
+sanitizeData=function(raw,opts){
+ let out=_sanitizeAudit2(raw,opts);
+ out.lastCatIncome=INCOME_CATS.includes(raw?.lastCatIncome)?raw.lastCatIncome:"လစာ";
+ out.lastCatExpense=EXPENSE_CATS.includes(raw?.lastCatExpense)?raw.lastCatExpense:"အစားအသောက်";
+ if(raw&&Array.isArray(raw.txs)){
+  let byId={};for(const t of raw.txs)if(t&&typeof t.debtId==="string")byId[t.id]=t.debtId;
+  for(const t of out.txs)if(byId[t.id])t.debtId=aId(byId[t.id],"debt",0)}
+ if(raw&&Array.isArray(raw.recurring)){
+  let byId={};for(const r of raw.recurring)
+   if(r&&/^\d{4}-\d{2}$/.test(r.startMonth||""))byId[r.id]=r.startMonth;
+  for(const r of out.recurring)if(byId[r.id])r.startMonth=byId[r.id];
+  let dec={};for(const r of raw.recurring||[])
+   if(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.catchupDeclinedFor||""))dec[r.id]=r.catchupDeclinedFor;
+  for(const r of out.recurring)if(dec[r.id])r.catchupDeclinedFor=dec[r.id]}
+ return out};
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();ensureCatDefaults();
+
+/* --- separate income/expense category defaults --- */
+const _openAddAudit2=openAdd;
+openAdd=function(type,wallet,date){
+ type=type||"expense";ensureCatDefaults();
+ if(type==="income"||type==="expense")S.lastCat=catDefaultFor(type);
+ _openAddAudit2(type,wallet,date);
+ if(type==="transfer")return;
+ let allowed=type==="income"?INCOME_CATS:EXPENSE_CATS;
+ document.querySelectorAll("#sheetBody .chip").forEach(ch=>{
+  let oc=ch.getAttribute("onclick")||"";
+  if(!oc.includes("setLastCat"))return;
+  let name=CATS.find(c=>ch.textContent.trim().endsWith(c));
+  if(name&&!allowed.includes(name))ch.style.display="none";
+  else if(name)ch.classList.toggle("on",name===S.lastCat)})};
+const _setLastCatAudit2=setLastCat;
+setLastCat=function(enc){
+ let c=jd(enc);ensureCatDefaults();
+ if(addType==="income"&&INCOME_CATS.includes(c))S.lastCatIncome=c;
+ if(addType==="expense"&&EXPENSE_CATS.includes(c))S.lastCatExpense=c;
+ S.lastCat=c;save();
+ openAdd(addType,addWallet,$("aDate")?.value||null)};
+const _saveTxAudit2=saveTx;
+saveTx=function(){
+ ensureCatDefaults();
+ if(addType==="income"||addType==="expense"){
+  let allowed=addType==="income"?INCOME_CATS:EXPENSE_CATS;
+  if(!allowed.includes(S.lastCat))S.lastCat=catDefaultFor(addType)}
+ let before=S.txs.length;_saveTxAudit2();
+ if(S.txs.length>before){
+  let t=S.txs[S.txs.length-1];
+  if(t.type==="income")S.lastCatIncome=t.cat;
+  if(t.type==="expense")S.lastCatExpense=t.cat;
+  S.lastCat=t.cat;save();render()}};
+
+/* --- debt: validation, edit/delete, repayment linked to wallet --- */
+function debtValid(name,amount,paid){
+ if(!String(name||"").trim())return"အကြွေး အမည် ထည့်ပါ";
+ let a=Number(amount);
+ if(!Number.isFinite(a)||a<=0)return"ပမာဏ 0 ထက် ကြီးရပါမယ်";
+ let p=Number(paid||0);
+ if(!Number.isFinite(p)||p<0)return"ပြန်ဆပ်ပြီး ပမာဏ အနှုတ် မရပါ";
+ if(p>a)return"ပြန်ဆပ်ပြီး ပမာဏက စုစုပေါင်းထက် မများရပါ";
+ return""}
+window.__debtValid=debtValid;
+viewDebt=function(){
+ let recv=S.debts.filter(d=>d.kind==="recv"),pay=S.debts.filter(d=>d.kind==="pay");
+ const card=d=>{let left=Math.max(0,d.amount-(d.paid||0));return `<div class="card">
+  <b>${esc(d.name||"(အမည်မပါ)")}</b> — ${fmt(left)} ကျန်
+  <div class="mut">စုစုပေါင်း ${fmt(d.amount)} · ပြန်ဆပ်ပြီး ${fmt(d.paid||0)} · ပြန်ဆပ်ရက် ${esc(d.due||"-")}</div>
+  <div style="height:8px"></div>
+  ${left>0?`<button class="btn2" onclick="repay('${ja(d.id)}')">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</button>`:'<span class="badge">ပြီးပြီ ✓</span>'}
+  <button class="chip" onclick="openDebt('${ja(d.id)}')">✏️ ပြင်ရန်</button>
+  <button class="chip" onclick="delDebt('${ja(d.id)}')">🗑️ ဖျက်ရန်</button></div>`};
+ $("app").innerHTML=`<h2>အကြွေး</h2><button class="btn" onclick="openDebt()">+ အကြွေး အသစ်</button>
+ <h2>ကိုယ့်ဆီက ချေးထားသူများ (ရရန်)</h2>${recv.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}
+ <h2>ကိုယ်ချေးထားသူများ (ပေးရန်)</h2>${pay.map(card).join("")||'<div class="card mut">မရှိပါ</div>'}`};
+openDebt=function(id){
+ let d=id?S.debts.find(x=>x.id===jd(id)):null;
+ openSheet(`<h2 style="margin-top:0">${d?"အကြွေး ပြင်ဆင်ရန်":"အကြွေး အသစ်"}</h2>
+ <label>အမျိုးအစား</label><select id="dKind">
+ <option value="recv" ${d?.kind==="recv"?"selected":""}>ရရန် (ကိုယ့်ဆီက ချေးထား)</option>
+ <option value="pay" ${d?.kind==="pay"?"selected":""}>ပေးရန် (ကိုယ် ချေးထား)</option></select>
+ <label>အမည် *</label><input id="dName" value="${esc(d?.name||"")}" placeholder="အမည် ထည့်ပါ">
+ <label>ပမာဏ (ကျပ်) *</label><input id="dAmt" type="number" min="1" inputmode="numeric" value="${d?d.amount:""}">
+ ${d?`<label>ပြန်ဆပ်ပြီး ပမာဏ</label><input id="dPaid" type="number" min="0" inputmode="numeric" value="${d.paid||0}">`:""}
+ <label>ပြန်ဆပ်ရက်</label><input id="dDue" type="date" value="${esc(d?.due||"")}">
+ <p class="err" id="dMsg" aria-live="polite"></p><div style="height:10px"></div>
+ <button class="btn" onclick="saveDebt('${d?ja(d.id):""}')">သိမ်းရန်</button>
+ ${d?`<div style="height:10px"></div><button class="btn2" onclick="delDebt('${ja(d.id)}')">🗑️ ဒီအကြွေး ဖျက်ရန်</button>`:""}`)};
+window.saveDebt=function(id){
+ let name=$("dName").value.trim(),amount=Number($("dAmt").value),
+  paid=$("dPaid")?Number($("dPaid").value):0;
+ let err=debtValid(name,amount,paid);
+ if(err){$("dMsg").textContent=err;return}
+ if(id){let d=S.debts.find(x=>x.id===jd(id));if(!d)return;
+  d.kind=$("dKind").value;d.name=name;d.amount=amount;d.paid=paid;d.due=$("dDue").value}
+ else S.debts.push({id:"d"+Date.now(),kind:$("dKind").value,name,amount,paid:0,due:$("dDue").value});
+ closeSheet();render()};
+window.delDebt=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d)return;
+ if(!confirm(`"${d.name||"အမည်မပါ"}" အကြွေး (${fmt(Math.max(0,d.amount-(d.paid||0)))} ကျန်) ကို ဖျက်မှာ သေချာလား?`))return;
+ S.tombstones=S.tombstones||{};S.tombstones.debts=S.tombstones.debts||{};
+ S.tombstones.debts[id]=Date.now();
+ S.debts=S.debts.filter(x=>x.id!==id);closeSheet();render()};
+repay=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d)return;
+ let left=Math.max(0,d.amount-(d.paid||0));
+ openSheet(`<h2 style="margin-top:0">${d.kind==="recv"?"ပြန်ရငွေ မှတ်ရန်":"ပြန်ဆပ်ငွေ မှတ်ရန်"}</h2>
+ <p><b>${esc(d.name)}</b> — ကျန် ${fmt(left)}</p>
+ <label>ပမာဏ (ကျပ်) *</label><input id="rpAmt" type="number" min="1" max="${left}" inputmode="numeric" value="${left}">
+ <label>${d.kind==="recv"?"ဝင်မည့် ငွေအိတ်":"ထွက်မည့် ငွေအိတ်"}</label>
+ <select id="rpWallet">${wopts(S.lastWallet)}</select>
+ <label>ရက်စွဲ</label><input id="rpDate" type="date" value="${yangonToday()}">
+ <p class="mut">${d.kind==="recv"?"ဝင်ငွေ":"အသုံးစရိတ်"} စာရင်းအဖြစ် ငွေအိတ်လက်ကျန်နဲ့ ချိတ်ပြီး မှတ်ပါမယ်။</p>
+ <p class="err" id="rpMsg" aria-live="polite"></p><div style="height:10px"></div>
+ <button class="btn" onclick="saveRepay('${ja(id)}')">သိမ်းရန်</button>`)};
+window.saveRepay=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d)return;
+ let left=Math.max(0,d.amount-(d.paid||0)),amt=Number($("rpAmt").value);
+ if(!Number.isFinite(amt)||amt<=0){$("rpMsg").textContent="ပမာဏ 0 ထက် ကြီးရပါမယ် — အနှုတ် မရပါ";return}
+ if(amt>left){$("rpMsg").textContent="ကျန်ပမာဏ "+fmt(left)+" ထက် မများရပါ";return}
+ let wallet=$("rpWallet").value;
+ d.paid=(d.paid||0)+amt;
+ S.txs.push({id:"t"+Date.now(),type:d.kind==="recv"?"income":"expense",amount:amt,
+  wallet,cat:d.kind==="recv"?"အကြွေးပြန်ရ":"အကြွေးပြန်ဆပ်",
+  note:(d.kind==="recv"?"အကြွေးပြန်ရ — ":"အကြွေးပြန်ဆပ် — ")+d.name,
+  recipient:d.name,debtId:d.id,date:$("rpDate").value||yangonToday(),created:Date.now()});
+ S.lastWallet=wallet;closeSheet();render()};
+
+/* --- recurring catch-up: all missed vs current only --- */
+function recKey(y,m,day){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(Math.min(day||1,28)).padStart(2,"0")}
+function recMissedKeys(r,todayKey){
+ todayKey=todayKey||yangonToday();
+ let day=Math.min(r.day||1,28),keys=[];
+ let curY=+todayKey.slice(0,4),curM=+todayKey.slice(5,7)-1;
+ let startY,startM;
+ if(r.lastApplied&&/^\d{4}-\d{2}-\d{2}$/.test(r.lastApplied)){
+  startY=+r.lastApplied.slice(0,4);startM=+r.lastApplied.slice(5,7); /* next month */
+  if(startM>11){startM=0;startY++}}
+ else if(r.startMonth&&/^\d{4}-\d{2}$/.test(r.startMonth)){
+  startY=+r.startMonth.slice(0,4);startM=+r.startMonth.slice(5,7)-1}
+ else{startY=curY;startM=curM}
+ let y=startY,m=startM,guard=0;
+ while(guard++<240){
+  if(y>curY||(y===curY&&m>curM))break;
+  let key=recKey(y,m,day);
+  if(key<=todayKey&&key>(r.lastApplied||""))keys.push(key);
+  m++;if(m>11){m=0;y++}}
+ return keys}
+window.__recMissedKeys=recMissedKeys;
+applyRecurring=function(){
+ let today=yangonToday(),changed=false,plans=[];
+ for(const r of S.recurring){if(!r.active)continue;
+  let missed=recMissedKeys(r,today);
+  /* old layer may already have jumped lastApplied to current month on load,
+     skipping earlier months: recover the gap from existing recurring txs */
+  let existing=S.txs.filter(t=>t.recurringId===r.id).map(t=>t.date).sort();
+  if(existing.length&&r.lastApplied&&r.catchupDeclinedFor!==r.lastApplied){
+   let latest=existing[existing.length-1];
+   if(latest<r.lastApplied){
+    let gap=recMissedKeys({day:r.day,lastApplied:latest},r.lastApplied)
+     .filter(k=>k<r.lastApplied&&!existing.includes(k));
+    missed=[...new Set([...gap,...missed])].sort()}}
+  if(missed.length)plans.push({r,missed})}
+ let totalMissed=plans.reduce((a,p)=>a+p.missed.length,0);
+ let multi=plans.filter(p=>p.missed.length>1);
+ let addAll=true;
+ if(multi.length){
+  let detail=multi.map(p=>`${p.r.name}: ${p.missed.length} ကြိမ် (${p.missed[0]} – ${p.missed[p.missed.length-1]})`).join("\n");
+  addAll=confirm("🔁 လွတ်သွားတဲ့ ပုံမှန်စာရင်းတွေ ရှိပါတယ်:\n"+detail+
+   "\n\nOK = လွတ်သွားတာ အကုန် ပြန်ထည့်မည်\nCancel = လက်ရှိ နောက်ဆုံးတစ်ကြိမ်သာ ထည့်မည်")}
+ for(const{r,missed}of plans){
+  let future=missed.filter(k=>k>(r.lastApplied||""));
+  let keys=addAll?missed:(future.length?[future[future.length-1]]:[]);
+  if(!addAll&&missed.some(k=>k<(r.lastApplied||"")))r.catchupDeclinedFor=r.lastApplied;
+  for(const key of keys){
+   if(!S.txs.some(t=>t.recurringId===r.id&&t.date===key)){
+    S.txs.push({id:"t"+Date.now()+"-"+key+"-"+Math.random().toString(36).slice(2,7),
+     type:r.type,amount:r.amount,wallet:r.wallet,cat:r.cat,note:r.name,
+     date:key,created:Date.now(),recurringId:r.id});changed=true}}
+  if(future.length)r.lastApplied=future[future.length-1]}
+ if(changed||totalMissed)save();
+ return{totalMissed,addedAll:addAll}};
+window.__applyRecurring=applyRecurring;
+window.addRec=function(){
+ let amt=Number($("rAmt").value);
+ if(!Number.isFinite(amt)||amt<=0)return alert("ပမာဏ 0 ထက် ကြီးရပါမယ်");
+ let type=$("rType").value;ensureCatDefaults();
+ S.recurring.push({id:"r"+Date.now(),name:$("rName").value.trim()||"ပုံမှန်စာရင်း",amount:amt,
+  type,wallet:$("rWallet").value,cat:catDefaultFor(type),
+  day:Math.min(28,Math.max(1,Number($("rDay").value)||1)),active:true,
+  startMonth:yangonToday().slice(0,7)});
+ applyRecurring();render()};
+
+/* --- import preview + auto backup before import --- */
+function downloadAutoBackup(){
+ try{let{keys,activeKey,pin,...safe}=S;
+  let stamp=yangonToday()+"-"+Date.now();
+  let text=JSON.stringify(safe,null,2);
+  try{localStorage.setItem("ngwePreImportBackup",text)}catch(e){}
+  let a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  a.download="ngwe-sayin-pre-import-backup-"+stamp+".json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+ catch(e){return false}}
+window.__downloadAutoBackup=downloadAutoBackup;
+let _pendingImport=null;
+window.importData=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်) — သွင်းလို့ မရပါ။");
+ f.text().then(t=>{let raw;try{raw=JSON.parse(t)}catch(e){return alert("JSON ဖိုင် မမှန်ပါ — သွင်းလို့ မရပါ။")}
+  let clean;try{clean=sanitizeData(raw,{keepKeys:false,keepPin:false})}
+  catch(e){return alert("Backup schema မမှန်ပါ: "+e.message+" — သွင်းလို့ မရပါ။")}
+  _pendingImport={kind:"json",clean};
+  let inc=clean.txs.filter(x=>x.type==="income").reduce((a,x)=>a+x.amount,0);
+  let exp=clean.txs.filter(x=>x.type==="expense").reduce((a,x)=>a+x.amount,0);
+  let dates=clean.txs.map(x=>x.date).sort();
+  openSheet(`<h2 style="margin-top:0">📥 Import Preview</h2>
+  <div class="card"><b>သွင်းမယ့် backup</b>
+  <p>စာရင်း ${clean.txs.length} ခု · ငွေအိတ် ${clean.wallets.length} ခု · အကြွေး ${clean.debts.length} ခု · ပုံမှန်စာရင်း ${clean.recurring.length} ခု<br>
+  ဝင်ငွေ စုစုပေါင်း ${fmt(inc)} · အသုံးစရိတ် စုစုပေါင်း ${fmt(exp)}<br>
+  ရက်စွဲ ${dates.length?esc(dates[0])+" – "+esc(dates[dates.length-1]):"မရှိ"}</p></div>
+  <div class="card"><b>လက်ရှိဒေတာ (အစားထိုးခံရမည်)</b>
+  <p>စာရင်း ${S.txs.length} ခု · ငွေအိတ် ${S.wallets.length} ခု · အကြွေး ${S.debts.length} ခု</p>
+  <p class="mut">အတည်ပြုရင် လက်ရှိဒေတာကို backup JSON အလိုအလျောက် အရင် ထုတ်ပေးပါမယ် (API key/PIN မပါ)။ API key နဲ့ screen-lock PIN မပျောက်ပါ။</p></div>
+  <button class="btn" onclick="confirmImport()">Backup ထုတ်ပြီး သွင်းမည်</button>
+  <div style="height:10px"></div><button class="btn2" onclick="cancelImport()">မသွင်းတော့ပါ</button>`)})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+window.cancelImport=function(){_pendingImport=null;closeSheet()};
+window.confirmImport=function(){
+ if(!_pendingImport)return;
+ downloadAutoBackup();
+ if(_pendingImport.kind==="json"){
+  let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+  S=_pendingImport.clean;S.keys=keepKeys;S.activeKey=keepActive;S.pin=keepPin;
+  ensureState();ensureCatDefaults()}
+ else if(_pendingImport.kind==="csv"){
+  for(const t of _pendingImport.txs)S.txs.push(t)}
+ _pendingImport=null;closeSheet();render();alert("သွင်းပြီးပြီ ✓ (အရင် backup ထုတ်ထားပါတယ်)")};
+window.importCsv=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်)။");
+ f.text().then(t=>{
+  let rows=parseCsv(t.replace(/^\ufeff/,"")).slice(1,10001),txs=[],skip=0;
+  let walletIds=new Set(S.wallets.map(w=>w.id));
+  for(const c of rows){
+   let date=aDate((c[0]||"").trim()),type=(c[1]||"").trim(),
+    amount=aNum(c[2],0,1e12),wallet=(c[3]||"").trim();
+   if(!date||!["income","expense","transfer"].includes(type)||
+      amount===null||amount<=0||!walletIds.has(wallet)){skip++;continue}
+   let to=(c[4]||"").trim();
+   if(type==="transfer"&&!walletIds.has(to)){skip++;continue}
+   txs.push({id:"t"+Date.now()+"-"+txs.length,type,amount,wallet,
+    ...(type==="transfer"?{to}:{}),
+    cat:aStr(c[5],60)||"အခြား",note:aStr(c[6],300),date,
+    created:aTs(Number(c[7]))??Date.now()})}
+  _pendingImport={kind:"csv",txs};
+  openSheet(`<h2 style="margin-top:0">📥 CSV Import Preview</h2>
+  <div class="card"><p>သွင်းမယ့် စာရင်း <b>${txs.length} ခု</b>${skip?` · မမှန်လို့ ကျော်မယ့် ${skip} ခု`:""}<br>
+  လက်ရှိစာရင်း ${S.txs.length} ခု ပေါ်မှာ ထပ်ထည့်ပါမယ် (အစားမထိုးပါ)။</p>
+  <p class="mut">အတည်ပြုရင် လက်ရှိဒေတာကို backup JSON အလိုအလျောက် အရင် ထုတ်ပေးပါမယ်။</p></div>
+  <button class="btn" onclick="confirmImport()">Backup ထုတ်ပြီး သွင်းမည်</button>
+  <div style="height:10px"></div><button class="btn2" onclick="cancelImport()">မသွင်းတော့ပါ</button>`)})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+
+/* catch-up check on load with the new choice logic */
+applyRecurring();save();render();
+</script>
+
+<style>
+/* Drag-to-rearrange design 2026-12-20 */
+.dragHint{text-align:center;color:var(--mut);font-size:12px;margin:0 0 10px}
+.dragSec{position:relative}
+.dragHandle{position:absolute;top:6px;right:6px;z-index:6;width:38px;height:38px;min-height:38px;
+ border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--mut);
+ font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;display:grid;place-items:center;padding:0;
+ opacity:0;visibility:hidden;pointer-events:none;transform:scale(.8);
+ transition:opacity .18s ease,transform .18s ease,visibility .18s}
+.dragHandle:active{cursor:grabbing}
+.dragSec[data-sec="balance"]>.dragHandle{right:54px}
+body.dragEditMode .dragSec[data-sec="quick"] .quick{padding-right:48px}
+body.dragEditMode .dragSec[data-sec="wallets"]>h2,body.dragEditMode .dragSec[data-sec="recent"]>h2{padding-right:48px}
+.wallet{position:relative}
+body.dragEditMode .wallet{padding-right:48px}
+.walletDrag{position:absolute;top:6px;right:6px;z-index:3;width:36px;height:36px;border:1px solid var(--line);
+ border-radius:11px;background:var(--bg);color:var(--mut);font-size:17px;line-height:1;cursor:grab;
+ touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ display:grid;place-items:center;opacity:0;visibility:hidden;pointer-events:none;transform:scale(.8);
+ transition:opacity .18s ease,transform .18s ease,visibility .18s}
+/* handles hidden by default; shown only in long-press edit mode (or keyboard focus) */
+body.dragEditMode .dragHandle,body.dragEditMode .walletDrag,
+.dragHandle:focus-visible,.walletDrag:focus-visible{
+ opacity:1;visibility:visible;pointer-events:auto;transform:none}
+#dragDoneBtn{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:96;
+ border:0;border-radius:999px;padding:12px 20px;font-size:14px;font-weight:800;cursor:pointer;
+ background:var(--acc,#0f766e);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.3);display:none}
+body.dragEditMode #dragDoneBtn{display:block}
+.walletDrag:active{cursor:grabbing}
+.dragging{position:relative;z-index:45!important;box-shadow:0 14px 34px rgba(0,0,0,.28);
+ opacity:.96;cursor:grabbing!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.dragging .dragHandle,.dragging .walletDrag{cursor:grabbing}
+body.dragActive{user-select:none;-webkit-user-select:none}
+body.dragActive .dragSec:not(.dragging),body.dragActive .wallet:not(.dragging){opacity:.82}
+#dragToast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));
+ z-index:95;background:#111;color:#fff;border-radius:999px;padding:10px 16px;font-size:13px;
+ font-weight:700;display:none;box-shadow:0 8px 24px rgba(0,0,0,.3);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.dragging{box-shadow:0 6px 16px rgba(0,0,0,.25)}
+ .dragHandle,.walletDrag{transition:none}}
+</style>
+<div id="dragToast" role="status" aria-live="polite"></div>
+<button id="dragDoneBtn" type="button">✓ ပြီးပြီ</button>
+<script>
+"use strict";
+/* Drag-to-rearrange design 2026-12-20: long-press/drag home sections and
+   wallet cards (touch + mouse), saved order, reset in Settings.
+   All features kept; Nova BLOCK_NONE untouched per user instruction. */
+/*DRAG-PURE-START*/
+const DRAG_SECTIONS=["balance","quick","wallets","recent","budget","chart"];
+const DRAG_WALLET_DEFAULT=["cash","kpay","bank","wave"];
+function sanitizeHomeOrder(v){
+ let out=[];
+ if(Array.isArray(v))for(const id of v)
+  if(DRAG_SECTIONS.includes(id)&&!out.includes(id))out.push(id);
+ for(const id of DRAG_SECTIONS)if(!out.includes(id))out.push(id);
+ return out}
+function mergeVisibleOrder(prev,visible){
+ let result=[...visible];
+ for(const id of prev)if(!visible.includes(id))
+  result.splice(Math.min(prev.indexOf(id),result.length),0,id);
+ return sanitizeHomeOrder(result)}
+function sortWalletIdsDefault(ids){
+ return [...ids].sort((a,b)=>{
+  let ra=DRAG_WALLET_DEFAULT.indexOf(a),rb=DRAG_WALLET_DEFAULT.indexOf(b);
+  return (ra<0?99:ra)-(rb<0?99:rb)})}
+/*DRAG-PURE-END*/
+window.__dragPure={sanitizeHomeOrder,mergeVisibleOrder,sortWalletIdsDefault,DRAG_SECTIONS};
+
+/* preserve homeOrder through sanitize/normalize/import/sync; merge as setting */
+const _sanitizeDrag=sanitizeData;
+sanitizeData=function(raw,opts){
+ let out=_sanitizeDrag(raw,opts);
+ out.homeOrder=sanitizeHomeOrder(raw?.homeOrder);
+ return out};
+if(!SETTING_KEYS.includes("homeOrder"))SETTING_KEYS.push("homeOrder");
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();
+if(typeof ensureCatDefaults==="function")ensureCatDefaults();
+
+const DRAG_LABELS={balance:"လက်ကျန်",quick:"အမြန်ထည့်ရန်",wallets:"ငွေအိတ်များ",
+ recent:"နောက်ဆုံးစာရင်းများ",budget:"ဘတ်ဂျက်ကတ်",chart:"6 လ Chart"};
+function dragToast(msg){let t=$("dragToast");if(!t)return;
+ t.textContent=msg;t.style.display="block";
+ clearTimeout(dragToast._h);dragToast._h=setTimeout(()=>t.style.display="none",2600)}
+
+/* --- build home sections + handles after every home render --- */
+function buildHomeSections(){
+ if(tab!=="home")return;
+ let app=$("app");if(!app||app.querySelector(".dragSec"))return;
+ let balance=app.querySelector(":scope > .card");
+ let quick=app.querySelector(":scope > .quick");
+ let grid=app.querySelector(":scope > .wallets");
+ let walletsHead=grid?grid.previousElementSibling:null;
+ if(walletsHead&&walletsHead.tagName!=="H2")walletsHead=null;
+ let recentHead=[...app.querySelectorAll(":scope > h2")]
+  .find(h=>h.textContent.includes("နောက်ဆုံး"))||null;
+ let extra=[...app.children].find(el=>el.tagName==="DIV"&&!el.className&&el.querySelector(".card"))||null;
+ let budgetEl=null,chartEl=null;
+ if(extra)for(const c of extra.querySelectorAll(":scope > .card")){
+  if(c.textContent.includes("🎯"))budgetEl=c;
+  else if(c.textContent.includes("6 လ"))chartEl=c}
+ let recentNodes=[];
+ if(recentHead){let n=recentHead.nextElementSibling;
+  while(n&&n!==extra){let next=n.nextElementSibling;recentNodes.push(n);n=next}}
+ const defs=[
+  ["balance",balance?[balance]:[]],
+  ["quick",quick?[quick]:[]],
+  ["wallets",[walletsHead,grid].filter(Boolean)],
+  ["recent",recentHead?[recentHead,...recentNodes]:[]],
+  ["budget",budgetEl?[budgetEl]:[]],
+  ["chart",chartEl?[chartEl]:[]]];
+ let sections={};
+ for(const[id,nodes]of defs){
+  if(!nodes.length)continue;
+  let sec=document.createElement("section");
+  sec.className="dragSec";sec.dataset.sec=id;
+  sec.setAttribute("aria-label",DRAG_LABELS[id]);
+  nodes[0].before(sec);
+  for(const n of nodes)sec.appendChild(n);
+  let handle=document.createElement("button");
+  handle.type="button";handle.className="dragHandle";handle.textContent="⠿";
+  handle.title="ဖိဆွဲပြီး ရွှေ့ရန်";
+  handle.setAttribute("aria-label",DRAG_LABELS[id]+" — ဖိဆွဲပြီး ရွှေ့ရန် (keyboard: ↑ ↓)");
+  sec.appendChild(handle);
+  sections[id]=sec}
+ if(extra&&!extra.children.length)extra.remove();
+ let hint=document.createElement("p");
+ hint.className="dragHint";
+ hint.textContent="ကတ်ကို ကြာကြာဖိရင် design စီလို့ရပါတယ်";
+ app.prepend(hint);
+ for(const id of sanitizeHomeOrder(S.homeOrder))
+  if(sections[id])app.appendChild(sections[id]);
+ /* wallet ids + handles (DOM order currently matches S.wallets) */
+ if(grid)[...grid.querySelectorAll(".wallet")].forEach((el,i)=>{
+  let w=S.wallets[i];if(!w)return;
+  el.dataset.walletId=w.id;
+  if(!el.querySelector(".walletDrag")){
+   let h=document.createElement("span");
+   h.className="walletDrag";h.textContent="⠿";h.tabIndex=0;
+   h.setAttribute("role","button");
+   h.title="ဖိဆွဲပြီး ရွှေ့ရန်";
+   h.setAttribute("aria-label",w.name+" ငွေအိတ် — ဖိဆွဲပြီး ရွှေ့ရန် (keyboard: ← →)");
+   el.appendChild(h)}})}
+const _renderDrag=render;
+render=function(){_renderDrag();if(tab!=="home")setDragEditMode(false);buildHomeSections()};
+
+/* --- save orders --- */
+function saveSectionOrder(){
+ let visible=[...document.querySelectorAll("#app > .dragSec")].map(s=>s.dataset.sec);
+ S.homeOrder=mergeVisibleOrder(sanitizeHomeOrder(S.homeOrder),visible);
+ save();dragToast("Design အစဉ် သိမ်းပြီးပြီ ✓")}
+function saveWalletOrder(){
+ let ids=[...document.querySelectorAll("#app .wallets .wallet")]
+  .map(el=>el.dataset.walletId).filter(Boolean);
+ let byId=new Map(S.wallets.map(w=>[w.id,w]));
+ let ordered=ids.map(id=>byId.get(id)).filter(Boolean);
+ for(const w of S.wallets)if(!ordered.includes(w))ordered.push(w);
+ S.wallets=ordered;save();dragToast("ငွေအိတ် အစဉ် သိမ်းပြီးပြီ ✓")}
+
+/* --- reset options in Settings --- */
+window.resetDragOrder=function(kind){
+ if(kind==="home"||kind==="both")S.homeOrder=[...DRAG_SECTIONS];
+ if(kind==="wallet"||kind==="both"){
+  let order=sortWalletIdsDefault(S.wallets.map(w=>w.id));
+  let byId=new Map(S.wallets.map(w=>[w.id,w]));
+  S.wallets=order.map(id=>byId.get(id)).filter(Boolean)}
+ save();render();dragToast("Design အစဉ် မူလအတိုင်း ပြန်ထားပြီးပြီ ✓")};
+const _viewSetDrag=viewSet;
+viewSet=function(){_viewSetDrag();let extra=document.createElement("div");
+ extra.innerHTML=`<div class="card"><b>🧩 Design စီစဉ်မှု (ဖိဆွဲရွှေ့ရန်)</b>
+ <p class="mut">ပင်မမှာ ကတ်ကို ကြာကြာဖိရင် လက်ကိုင်လေးတွေ ပေါ်လာပြီး
+ လက်ကျန် / အမြန်ခလုတ် / ငွေအိတ် / နောက်ဆုံးစာရင်း / ဘတ်ဂျက် / Chart
+ ကတ်တွေနဲ့ ငွေအိတ်ကတ်တွေကို လိုသလို စီလို့ရပါတယ်။
+ အစဉ်ကို သိမ်းထားပြီး sync လည်း လုပ်ပါတယ်။</p>
+ <button class="btn2" onclick="resetDragOrder('home')">ပင်မ ကတ်အစဉ် မူလအတိုင်း ပြန်ထားရန်</button>
+ <div style="height:10px"></div>
+ <button class="btn2" onclick="resetDragOrder('wallet')">ငွေအိတ် အစဉ် မူလအတိုင်း ပြန်ထားရန်</button>
+ <div style="height:10px"></div>
+ <button class="btn2" onclick="resetDragOrder('both')">နှစ်ခုလုံး မူလအတိုင်း ပြန်ထားရန်</button></div>`;
+ $("app").appendChild(extra);decorateIcons(extra)};
+
+/* --- edit mode: handles hidden until long-press activates it --- */
+let dragEditMode=false,dragEditTimer=null;
+function setDragEditMode(on){
+ dragEditMode=!!on;
+ document.body.classList.toggle("dragEditMode",dragEditMode);
+ clearTimeout(dragEditTimer);
+ if(dragEditMode)dragEditTimer=setTimeout(()=>setDragEditMode(false),9000)}
+function keepDragEditMode(){if(dragEditMode)setDragEditMode(true)}
+document.addEventListener("click",e=>{
+ if(e.target.closest&&e.target.closest("#dragDoneBtn")){
+  e.preventDefault();e.stopPropagation();setDragEditMode(false)}},{capture:true});
+
+/* --- pointer drag engine: handle = immediate, body = long-press --- */
+let drag=null,suppressClickUntil=0;
+function dragSiblings(d){
+ return d.kind==="section"
+  ?[...document.querySelectorAll("#app > .dragSec")]
+  :[...document.querySelectorAll("#app .wallets .wallet")]}
+function dragOrderIds(d){
+ return dragSiblings(d).map(el=>d.kind==="section"?el.dataset.sec:el.dataset.walletId)}
+function applyDragTransform(){
+ if(!drag||!drag.active)return;
+ let dx=drag.x-(drag.baseLeft+drag.grabX),dy=drag.y-(drag.baseTop+drag.grabY);
+ drag.dx=dx;drag.dy=dy;
+ drag.item.style.transform=`translate(${dx}px,${dy}px) scale(1.02)`}
+function rebaseDrag(){
+ drag.item.style.transform="";
+ let r=drag.item.getBoundingClientRect();
+ drag.baseLeft=r.left;drag.baseTop=r.top;applyDragTransform()}
+function activateDrag(){
+ if(!drag||drag.active)return;
+ drag.active=true;drag.moved=false;setDragEditMode(true);
+ let r=drag.item.getBoundingClientRect();
+ drag.baseLeft=r.left;drag.baseTop=r.top;
+ drag.grabX=drag.x-r.left;drag.grabY=drag.y-r.top;
+ drag.item.classList.add("dragging");
+ drag.item.style.touchAction="none";
+ document.body.classList.add("dragActive");
+ if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+ applyDragTransform();dragScrollLoop()}
+function dragScrollLoop(){
+ if(!drag||!drag.active)return;
+ let y=drag.y,step=0;
+ if(y<90)step=-14;else if(y>window.innerHeight-120)step=14;
+ if(step){window.scrollBy(0,step);rebaseDrag();dragTarget()}
+ drag.raf=requestAnimationFrame(dragScrollLoop)}
+function dragTarget(){
+ if(!drag||!drag.active)return;
+ let sibs=dragSiblings(drag).filter(el=>el!==drag.item);
+ if(!sibs.length)return;
+ let target=null,best=1e18;
+ for(const el of sibs){
+  let r=el.getBoundingClientRect();
+  if(drag.x>=r.left-6&&drag.x<=r.right+6&&drag.y>=r.top-6&&drag.y<=r.bottom+6){target=el;break}
+  let cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dist=(drag.x-cx)*(drag.x-cx)+(drag.y-cy)*(drag.y-cy);
+  if(dist<best){best=dist;target=el}}
+ if(!target)return;
+ let all=dragSiblings(drag);
+ let from=all.indexOf(drag.item),to=all.indexOf(target);
+ if(from<0||to<0||from===to)return;
+ if(from<to)target.after(drag.item);else target.before(drag.item);
+ drag.moved=true;rebaseDrag()}
+function endDrag(cancelled){
+ if(!drag)return;
+ clearTimeout(drag.timer);
+ if(drag.raf)cancelAnimationFrame(drag.raf);
+ let d=drag;drag=null;
+ document.body.classList.remove("dragActive");
+ if(!d.active)return;
+ suppressClickUntil=Date.now()+450;keepDragEditMode();
+ d.item.classList.remove("dragging");
+ d.item.style.transform="";d.item.style.touchAction="";
+ if(cancelled){
+  /* restore original DOM order, save nothing */
+  let parent=d.item.parentNode;
+  let byId=new Map(dragSiblings(d).map(el=>
+   [d.kind==="section"?el.dataset.sec:el.dataset.walletId,el]));
+  for(const id of d.original)if(byId.get(id))parent.appendChild(byId.get(id));
+  return}
+ let now=dragOrderIds(d);
+ if(now.join("|")!==d.original.join("|")){
+  if(d.kind==="section")saveSectionOrder();else saveWalletOrder()}}
+document.addEventListener("pointerdown",e=>{
+ if(dragEditMode&&tab==="home"&&!e.target.closest(".dragSec,.wallet,#dragDoneBtn"))
+  setDragEditMode(false);
+ else keepDragEditMode();
+ if(tab!=="home"||drag)return;
+ if(e.pointerType==="mouse"&&e.button!==0)return;
+ let app=$("app");if(!app||!app.contains(e.target))return;
+ let handle=e.target.closest(".dragHandle");
+ let walletHandle=e.target.closest(".walletDrag");
+ let wallet=e.target.closest(".wallet");
+ let sec=e.target.closest(".dragSec");
+ let kind=null,item=null,immediate=false;
+ if(handle&&sec){kind="section";item=sec;immediate=true}
+ else if(walletHandle&&wallet){kind="wallet";item=wallet;immediate=true}
+ else if(wallet){kind="wallet";item=wallet}
+ else if(sec){
+  if(e.target.closest("input,select,textarea,a,.eyeBtn,.chip"))return;
+  let btn=e.target.closest("button");
+  if(btn&&!btn.closest(".quick"))return;
+  kind="section";item=sec}
+ else return;
+ drag={kind,item,pointerId:e.pointerId,x:e.clientX,y:e.clientY,
+  startX:e.clientX,startY:e.clientY,active:false,moved:false,timer:null,raf:null,
+  original:kind==="section"
+   ?[...document.querySelectorAll("#app > .dragSec")].map(s=>s.dataset.sec)
+   :[...document.querySelectorAll("#app .wallets .wallet")].map(el=>el.dataset.walletId)};
+ if(immediate){activateDrag();e.preventDefault()}
+ else drag.timer=setTimeout(activateDrag,380)},{passive:false});
+document.addEventListener("pointermove",e=>{
+ if(!drag||e.pointerId!==drag.pointerId)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ if(!drag.active){
+  if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>12){
+   clearTimeout(drag.timer);drag=null}
+  return}
+ e.preventDefault();applyDragTransform();dragTarget()},{passive:false});
+document.addEventListener("touchmove",e=>{
+ if(drag&&drag.active)e.preventDefault()},{passive:false});
+document.addEventListener("pointerup",e=>{
+ if(drag&&e.pointerId===drag.pointerId)endDrag(false)});
+document.addEventListener("pointercancel",e=>{
+ if(drag&&e.pointerId===drag.pointerId)endDrag(true)});
+document.addEventListener("click",e=>{
+ if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation()}},
+ {capture:true});
+document.addEventListener("contextmenu",e=>{
+ if(drag&&(drag.active||e.target.closest(".dragSec,.wallet")))e.preventDefault()});
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&drag){endDrag(true);return}
+ if(e.key==="Escape"&&dragEditMode){setDragEditMode(false);return}
+ let handle=e.target.closest?e.target.closest(".dragHandle"):null;
+ if(handle&&(e.key==="ArrowUp"||e.key==="ArrowDown")){
+  e.preventDefault();
+  let sec=handle.closest(".dragSec");
+  let sib=e.key==="ArrowUp"?sec.previousElementSibling:sec.nextElementSibling;
+  while(sib&&!sib.classList.contains("dragSec"))
+   sib=e.key==="ArrowUp"?sib.previousElementSibling:sib.nextElementSibling;
+  if(!sib)return;setDragEditMode(true);
+  if(e.key==="ArrowUp")sib.before(sec);else sib.after(sec);
+  handle.focus();saveSectionOrder();return}
+ let wh=e.target.closest?e.target.closest(".walletDrag"):null;
+ if(wh&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();return}
+ if(wh&&["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)){
+  e.preventDefault();e.stopPropagation();
+  let card=wh.closest(".wallet");
+  let back=e.key==="ArrowLeft"||e.key==="ArrowUp";
+  let sib=back?card.previousElementSibling:card.nextElementSibling;
+  if(!sib)return;setDragEditMode(true);
+  if(back)sib.before(card);else sib.after(card);
+  wh.focus();saveWalletOrder()}});
+document.addEventListener("click",e=>{
+ if(e.target.closest&&e.target.closest(".walletDrag")){
+  e.preventDefault();e.stopPropagation()}},{capture:true});
+
+
+/* Receipt scan (web parity with Finance Space, 2026-12-21): home button +
+   collapsed panel in the new-transaction form, existing UI/UX otherwise
+   unchanged. The photo is sent to Gemini ONLY when «AI နဲ့ ဖတ်ရန်» is tapped,
+   using han's own saved key(s) with the same rotation as Nova; the photo is
+   never stored in the app/localStorage/sync. Extracted fields only fill the
+   form for review — nothing is auto-saved. Nova BLOCK_NONE untouched. */
+/*RECEIPT-PURE-START*/
+function receiptDownscaleSize(w,h,max){
+ max=max||1600;if(!w||!h)return{w:0,h:0};
+ let s=Math.min(1,max/Math.max(w,h));
+ return{w:Math.max(1,Math.round(w*s)),h:Math.max(1,Math.round(h*s))}}
+function parseReceiptText(text){
+ let t=String(text||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+ let j=JSON.parse(t);
+ if(!j||typeof j!=="object")throw new Error("bad json");
+ let amt=Number(String(j.amount??"").replace(/[^0-9.]/g,""));
+ let date=/^\d{4}-\d{2}-\d{2}$/.test(j.date||"")?j.date:"";
+ let items=Array.isArray(j.items)?j.items.slice(0,30).map(x=>({
+  name:String(x?.name||"").slice(0,80),
+  amount:Number(String(x?.amount??"").replace(/[^0-9.]/g,""))||0})).filter(x=>x.name):[];
+ return{isReceipt:j.isReceipt!==false,
+  type:j.type==="income"?"income":"expense",
+  amount:isFinite(amt)&&amt>0?Math.round(amt):0,
+  merchant:String(j.merchant||"").slice(0,80).trim(),
+  date:date,time:String(j.time||"").slice(0,10),
+  category:String(j.category||"").trim(),
+  walletHint:String(j.walletHint||"").slice(0,40).trim(),
+  items:items,note:String(j.note||"").slice(0,200).trim(),
+  warning:String(j.warning||"").slice(0,200).trim()}}
+function receiptWalletMatch(wallets,hint){
+ let h=String(hint||"").toLowerCase();if(!h)return null;
+ let byName=wallets.find(w=>w.name&&h.includes(String(w.name).toLowerCase()));
+ if(byName)return byName.id;
+ if(/kbz|kpay/.test(h)){let w=wallets.find(w=>w.id==="kpay"||/kbz/i.test(w.name));if(w)return w.id}
+ if(/wave/.test(h)){let w=wallets.find(w=>w.id==="wave"||/wave/i.test(w.name));if(w)return w.id}
+ if(/cash|ငွေသား/.test(h)){let w=wallets.find(w=>w.id==="cash");if(w)return w.id}
+ if(/bank|ဘဏ်/.test(h)){let w=wallets.find(w=>w.id==="bank"||/ဘဏ်/.test(w.name));if(w)return w.id}
+ return null}
+function receiptIsDuplicate(txs,data){
+ if(!data||!data.amount||!data.date)return false;
+ let m=String(data.merchant||"").toLowerCase();
+ return txs.some(t=>t.amount===data.amount&&t.date===data.date&&
+  (!m||String(t.recipient||"").toLowerCase().includes(m)||
+   String(t.note||"").toLowerCase().includes(m)||
+   (t.recipient&&m.includes(String(t.recipient).toLowerCase()))))}
+/*RECEIPT-PURE-END*/
+window.__receiptPure={receiptDownscaleSize,parseReceiptText,receiptWalletMatch,receiptIsDuplicate};
+
+let _receipt={dataUrl:"",mime:"",base64:"",result:null,busy:false};
+function receiptReset(){_receipt={dataUrl:"",mime:"",base64:"",result:null,busy:false}}
+const _closeSheetReceipt=closeSheet;
+closeSheet=function(){receiptReset();_closeSheetReceipt()};
+
+(function(){let st=document.createElement("style");
+ st.textContent="#receiptPanel{margin:10px 0}#receiptPanel img{max-width:100%;max-height:260px;border-radius:12px;display:block;margin:10px auto}"+
+ "#receiptPanel .row{gap:10px}#receiptResult{margin-top:10px}#receiptMsg{min-height:20px}";
+ document.head.appendChild(st)})();
+
+function receiptPanelHtml(){
+ return `<div id="receiptWrap" style="margin:12px 0">
+ <button type="button" class="btn2" id="receiptToggle" aria-expanded="false" onclick="toggleReceiptPanel()">🧾 ပြေစာ Scan ဖတ်ရန် ▾</button>
+ <div id="receiptPanel" hidden>
+ <p class="mut">ကင်မရာနဲ့ ရိုက် ဒါမှမဟုတ် ပုံရွေးပါ (KBZPay/WavePay screenshot လည်း ရပါတယ်)။
+ «AI နဲ့ ဖတ်ရန်» နှိပ်မှသာ ပုံကို Gemini ဆီ ပို့ဖတ်ပါတယ် — ပုံကို app ထဲ မသိမ်းပါ။
+ ဆက်တင်ထဲက ကိုယ်ပိုင် Gemini key ကို သုံးပါတယ်။</p>
+ <div class="row">
+ <button type="button" class="btn2" onclick="$('receiptCam').click()">📷 ကင်မရာရိုက်ရန်</button>
+ <button type="button" class="btn2" onclick="$('receiptFile').click()">🖼️ ပုံရွေးရန်</button></div>
+ <input type="file" id="receiptCam" accept="image/*" capture="environment" hidden onchange="receiptPick(this)">
+ <input type="file" id="receiptFile" accept="image/*" hidden onchange="receiptPick(this)">
+ <div id="receiptPreview"></div>
+ <button type="button" class="btn" id="receiptReadBtn" disabled onclick="receiptRead()">AI နဲ့ ဖတ်ရန်</button>
+ <p id="receiptMsg" aria-live="polite"></p>
+ <div id="receiptResult"></div>
+ </div></div>`}
+function receiptRenderState(){
+ let prev=$("receiptPreview"),btn=$("receiptReadBtn");
+ if(prev)prev.innerHTML=_receipt.dataUrl?`<img src="${_receipt.dataUrl}" alt="ပြေစာ ပုံ">`:"";
+ if(btn)btn.disabled=!_receipt.base64||_receipt.busy;
+ if(_receipt.result)receiptShowResult(_receipt.result)}
+window.toggleReceiptPanel=function(force){
+ let p=$("receiptPanel"),t=$("receiptToggle");if(!p||!t)return;
+ let open=typeof force==="boolean"?force:p.hidden;
+ p.hidden=!open;t.setAttribute("aria-expanded",String(open));
+ t.textContent="🧾 ပြေစာ Scan ဖတ်ရန် "+(open?"▴":"▾");
+ if(open)p.scrollIntoView({behavior:"smooth",block:"nearest"})};
+window.openReceiptScan=function(){openAdd("expense");toggleReceiptPanel(true)};
+
+const _openAddReceipt=openAdd;
+openAdd=function(type,wallet,date){
+ _openAddReceipt(type,wallet,date);
+ if((type||"expense")==="transfer")return;
+ let body=$("sheetBody");if(!body||$("receiptWrap"))return;
+ let seg=body.querySelector(".seg"),wrap=document.createElement("div");
+ wrap.innerHTML=receiptPanelHtml();
+ let node=wrap.firstElementChild;
+ if(seg)seg.after(node);else body.prepend(node);
+ receiptRenderState();
+ if(typeof decorateIcons==="function")decorateIcons(node)};
+const _viewHomeReceipt=viewHome;
+viewHome=function(){_viewHomeReceipt();
+ let quick=document.querySelector("#app .quick");
+ if(!quick||$("receiptHomeBtn"))return;
+ let b=document.createElement("button");
+ b.type="button";b.className="btn2";b.id="receiptHomeBtn";
+ b.style.gridColumn="1 / -1";
+ b.textContent="🧾 ပြေစာ Scan ဖတ်ရန်";
+ b.onclick=()=>openReceiptScan();
+ quick.appendChild(b)};
+
+function receiptMsg(text){let m=$("receiptMsg");if(m)m.textContent=text||""}
+window.receiptPick=async function(input){
+ let file=input.files&&input.files[0];input.value="";
+ if(!file)return;
+ if(!/^image\//.test(file.type)){receiptMsg("⚠️ ပုံဖိုင်ပဲ ရွေးပါ။");return}
+ if(file.size>15*1024*1024){receiptMsg("⚠️ ပုံက 15 MB ထက် ကြီးနေပါတယ် — သေးတဲ့ပုံ ရွေးပါ။");return}
+ receiptMsg("ပုံ ပြင်ဆင်နေပါတယ်…");
+ try{
+  let url=URL.createObjectURL(file);
+  let img=await new Promise((res,rej)=>{let i=new Image();
+   i.onload=()=>res(i);i.onerror=rej;i.src=url});
+  let size=receiptDownscaleSize(img.naturalWidth,img.naturalHeight,1600);
+  let canvas=document.createElement("canvas");
+  canvas.width=size.w;canvas.height=size.h;
+  canvas.getContext("2d").drawImage(img,0,0,size.w,size.h);
+  URL.revokeObjectURL(url);
+  let dataUrl=canvas.toDataURL("image/jpeg",0.85);
+  _receipt={dataUrl:dataUrl,mime:"image/jpeg",
+   base64:dataUrl.split(",")[1]||"",result:null,busy:false};
+  receiptRenderState();
+  receiptMsg("ပုံ အဆင်သင့်ပါ — «AI နဲ့ ဖတ်ရန်» နှိပ်ပါ။");
+ }catch(e){receiptMsg("⚠️ ဒီပုံကို ဖွင့်လို့ မရပါ — JPG/PNG ပုံနဲ့ ထပ်စမ်းပါ။")}};
+function receiptShowResult(d){
+ let box=$("receiptResult");if(!box)return;
+ if(!d.isReceipt){box.innerHTML=`<div class="card">⚠️ ${esc(d.warning||"ဒီပုံက ပြေစာ မဟုတ်သလို ဖြစ်နေပါတယ် — form မှာ ဘာမှ မဖြည့်ထားပါ။")}</div>`;return}
+ let dup=receiptIsDuplicate(S.txs,d);
+ box.innerHTML=`<div class="card"><b>🧾 ဖတ်ပြီးပြီ — စစ်ပြင်ပြီးမှ သိမ်းရန် နှိပ်ပါ</b>
+ <p>${d.merchant?esc(d.merchant)+" · ":""}<b>${fmt(d.amount)}</b>${d.date?" · "+esc(d.date):""}${d.time?" "+esc(d.time):""}
+ ${d.category?"<br>အမျိုးအစား: "+esc(d.category):""}</p>
+ ${d.items.length?`<p class="mut">${d.items.map(x=>esc(x.name)+(x.amount?" — "+fmt(x.amount):"")).join("<br>")}</p>`:""}
+ ${dup?`<p>⚠️ ဒီပမာဏ/ရက်စွဲနဲ့ စာရင်း ရှိပြီးသား ဖြစ်နိုင်ပါတယ် (duplicate စစ်ပါ)။</p>`:""}
+ <p class="mut">အလိုအလျောက် မသိမ်းပါ — အောက်က form မှာ ဖြည့်ထားတာတွေ စစ်ပါ။</p></div>`}
+function receiptApply(d){
+ if(!d.isReceipt){receiptShowResult(d);return}
+ if(d.type!==addType){
+  openAdd(d.type,receiptWalletMatch(S.wallets,d.walletHint)||addWallet,d.date||null);
+  toggleReceiptPanel(true)}
+ if(d.amount&&$("aAmt"))$("aAmt").value=d.amount;
+ let wid=receiptWalletMatch(S.wallets,d.walletHint);
+ if(wid&&$("aWallet"))$("aWallet").value=wid;
+ let allowed=d.type==="income"?INCOME_CATS:EXPENSE_CATS;
+ if(d.category&&allowed.includes(d.category)){
+  S.lastCat=d.category;
+  if(d.type==="income")S.lastCatIncome=d.category;else S.lastCatExpense=d.category;
+  save();
+  document.querySelectorAll("#sheetBody .chip").forEach(ch=>{
+   let oc=ch.getAttribute("onclick")||"";
+   if(oc.includes("setLastCat"))
+    ch.classList.toggle("on",ch.textContent.trim().endsWith(d.category))})}
+ if(d.date&&$("aDate"))$("aDate").value=d.date;
+ if(d.merchant&&$("aRecipient"))$("aRecipient").value=d.merchant;
+ if($("aNote")){
+  let items=d.items.map(x=>x.name).join(", ");
+  $("aNote").value=(d.note||items).slice(0,200)}
+ _receipt.result=d;receiptShowResult(d);
+ receiptMsg("ဖြည့်ပြီးပြီ — စစ်ပြင်ပြီးမှ သိမ်းရန် နှိပ်ပါ။")}
+window.receiptRead=async function(){
+ if(_receipt.busy||!_receipt.base64)return;
+ if(!S.keys.length){
+  receiptMsg("⚠️ ဆက်တင် → Gemini (Nova) မှာ ကိုယ်ပိုင် Gemini key အရင် ထည့်ပေးပါ။");return}
+ _receipt.busy=true;receiptRenderState();
+ receiptMsg("AI ဖတ်နေပါတယ်…");
+ let cats=(addType==="income"?INCOME_CATS:EXPENSE_CATS).join(", ");
+ let prompt="Read this receipt or payment screenshot (Myanmar, amounts in MMK/Ks). "+
+  "Reply with ONLY a JSON object, no markdown: "+
+  '{"isReceipt":true,"type":"expense","amount":15500,"merchant":"shop name",'+
+  '"date":"YYYY-MM-DD","time":"HH:MM","category":"one of: '+cats+'",'+
+  '"walletHint":"KBZPay or WavePay or cash or bank or empty",'+
+  '"items":[{"name":"item","amount":1000}],"note":"","warning":""}. '+
+  "amount is the final total paid. type is income only if money was received. "+
+  "If the image is not a receipt/payment, set isReceipt false and explain in warning (Myanmar). "+
+  "Use empty string/0 for anything unreadable; never guess the total.";
+ let errs=[];
+ try{
+  for(let attempt=0;attempt<S.keys.length;attempt++){
+   let idx=(S.activeKey+attempt)%S.keys.length,last4=S.keys[idx].slice(-4);
+   try{
+    let ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),55000);
+    let r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+S.model+":generateContent",
+     {method:"POST",signal:ctl.signal,
+      headers:{"Content-Type":"application/json","x-goog-api-key":S.keys[idx]},
+      body:JSON.stringify({
+       contents:[{parts:[{text:prompt},
+        {inlineData:{mimeType:_receipt.mime,data:_receipt.base64}}]}],
+       generationConfig:{temperature:0,responseMimeType:"application/json"},
+       safetySettings:["HARM_CATEGORY_HARASSMENT","HARM_CATEGORY_HATE_SPEECH",
+        "HARM_CATEGORY_SEXUALLY_EXPLICIT","HARM_CATEGORY_DANGEROUS_CONTENT"]
+        .map(c=>({category:c,threshold:"BLOCK_NONE"}))})})
+     .finally(()=>clearTimeout(timer));
+    let j=await r.json().catch(()=>({}));
+    if(r.ok){
+     S.activeKey=idx;save();
+     let text=j.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+     receiptApply(parseReceiptText(text));return}
+    let detail=j.error?.message||("HTTP "+r.status);
+    if(r.status===404){receiptMsg("⚠️ Model မတွေ့ပါ (404): "+S.model+" — ဆက်တင်မှာ model ပြောင်းရွေးပါ။");return}
+    if(r.status===400){receiptMsg("⚠️ တောင်းဆိုချက် မမှန်ပါ (400): "+detail);return}
+    if(r.status===429)errs.push("••••"+last4+" quota ပြည့် (429)");
+    else if(r.status===401||r.status===403)errs.push("••••"+last4+" key မမှန်/ခွင့်မပြု ("+r.status+")");
+    else errs.push("••••"+last4+" HTTP "+r.status+": "+detail);
+   }catch(e){
+    if(e instanceof SyntaxError){receiptMsg("⚠️ AI အဖြေကို ဖတ်လို့ မရပါ — ထပ်စမ်းပါ။");return}
+    errs.push("••••"+last4+" "+(e.name==="AbortError"?"အချိန်ကုန် (55s)":"network မရပါ"))}}
+  receiptMsg("⚠️ Key အားလုံး မရပါ: "+errs.join(" · ")+" — ဆက်တင်မှာ key/model စစ်ပါ။");
+ }finally{_receipt.busy=false;receiptRenderState()}};
+
+save();render();
+</script>
+
+
+<script>
+"use strict";
+/* Stage 1 parity with Finance Space (2026-12-22): debt overpay warning with
+   exact excess, duplicate-transaction warning, double-tap idempotency,
+   CSV duplicate skip, receipt-scanner AI cross-checks (items/total re-check,
+   merchant history category/wallet memory, duplicate warning kept).
+   Data/localStorage keys unchanged; Nova/receipt BLOCK_NONE untouched. */
+
+/* --- pure helpers (testable) --- */
+function stage1TxKey(t){
+ return [t.date||"",t.type||"",Number(t.amount)||0,t.wallet||"",t.to||"",
+  t.cat||"",String(t.note||"").trim(),String(t.recipient||"").trim()].join("|")}
+function stage1IsDuplicateTx(txs,cand){
+ if(!cand||!(Number(cand.amount)>0))return null;
+ return txs.find(t=>t.type===cand.type&&Number(t.amount)===Number(cand.amount)&&
+  t.date===cand.date&&t.wallet===cand.wallet&&(t.to||"")===(cand.to||"")&&
+  (cand.type==="transfer"||(t.cat||"")===(cand.cat||"")))||null}
+function stage1CsvSplit(rows,existing){
+ let seen=new Set(existing.map(stage1TxKey)),fresh=[],dup=0;
+ for(const t of rows){let k=stage1TxKey(t);
+  if(seen.has(k)){dup++;continue}
+  seen.add(k);fresh.push(t)}
+ return{fresh,skippedDuplicates:dup}}
+function stage1ReceiptCrossCheck(d,txs,today){
+ let warns=[];
+ if(!d||!d.isReceipt)return warns;
+ if(!d.amount)warns.push("စုစုပေါင်းပမာဏကို ဖတ်မရပါ — form မှာ ကိုယ်တိုင် ဖြည့်စစ်ပါ။");
+ let itemsSum=(d.items||[]).reduce((a,x)=>a+(Number(x.amount)||0),0);
+ if(d.amount&&itemsSum>0&&Math.abs(itemsSum-d.amount)>Math.max(1,Math.round(d.amount*0.02)))
+  warns.push("ပစ္စည်းစာရင်း ပေါင်းလဒ် "+fmt(itemsSum)+" နဲ့ စုစုပေါင်း "+fmt(d.amount)+
+   " မကိုက်ပါ (ကွာခြားချက် "+fmt(Math.abs(itemsSum-d.amount))+") — ပမာဏကို ပြန်စစ်ပါ။");
+ if(d.amount&&Number(d.subtotal)>0){
+  let calc=Number(d.subtotal)+(Number(d.tax)||0)+(Number(d.service)||0)-(Number(d.discount)||0);
+  if(Math.abs(calc-d.amount)>Math.max(1,Math.round(d.amount*0.02)))
+   warns.push("Subtotal+အခွန်−လျှော့စျေး = "+fmt(calc)+" ဖြစ်ပြီး စုစုပေါင်း "+fmt(d.amount)+
+    " နဲ့ မကိုက်ပါ — ပြန်စစ်ပါ။")}
+ if(d.date&&today&&d.date>today)
+  warns.push("ရက်စွဲ "+d.date+" က အနာဂတ်ရက်စွဲ ဖြစ်နေပါတယ် — ပြန်စစ်ပါ။");
+ if(d.date&&!/^\d{4}-\d{2}-\d{2}$/.test(d.date))
+  warns.push("ရက်စွဲကို သေချာ ဖတ်မရပါ — ပြန်စစ်ပါ။");
+ return warns}
+function stage1MerchantHistory(txs,merchant){
+ let m=String(merchant||"").trim().toLowerCase();if(!m)return null;
+ let hits=txs.filter(t=>{
+  let r=String(t.recipient||"").trim().toLowerCase(),
+      n=String(t.note||"").trim().toLowerCase();
+  return (r&&(r.includes(m)||m.includes(r)))||(n&&n.includes(m))});
+ if(!hits.length)return null;
+ hits.sort((a,b)=>(b.created||0)-(a.created||0));
+ let last=hits[0];
+ return{cat:last.cat||"",wallet:last.wallet||"",count:hits.length}}
+window.__stage1Pure={stage1TxKey,stage1IsDuplicateTx,stage1CsvSplit,
+ stage1ReceiptCrossCheck,stage1MerchantHistory};
+
+/* --- double-tap idempotency guard --- */
+let _stage1LastSave={key:"",at:0},_stage1Saving=false;
+function stage1Guard(key){
+ let now=Date.now();
+ if(_stage1Saving)return true;
+ if(_stage1LastSave.key===key&&now-_stage1LastSave.at<2000)return true;
+ return false}
+function stage1MarkSaved(key){_stage1LastSave={key,at:Date.now()}}
+
+/* --- saveTx: duplicate warning + double-tap --- */
+const _saveTxStage1=saveTx;
+saveTx=function(){
+ if(!$("aAmt"))return; /* sheet already closed by first tap */
+ let amt=Number($("aAmt").value);
+ let cand={type:addType,amount:amt,wallet:$("aWallet")?.value||"",
+  to:addType==="transfer"?($("aTo")?.value||""):"",
+  cat:addType==="transfer"?"ငွေလွှဲ":S.lastCat,
+  date:$("aDate")?.value||yangonToday(),
+  note:($("aNote")?.value||"").trim(),
+  recipient:($("aRecipient")?.value||"").trim()};
+ let fp="tx|"+stage1TxKey(cand);
+ if(amt>0&&stage1Guard(fp))return;
+ if(amt>0){
+  let dup=stage1IsDuplicateTx(S.txs,cand);
+  if(dup&&!confirm("⚠️ ဒီစာရင်းနဲ့ တူတာတစ်ခု ရှိပြီးသားပါ — "+
+   fmt(dup.amount)+" · "+dup.date+" · "+(dup.cat||"")+
+   "\nနှစ်ခါထည့်မိတာ ဖြစ်နိုင်ပါတယ်။\n\nOK = ဒါလည်း ထည့်မည်\nCancel = မထည့်တော့ပါ"))return}
+ _stage1Saving=true;
+ try{
+  let before=S.txs.length;
+  _saveTxStage1();
+  if(S.txs.length>before){
+   let t=S.txs[S.txs.length-1];
+   if(!t.clientKey)t.clientKey="ck"+Date.now().toString(36)+
+    Math.random().toString(36).slice(2,8);
+   stage1MarkSaved(fp);save()}
+ }finally{_stage1Saving=false}};
+
+/* --- saveTxEdit / saveDebt: double-tap guard only --- */
+if(typeof saveTxEdit==="function"){
+ const _saveTxEditStage1=saveTxEdit;
+ window.saveTxEdit=function(id){
+  let fp="edit|"+id+"|"+($("aAmt")?.value||"")+"|"+($("aDate")?.value||"");
+  if(stage1Guard(fp))return;
+  _saveTxEditStage1(id);stage1MarkSaved(fp)}}
+if(typeof saveDebt==="function"){
+ const _saveDebtStage1=saveDebt;
+ window.saveDebt=function(id){
+  let fp="debt|"+(id||"new")+"|"+($("dName")?.value||"")+"|"+($("dAmt")?.value||"");
+  if(stage1Guard(fp))return;
+  let before=S.debts.length;
+  _saveDebtStage1(id);
+  if(id||S.debts.length>before)stage1MarkSaved(fp)}}
+
+/* --- debt repayment: overpay warning with exact excess --- */
+window.saveRepay=function(id){id=jd(id);
+ let d=S.debts.find(x=>x.id===id);if(!d||!$("rpAmt"))return;
+ let left=Math.max(0,d.amount-(d.paid||0)),amt=Number($("rpAmt").value);
+ if(!Number.isFinite(amt)||amt<=0){
+  $("rpMsg").textContent="ပမာဏ 0 ထက် ကြီးရပါမယ် — အနှုတ် မရပါ";return}
+ let fp="repay|"+id+"|"+amt+"|"+($("rpDate")?.value||"");
+ if(stage1Guard(fp))return;
+ let excess=amt>left?amt-left:0;
+ if(excess>0&&!confirm("⚠️ အကြွေးလက်ကျန်က "+fmt(left)+" ပဲ ရှိပါတယ်။\n"+
+  "သင်မှတ်မှာက "+fmt(amt)+" ဖြစ်လို့ "+fmt(excess)+" ပိုနေပါတယ်။\n\n"+
+  "OK = ပိုတာကို ကြိုဆပ်ထားတယ်လို့ မှတ်မည် (ငွေအိတ်က "+fmt(amt)+" အပြည့် နှုတ်ပါမယ်)\n"+
+  "Cancel = ပမာဏ ပြင်မည်"))return;
+ let wallet=$("rpWallet").value;
+ d.paid=(d.paid||0)+Math.min(amt,left);
+ if(excess>0)d.overpaid=(d.overpaid||0)+excess;
+ S.txs.push({id:"t"+Date.now(),type:d.kind==="recv"?"income":"expense",amount:amt,
+  wallet,cat:d.kind==="recv"?"အကြွေးပြန်ရ":"အကြွေးပြန်ဆပ်",
+  note:(d.kind==="recv"?"အကြွေးပြန်ရ — ":"အကြွေးပြန်ဆပ် — ")+d.name+
+   (excess>0?" (ကြိုဆပ် ပိုငွေ "+fmt(excess)+")":""),
+  recipient:d.name,debtId:d.id,date:$("rpDate").value||yangonToday(),
+  created:Date.now(),
+  clientKey:"ck"+Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
+ S.lastWallet=wallet;stage1MarkSaved(fp);closeSheet();render()};
+/* show prepaid/overpaid amounts on the debt screen */
+const _viewDebtStage1=viewDebt;
+viewDebt=function(){_viewDebtStage1();
+ let over=S.debts.filter(d=>(d.overpaid||0)>0);
+ if(over.length&&$("app")){
+  let div=document.createElement("div");div.className="card";
+  div.innerHTML="<b>ကြိုဆပ်ထားတဲ့ ပိုငွေ</b>"+over.map(d=>
+   `<p>${esc(d.name||"(အမည်မပါ)")} — ပိုငွေ ${fmt(d.overpaid)}</p>`).join("");
+  $("app").appendChild(div)}};
+
+/* --- CSV import: skip duplicates (existing + within file) --- */
+window.importCsv=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်)။");
+ f.text().then(t=>{
+  let rows=parseCsv(t.replace(/^\ufeff/,"")).slice(1,10001),parsed=[],skip=0;
+  let walletIds=new Set(S.wallets.map(w=>w.id));
+  for(const c of rows){
+   let date=aDate((c[0]||"").trim()),type=(c[1]||"").trim(),
+    amount=aNum(c[2],0,1e12),wallet=(c[3]||"").trim();
+   if(!date||!["income","expense","transfer"].includes(type)||
+      amount===null||amount<=0||!walletIds.has(wallet)){skip++;continue}
+   let to=(c[4]||"").trim();
+   if(type==="transfer"&&!walletIds.has(to)){skip++;continue}
+   parsed.push({id:"t"+Date.now()+"-"+parsed.length,type,amount,wallet,
+    ...(type==="transfer"?{to}:{}),
+    cat:aStr(c[5],60)||"အခြား",note:aStr(c[6],300),date,
+    created:aTs(Number(c[7]))??Date.now()})}
+  let{fresh,skippedDuplicates}=stage1CsvSplit(parsed,S.txs);
+  _pendingImport={kind:"csv",txs:fresh};
+  openSheet(`<h2 style="margin-top:0">📥 CSV Import Preview</h2>
+  <div class="card"><p>သွင်းမယ့် စာရင်း <b>${fresh.length} ခု</b>${skip?` · မမှန်လို့ ကျော်မယ့် ${skip} ခု`:""}${skippedDuplicates?` · <b>ထပ်နေလို့ ကျော်မယ့် ${skippedDuplicates} ခု</b>`:""}<br>
+  လက်ရှိစာရင်း ${S.txs.length} ခု ပေါ်မှာ ထပ်ထည့်ပါမယ် (အစားမထိုးပါ)။</p>
+  <p class="mut">အတည်ပြုရင် လက်ရှိဒေတာကို backup JSON အလိုအလျောက် အရင် ထုတ်ပေးပါမယ်။</p></div>
+  <button class="btn" onclick="confirmImport()">Backup ထုတ်ပြီး သွင်းမည်</button>
+  <div style="height:10px"></div><button class="btn2" onclick="cancelImport()">မသွင်းတော့ပါ</button>`)})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+/* re-check duplicates at confirm time (data may have changed since preview) */
+const _confirmImportStage1=confirmImport;
+window.confirmImport=function(){
+ if(!_pendingImport)return;
+ if(_pendingImport.kind==="csv"){
+  let{fresh,skippedDuplicates}=stage1CsvSplit(_pendingImport.txs,S.txs);
+  _pendingImport.txs=fresh;
+  if(skippedDuplicates)console.info("CSV duplicate skipped at confirm:",skippedDuplicates)}
+ _confirmImportStage1()};
+
+/* --- receipt scanner: AI cross-checks + merchant memory --- */
+const _parseReceiptStage1=parseReceiptText;
+parseReceiptText=function(text){
+ let d=_parseReceiptStage1(text);
+ try{
+  let t=String(text||"").trim().replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");
+  let j=JSON.parse(t);
+  for(const k of["subtotal","tax","service","discount"]){
+   let v=Number(String(j[k]??"").replace(/[^0-9.]/g,""));
+   if(isFinite(v)&&v>0)d[k]=Math.round(v)}
+ }catch(e){}
+ return d};
+const _receiptApplyStage1=receiptApply;
+receiptApply=function(d){
+ if(d&&d.isReceipt){
+  let hist=stage1MerchantHistory(S.txs,d.merchant);
+  if(hist){
+   let allowed=d.type==="income"?INCOME_CATS:EXPENSE_CATS;
+   if((!d.category||!allowed.includes(d.category))&&allowed.includes(hist.cat))
+    d.category=hist.cat;
+   if(!d.walletHint&&hist.wallet){
+    let w=S.wallets.find(x=>x.id===hist.wallet);
+    if(w)d.walletHint=w.name}
+   d._merchantHistory=hist}}
+ _receiptApplyStage1(d);
+ if(d&&d.isReceipt){
+  let warns=stage1ReceiptCrossCheck(d,S.txs,yangonToday());
+  let box=$("receiptResult");
+  if(box&&(warns.length||d._merchantHistory)){
+   let extra=document.createElement("div");extra.className="card";
+   extra.innerHTML="<b>🔎 AI ပြန်စစ်ချက်</b>"+
+    (d._merchantHistory?`<p class="mut">ဒီဆိုင်က အရင်စာရင်း ${d._merchantHistory.count} ခု ရှိလို့ အမျိုးအစား/ငွေအိတ်ကို အရင်ပုံစံအတိုင်း ဖြည့်ထားပါတယ် — စစ်ပါ။</p>`:"")+
+    (warns.length?warns.map(w=>`<p>⚠️ ${esc(w)}</p>`).join("")
+     :`<p class="mut">ပစ္စည်းပေါင်းလဒ်/စုစုပေါင်း/ရက်စွဲ ကိုက်ညီပါတယ် ✓</p>`);
+   box.appendChild(extra)}}};
+if(window.__receiptPure){
+ window.__receiptPure.parseReceiptText=parseReceiptText;
+ window.__receiptPure.receiptCrossCheck=stage1ReceiptCrossCheck;
+ window.__receiptPure.merchantHistory=stage1MerchantHistory}
+
+save();render();
+</script>
+
+</body></html>
