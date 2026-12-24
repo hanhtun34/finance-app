@@ -2,7 +2,16 @@
 <html lang="my"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ငွေစာရင်း</title>
-<meta name="theme-color" content="#0b3d2e">
+<meta name="theme-color" content="#071426">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ငွေစာရင်း">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<meta name="description" content="ငွေစာရင်း — personal finance tracker, offline + cloud sync">
+
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,"Noto Sans Myanmar",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:86px}
 :root{--bg:#eef6f2;--card:#fff;--tx:#12211a;--mut:#5b6b62;--acc:#0e9f6e;--acc2:#0b3d2e;--bad:#e05252;--good:#159947;--line:#dce8e0}
@@ -2992,6 +3001,221 @@ window.addEventListener("error",e=>wfRecovery(e.message));
 setTimeout(()=>wfRecovery("ကြာနေပါတယ် — internet စစ်ပြီး ပြန်ဖွင့်ကြည့်ပါ။"),15000);
 
 save();render();
+</script>
+
+
+<script>
+"use strict";
+/* PWA install + offline queue (2026-12-24).
+   Login stays optional in Settings; app never starts on a login screen.
+   Queue: every local change is diffed against the last synced snapshot and
+   stored as idempotent ops (clientKey) in localStorage, so offline
+   add/edit/delete survives app close. On reconnect the existing live-sync
+   merge runs (conflicts ask the user, never silent overwrite) and the
+   queue clears only when the synced hash matches local data.
+   finance_web_v1 format, ngweSayinWeb key and Nova BLOCK_NONE unchanged. */
+/*OQ-PURE-START*/
+const OQ_COLLS=["txs","wallets","debts","recurring","savingsGoals","goals"];
+function oqSnapshot(state){
+ let s=JSON.parse(JSON.stringify(safeDataOf(state||{})));
+ delete s.pin;delete s.hiddenNotes;delete s.hidden_notes;return s}
+function oqDiffOps(base,cur){
+ base=base||{};cur=cur||{};let ops=[];
+ for(const coll of OQ_COLLS){
+  let bm=new Map((base[coll]||[]).map(r=>[String(r.id),r]));
+  let cm=new Map((cur[coll]||[]).map(r=>[String(r.id),r]));
+  for(const id of new Set([...bm.keys(),...cm.keys()])){
+   let a=bm.get(id),b=cm.get(id);
+   if(a&&b&&stableStringify(a)===stableStringify(b))continue;
+   let kind=!a?"add":!b?"delete":"update";
+   let h=hashStr(stableStringify(b||a));
+   ops.push({clientKey:coll+":"+id+":"+kind+":"+h,coll,id,kind,hash:h})}}
+ let rest=o=>{let x={...o};for(const c of OQ_COLLS)delete x[c];
+  delete x.tombstones;return x};
+ if(stableStringify(rest(base))!==stableStringify(rest(cur))){
+  let h=hashStr(stableStringify(rest(cur)));
+  ops.push({clientKey:"settings:"+h,coll:"settings",id:"settings",
+   kind:"update",hash:h})}
+ /* idempotency: same change recomputed = same clientKey, never duplicated */
+ let seen=new Set();return ops.filter(o=>!seen.has(o.clientKey)&&seen.add(o.clientKey))}
+/*OQ-PURE-END*/
+const OQ_QKEY="ngweOfflineQueueV1",OQ_BKEY="ngweOfflineBaseV1";
+let oqQueue=[];try{oqQueue=JSON.parse(localStorage.getItem(OQ_QKEY)||"[]")}catch(e){}
+if(!Array.isArray(oqQueue))oqQueue=[];
+function oqBase(){try{return JSON.parse(localStorage.getItem(OQ_BKEY)||"null")}catch(e){return null}}
+function oqPersist(){try{localStorage.setItem(OQ_QKEY,JSON.stringify(oqQueue))}catch(e){}}
+function oqSyncedNow(){
+ try{let meta=liveMeta();
+  return !!(meta&&sbSession?.user&&meta.userId===sbSession.user.id&&
+   meta.hash===dataHash(safeDataOf(S)))}catch(e){return false}}
+function oqRecompute(){
+ if(oqSyncedNow()){
+  try{localStorage.setItem(OQ_BKEY,JSON.stringify(oqSnapshot(S)))}catch(e){}
+  if(oqQueue.length){oqQueue=[];oqPersist()}}
+ else{
+  let base=oqBase();
+  if(base){let ops=oqDiffOps(base,oqSnapshot(S));
+   /* keep original queued time per clientKey */
+   let old=new Map(oqQueue.map(o=>[o.clientKey,o.at]));
+   oqQueue=ops.map(o=>({...o,at:old.get(o.clientKey)||Date.now()}));
+   oqPersist()}}
+ oqRender()}
+function oqSummary(){
+ let by={};for(const o of oqQueue)by[o.coll]=(by[o.coll]||0)+1;
+ let label={txs:"စာရင်း",wallets:"ငွေအိတ်",debts:"အကြွေး",
+  recurring:"ပုံမှန်",savingsGoals:"စုဆောင်းမှု",goals:"ပန်းတိုင်",
+  settings:"ဆက်တင်"};
+ return Object.entries(by).map(([k,v])=>(label[k]||k)+" "+v).join(" · ")}
+function oqRender(){
+ let pill=$("livePill");
+ if(pill&&oqQueue.length&&!pill.textContent.includes("⏳"))
+  pill.textContent+=" ⏳"+oqQueue.length;
+ let b=$("oqBanner");if(!b)return;
+ if(!oqQueue.length){b.style.display="none";return}
+ b.style.display="block";
+ b.innerHTML="<b>⏳ Sync စောင့်နေတဲ့ ပြောင်းလဲမှု "+oqQueue.length+" ခု</b>"+
+  "<br><span class=\"mut\">"+esc(oqSummary())+" — "+
+  (navigator.onLine?(sbSession?.access_token?
+    "online ရနေပြီ၊ sync လုပ်နေပါတယ်":"Settings မှာ login ဝင်ရင် sync လုပ်ပါမယ်")
+   :"offline ဖြစ်နေလို့ သိမ်းထားပါတယ်၊ online ပြန်ရရင် အလိုအလျောက် sync လုပ်ပါမယ်")+
+  "</span>"+
+  (navigator.onLine&&sbSession?.access_token?
+   "<div style=\"height:8px\"></div><button class=\"btn\" onclick=\"oqFlush()\">အခုပဲ Sync လုပ်ရန်</button>":"")}
+window.oqFlush=function(){
+ if(!navigator.onLine){oqRender();return}
+ if(sbSession?.access_token&&liveEnabled())liveCycle();
+ setTimeout(oqRecompute,2500)};
+const _saveOQ=save;
+save=function(){let r=_saveOQ();try{oqRecompute()}catch(e){}return r};
+const _setLiveStatusOQ=setLiveStatus;
+setLiveStatus=function(s,detail){_setLiveStatusOQ(s,detail);
+ if(s==="synced")setTimeout(()=>{try{oqRecompute()}catch(e){}},60);
+ else oqRender()};
+window.addEventListener("online",()=>{oqRender();setTimeout(()=>window.oqFlush(),400)});
+window.addEventListener("offline",oqRender);
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"){oqRecompute();window.oqFlush()}});
+setInterval(()=>{if(document.visibilityState==="visible"){
+ oqRecompute();if(oqQueue.length&&navigator.onLine)window.oqFlush()}},20000);
+window.__ngweOfflineQueue={diffOps:oqDiffOps,get:()=>oqQueue.slice(),
+ recompute:oqRecompute,flush:window.oqFlush};
+
+/* 3-way merge against last synced base: only records BOTH sides changed
+   become conflicts (preview/choice); one-sided offline edits merge clean. */
+function oqMerge3(base,local,remote){
+ let merged=JSON.parse(JSON.stringify(local||{})),conflicts=[];
+ let tomb={};
+ for(const src of[base?.tombstones||{},local?.tombstones||{},remote?.tombstones||{}])
+  for(const coll in src)for(const id in src[coll]){
+   tomb[coll]=tomb[coll]||{};tomb[coll][id]=Math.max(tomb[coll][id]||0,src[coll][id]||0)}
+ merged.tombstones=tomb;
+ for(const coll of OQ_COLLS){
+  let bm=new Map((base?.[coll]||[]).map(r=>[String(r.id),r]));
+  let lm=new Map((local?.[coll]||[]).map(r=>[String(r.id),r]));
+  let rm=new Map((remote?.[coll]||[]).map(r=>[String(r.id),r]));
+  let out=[];
+  for(const id of new Set([...bm.keys(),...lm.keys(),...rm.keys()])){
+   let b=bm.get(id),a=lm.get(id),c=rm.get(id);
+   let eq=(x,y)=>stableStringify(x||null)===stableStringify(y||null);
+   let dead=tomb[coll]?.[id];
+   if(eq(a,c)){if(a&&!(dead&&!(a._ts>dead)))out.push(a);continue}
+   if(eq(a,b)){if(c&&!(dead&&!(c._ts>dead)))out.push(c);continue}
+   if(eq(c,b)){if(a)out.push(a);continue}
+   conflicts.push({coll,id,local:a||null,remote:c||null});
+   if(a)out.push(a)}
+  merged[coll]=out}
+ let keys=new Set([...Object.keys(base||{}),...Object.keys(local||{}),
+  ...Object.keys(remote||{})]);
+ for(const k of keys){
+  if(OQ_COLLS.includes(k)||k==="tombstones"||k==="keys"||k==="activeKey")continue;
+  let b=base?.[k],a=local?.[k],c=remote?.[k];
+  let eq=(x,y)=>stableStringify(x??null)===stableStringify(y??null);
+  if(eq(a,c)||eq(c,b))continue;
+  if(eq(a,b)){merged[k]=c;continue}
+  conflicts.push({coll:"settings",id:k,local:a,remote:c})}
+ return{merged,conflicts}}
+const _mergeDataOQ=mergeData;
+mergeData=function(local,remote,baseSide){
+ let base=oqBase();
+ if(!base)return _mergeDataOQ(local,remote,baseSide);
+ let cl=local,cr=remote;
+ try{cl=sanitizeData(local||{},{keepKeys:false,keepPin:true})}catch(e){}
+ try{cr=sanitizeData(remote||{},{keepKeys:false,keepPin:false})}catch(e){}
+ return oqMerge3(base,cl,cr)};
+window.__ngweOfflineQueue.merge3=oqMerge3;
+/* queue banner above bottom nav */
+(function(){let b=document.createElement("div");b.id="oqBanner";
+ b.setAttribute("role","status");
+ b.style.cssText="display:none;position:fixed;left:12px;right:12px;"+
+  "bottom:calc(96px + env(safe-area-inset-bottom));z-index:40;"+
+  "background:var(--card);color:var(--tx);border:1px solid var(--line);"+
+  "border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25)";
+ document.body.appendChild(b);oqRecompute()})();
+
+/* --- install prompt (Android) + iOS guide --- */
+let pwaPrompt=null;
+const PWA_DISMISS="ngwePwaDismissedAt";
+function pwaStandalone(){return matchMedia("(display-mode: standalone)").matches||
+ navigator.standalone===true}
+function pwaDismissed(){let t=Number(localStorage.getItem(PWA_DISMISS)||0);
+ return Date.now()-t<7*86400000}
+function pwaBanner(html){
+ let b=$("pwaBanner");
+ if(!b){b=document.createElement("div");b.id="pwaBanner";
+  b.style.cssText="position:fixed;left:12px;right:12px;z-index:41;"+
+   "bottom:calc(96px + env(safe-area-inset-bottom));"+
+   "background:#071426;color:#e8f6ff;border:1px solid #164e63;"+
+   "border-radius:16px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.35)";
+  document.body.appendChild(b)}
+ b.innerHTML=html;b.style.display="block"}
+window.pwaDismiss=function(){localStorage.setItem(PWA_DISMISS,String(Date.now()));
+ let b=$("pwaBanner");if(b)b.style.display="none"};
+window.pwaInstall=async function(){
+ if(!pwaPrompt)return;pwaPrompt.prompt();
+ let choice=await pwaPrompt.userChoice.catch(()=>null);
+ pwaPrompt=null;window.pwaDismiss()};
+window.addEventListener("beforeinstallprompt",e=>{
+ e.preventDefault();pwaPrompt=e;
+ if(pwaStandalone()||pwaDismissed())return;
+ pwaBanner("<b>📲 ငွေစာရင်း app ကို Install တင်မလား?</b>"+
+  "<br><span style=\"opacity:.8;font-size:13px\">Home screen ကနေ တိုက်ရိုက်ဖွင့်လို့ရပြီး offline လည်း သုံးလို့ရပါတယ်။</span>"+
+  "<div class=\"row\" style=\"margin-top:10px\">"+
+  "<button class=\"btn\" onclick=\"pwaInstall()\">Install တင်ရန်</button>"+
+  "<button class=\"btn2\" onclick=\"pwaDismiss()\">နောက်မှ</button></div>")});
+window.addEventListener("appinstalled",()=>window.pwaDismiss());
+(function(){
+ let ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&
+  !/crios|fxios/i.test(navigator.userAgent);
+ if(ios&&!pwaStandalone()&&!pwaDismissed())
+  setTimeout(()=>pwaBanner("<b>📲 Home Screen ထဲ ထည့်ရန်</b>"+
+   "<br><span style=\"opacity:.85;font-size:13px\">Safari အောက်က Share (⬆️) ကို နှိပ်ပြီး "+
+   "“Add to Home Screen” ကို ရွေးပါ။ ပြီးရင် app လို ဖွင့်လို့ရပြီး offline လည်း ရပါတယ်။</span>"+
+   "<div style=\"height:10px\"></div>"+
+   "<button class=\"btn2\" onclick=\"pwaDismiss()\">နားလည်ပြီ</button>"),1500)})();
+
+/* --- service worker: offline shell + update toast --- */
+if("serviceWorker" in navigator&&
+   (location.protocol==="https:"||location.hostname==="localhost")){
+ window.addEventListener("load",async()=>{
+  try{
+   let reg=await navigator.serviceWorker.register("./sw.js");
+   let refreshing=false;
+   navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(refreshing)return;refreshing=true;location.reload()});
+   reg.addEventListener("updatefound",()=>{
+    let nw=reg.installing;if(!nw)return;
+    nw.addEventListener("statechange",()=>{
+     if(nw.state==="installed"&&navigator.serviceWorker.controller)
+      pwaBanner("<b>🔄 Version အသစ် ရပြီ</b>"+
+       "<br><span style=\"opacity:.85;font-size:13px\">Update လုပ်ရင် စာရင်းတွေ မပျောက်ပါ။</span>"+
+       "<div class=\"row\" style=\"margin-top:10px\">"+
+       "<button class=\"btn\" onclick=\"pwaUpdate()\">Update လုပ်ရန်</button>"+
+       "<button class=\"btn2\" onclick=\"pwaDismiss()\">နောက်မှ</button></div>")})});
+   window.pwaUpdate=function(){
+    if(reg.waiting)reg.waiting.postMessage({type:"SKIP_WAITING"});
+    else location.reload()};
+   setInterval(()=>reg.update().catch(()=>{}),3600000);
+  }catch(e){/* offline shell unavailable; app still works online */}})}
 </script>
 
 </body></html>

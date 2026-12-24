@@ -8,8 +8,8 @@
    cannot cache/control the page itself — the app says so honestly.
    Finance data is never cached here: Supabase API traffic always
    goes to the network, and data lives in local storage / vault. */
-const CACHE = 'ngwe-sayin-shell-v10';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'ngwe-sayin-shell-v11';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
