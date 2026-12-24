@@ -2716,4 +2716,282 @@ if(window.__receiptPure){
 save();render();
 </script>
 
+<script>
+"use strict";
+/* Important Space-parity fixes bundled 2026-12-24 (han: upload web only when
+   important changes are included): future-dated tx excluded from today
+   balance, CSV duplicate key distinguishes tags/parent/addedAt, credit-card
+   forecast without double-counting, safe Undo, wallet delete isolation,
+   list header matches filter, Pull preview + snapshot, backup wallet
+   validation, fetch timeouts + recovery screen, change history, hidden-note
+   export privacy, goals/tags data preservation through sanitize/sync.
+   finance_web_v1 format, localStorage key and Nova BLOCK_NONE unchanged. */
+function wfBalOf(state,wid,today){
+ let w=(state.wallets||[]).find(x=>x.id===wid);if(!w)return 0;
+ let b=Number(w.opening)||0;
+ for(const t of state.txs||[]){
+  if(t.date&&today&&t.date>today)continue;
+  let a=Number(t.amount)||0;
+  if(t.type==="income"&&t.wallet===wid)b+=a;
+  else if(t.type==="expense"&&t.wallet===wid)b-=a;
+  else if(t.type==="transfer"&&t.wallet===wid)b-=a;
+  else if(t.type==="transfer"&&t.to===wid)b+=a}
+ return b}
+bal=function(wid){return wfBalOf(S,wid,yangonToday())};
+function wfTxKey(t){
+ let tags=Array.isArray(t.tags)?[...t.tags].map(String).sort().join(","):String(t.tags||"");
+ return [t.date||"",t.type||"",Number(t.amount)||0,t.wallet||"",t.to||"",
+  t.cat||"",String(t.note||"").trim(),String(t.recipient||"").trim(),
+  tags,String(t.parentId||t.parent||""),String(t.addedAt||"")].join("|")}
+stage1TxKey=wfTxKey;
+if(window.__stage1Pure)window.__stage1Pure.stage1TxKey=wfTxKey;
+function wfAddDays(key,n){let d=new Date(key+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);
+ return d.toISOString().slice(0,10)}
+function wfForecast(state,today){
+ let end=wfAddDays(today,30);
+ let cashWallets=(state.wallets||[]).filter(w=>w.kind!=="credit");
+ let cashIds=new Set(cashWallets.map(w=>w.id));
+ let startCash=cashWallets.reduce((a,w)=>a+wfBalOf(state,w.id,today),0);
+ let futureNet=0;
+ for(const t of state.txs||[]){
+  if(!t.date||t.date<=today||t.date>end)continue;
+  let a=Number(t.amount)||0;
+  if(t.type==="income"&&cashIds.has(t.wallet))futureNet+=a;
+  else if(t.type==="expense"&&cashIds.has(t.wallet))futureNet-=a;
+  else if(t.type==="transfer"){
+   if(cashIds.has(t.wallet)&&!cashIds.has(t.to))futureNet-=a;
+   else if(!cashIds.has(t.wallet)&&cashIds.has(t.to))futureNet+=a}}
+ let recurringNet=0;
+ for(const r of state.recurring||[]){
+  if(r.active===false||!cashIds.has(r.wallet))continue;
+  for(let i=1;i<=30;i++){let key=wfAddDays(today,i);
+   let day=Math.min(28,Math.max(1,Number(r.day)||1));
+   if(Number(key.slice(8,10))!==day)continue;
+   if(r.lastApplied&&key<=r.lastApplied)continue;
+   if((state.txs||[]).some(t=>t.recurringId===r.id&&t.date===key))continue;
+   recurringNet+=(r.type==="income"?1:-1)*(Number(r.amount)||0)}}
+ let debtNet=0;
+ for(const d of state.debts||[]){
+  let left=Math.max(0,(Number(d.amount)||0)-(Number(d.paid)||0));
+  if(left>0&&d.due&&d.due>today&&d.due<=end)
+   debtNet+=(d.kind==="recv"?1:-1)*left}
+ let creditDue=0;
+ for(const w of state.wallets||[]){
+  if(w.kind!=="credit")continue;
+  let owed=Math.max(0,-wfBalOf(state,w.id,today));
+  if(!owed)continue;
+  let dueDay=Math.min(28,Math.max(1,Number(w.dueDay)||25));
+  let due=today.slice(0,8)+String(dueDay).padStart(2,"0");
+  if(due<=today){let d=new Date(today+"T12:00:00Z");
+   d.setUTCMonth(d.getUTCMonth()+1);due=d.toISOString().slice(0,8)+String(dueDay).padStart(2,"0")}
+  if(due<=end)creditDue+=owed}
+ let endCash=startCash+futureNet+recurringNet+debtNet-creditDue;
+ return{startCash,futureNet,recurringNet,debtNet,creditDue,endCash,negative:endCash<0,end}}
+function wfWalletRefErrors(data){
+ let ids=new Set((data?.wallets||[]).map(w=>String(w.id))),errs=[];
+ for(const t of data?.txs||[]){
+  if(!ids.has(String(t.wallet)))errs.push("စာရင်း "+(t.id||"")+" ရဲ့ ငွေအိတ် "+t.wallet+" မရှိပါ");
+  if(t.type==="transfer"&&!ids.has(String(t.to)))errs.push("ငွေလွှဲ "+(t.id||"")+" ရဲ့ ဝင်အိတ် "+t.to+" မရှိပါ")}
+ for(const r of data?.recurring||[])
+  if(!ids.has(String(r.wallet)))errs.push("ပုံမှန်စာရင်း "+(r.id||"")+" ရဲ့ ငွေအိတ် "+r.wallet+" မရှိပါ");
+ return errs}
+function wfCounts(data){
+ let today=yangonToday();
+ return{txs:(data?.txs||[]).length,wallets:(data?.wallets||[]).length,
+  debts:(data?.debts||[]).length,recurring:(data?.recurring||[]).length,
+  balance:(data?.wallets||[]).reduce((a,w)=>a+wfBalOf(data,w.id,today),0)}}
+window.__webFixPure={wfBalOf,wfTxKey,wfForecast,wfWalletRefErrors,wfCounts};
+
+/* preserve goals/tags/hidden-note payload + tx extras through sanitize;
+   never silently remap an unknown wallet to the first wallet */
+const _sanitizeDataWf=sanitizeData;
+sanitizeData=function(raw,opts){
+ let out=_sanitizeDataWf(raw,opts);
+ if(raw&&typeof raw==="object"){
+  let rawTx=new Map((raw.txs||[]).map(t=>[String(t?.id),t]));
+  for(const t of out.txs){let r=rawTx.get(String(t.id));if(!r)continue;
+   if(typeof r.wallet==="string")t.wallet=r.wallet;
+   if(t.type==="transfer"&&typeof r.to==="string")t.to=r.to;
+   if(Array.isArray(r.tags))t.tags=r.tags.map(x=>String(x).slice(0,60)).slice(0,20);
+   if(r.parentId)t.parentId=String(r.parentId).slice(0,80);
+   if(r.parent)t.parent=String(r.parent).slice(0,80);
+   if(r.addedAt)t.addedAt=r.addedAt;
+   if(r.clientKey)t.clientKey=String(r.clientKey).slice(0,80);
+   if(r.debtId)t.debtId=String(r.debtId).slice(0,80);
+   if(r.goalId)t.goalId=String(r.goalId).slice(0,80)}
+  let rawRec=new Map((raw.recurring||[]).map(r=>[String(r?.id),r]));
+  for(const r of out.recurring){let x=rawRec.get(String(r.id));
+   if(x&&typeof x.wallet==="string")r.wallet=x.wallet}
+  let rawDebt=new Map((raw.debts||[]).map(d=>[String(d?.id),d]));
+  for(const d of out.debts){let r=rawDebt.get(String(d.id));
+   if(r&&Number(r.overpaid)>0)d.overpaid=Number(r.overpaid)}
+  if(Array.isArray(raw.goals))out.goals=JSON.parse(JSON.stringify(raw.goals.slice(0,500)));
+  if(Array.isArray(raw.savingsGoals))out.savingsGoals=JSON.parse(JSON.stringify(raw.savingsGoals.slice(0,500)));
+  if(Array.isArray(raw.hiddenNotes))out.hiddenNotes=JSON.parse(JSON.stringify(raw.hiddenNotes.slice(0,1000)));
+  if(Array.isArray(raw.hidden_notes))out.hidden_notes=JSON.parse(JSON.stringify(raw.hidden_notes.slice(0,1000)))}
+ return out};
+S=sanitizeData(S,{keepKeys:true,keepPin:true});ensureState();
+
+/* fetch timeouts: auth/data never hang forever */
+sbFetch=async function(path,opts={}){
+ let ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),30000);
+ try{
+  let r=await fetch(SB_URL+path,{...opts,signal:opts.signal||ctl.signal,
+   headers:{apikey:SB_ANON,"Content-Type":"application/json",
+   ...(sbSession?.access_token?{Authorization:"Bearer "+sbSession.access_token}:{}),
+   ...(opts.headers||{})}});
+  let tx=await r.text(),j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+  if(!r.ok)throw new Error(j?.msg||j?.message||j?.error_description||("HTTP "+r.status));
+  return j}
+ catch(e){if(e.name==="AbortError")throw new Error("အချိန်ကုန်သွားပါတယ် (30s) — internet စစ်ပြီး ပြန်ကြိုးစားပါ");throw e}
+ finally{clearTimeout(timer)}};
+const _sbFetchLiveWf=sbFetchLive;
+sbFetchLive=function(path,opts={},retried){
+ return Promise.race([_sbFetchLiveWf(path,opts,retried),
+  new Promise((_,rej)=>setTimeout(()=>rej(new Error("Sync အချိန်ကုန်သွားပါတယ် — ပြန်ကြိုးစားပါ")),45000))])};
+
+/* Pull preview: counts + balance + local comparison + snapshot first */
+window.syncPull=async function(){
+ syncMsg("ဆွဲနေသည်…");
+ try{
+  let row=await liveRow(),fin=row?.data?.finance_web_v1;
+  if(!fin||!fin.data){syncMsg("Cloud မှာ finance data မရှိသေးပါ — အရင် Push လုပ်ပါ။",1);return}
+  let errs=wfWalletRefErrors(fin.data);
+  if(errs.length){syncMsg("Cloud data မမှန်ပါ: "+errs[0]+" — မဆွဲပါ။",1);return}
+  let c=wfCounts(fin.data),l=wfCounts(S);
+  let when=fin.savedAt?yangon(fin.savedAt):"";
+  if(!confirm("☁️ Cloud data ("+when+")\nစာရင်း "+c.txs+" ခု · ငွေအိတ် "+c.wallets+" ခု · အကြွေး "+c.debts+" ခု · လက်ကျန် "+fmt(c.balance)+
+   "\n\n📱 လက်ရှိဒေတာ\nစာရင်း "+l.txs+" ခု · ငွေအိတ် "+l.wallets+" ခု · အကြွေး "+l.debts+" ခု · လက်ကျန် "+fmt(l.balance)+
+   "\n\nOK = လက်ရှိဒေတာကို snapshot အရင်ထုတ်ပြီး Cloud နဲ့ အစားထိုးမည်\nCancel = မဆွဲတော့ပါ")){
+   syncMsg("မဆွဲတော့ပါ။");return}
+  if(typeof downloadAutoBackup==="function")downloadAutoBackup();
+  let keepKeys=S.keys,keepActive=S.activeKey,keepPin=S.pin;
+  S=sanitizeData(fin.data,{keepKeys:false,keepPin:false});
+  S.keys=keepKeys;S.activeKey=keepActive;if(keepPin)S.pin=keepPin;
+  ensureState();save();render();syncMsg("Cloud မှ ဆွဲပြီးပြီ ✓ (snapshot ထုတ်ထားပါတယ်)")}
+ catch(e){syncMsg("ဆွဲမရပါ: "+e.message,1)}};
+
+/* backup import: reject unknown-wallet backups, preview with balance */
+window.importData=function(inp){let f=inp.files[0];inp.value="";if(!f)return;
+ if(f.size>5*1024*1024)return alert("ဖိုင်ကြီးလွန်းပါတယ် (5 MB ကျော်) — သွင်းလို့ မရပါ။");
+ f.text().then(t=>{let raw;try{raw=JSON.parse(t)}catch(e){return alert("JSON ဖိုင် မမှန်ပါ — သွင်းလို့ မရပါ။")}
+  let errs=wfWalletRefErrors(raw);
+  if(errs.length)return alert("Backup မမှန်ပါ: "+errs[0]+"\nမရှိတဲ့ ငွေအိတ်ကို တိတ်တဆိတ် မပြောင်းချိတ်ပါ — သွင်းလို့ မရပါ။");
+  let clean;try{clean=sanitizeData(raw,{keepKeys:false,keepPin:false})}
+  catch(e){return alert("Backup schema မမှန်ပါ: "+e.message+" — သွင်းလို့ မရပါ။")}
+  _pendingImport={kind:"json",clean};
+  let c=wfCounts(clean),l=wfCounts(S);
+  openSheet(`<h2 style="margin-top:0">📥 Import Preview</h2>
+  <div class="card"><b>သွင်းမယ့် backup</b>
+  <p>စာရင်း ${c.txs} ခု · ငွေအိတ် ${c.wallets} ခု · အကြွေး ${c.debts} ခု · ပုံမှန်စာရင်း ${c.recurring} ခု<br>
+  လက်ကျန် <b>${fmt(c.balance)}</b></p></div>
+  <div class="card"><b>လက်ရှိဒေတာ (အစားထိုးခံရမည်)</b>
+  <p>စာရင်း ${l.txs} ခု · ငွေအိတ် ${l.wallets} ခု · အကြွေး ${l.debts} ခု · လက်ကျန် <b>${fmt(l.balance)}</b></p>
+  <p class="mut">အတည်ပြုရင် လက်ရှိဒေတာကို snapshot backup အလိုအလျောက် အရင် ထုတ်ပေးပါမယ်။</p></div>
+  <button class="btn" onclick="confirmImport()">Snapshot ထုတ်ပြီး သွင်းမည်</button>
+  <div style="height:10px"></div><button class="btn2" onclick="cancelImport()">မသွင်းတော့ပါ</button>`)})
+ .catch(()=>alert("ဖိုင် ဖတ်လို့ မရပါ။"))};
+
+/* safe Undo: never overwrite later changes, never duplicate */
+let _wfDeleted=null;
+const _delTxWf=delTx;
+delTx=function(id){let key=jd(id);let t=S.txs.find(x=>x.id===key);
+ _wfDeleted=t?JSON.parse(JSON.stringify(t)):null;_delTxWf(id)};
+window.undoDel=function(){
+ let t=_wfDeleted||lastDeleted;
+ if(t&&!S.txs.some(x=>x.id===t.id)){
+  S.txs.push(JSON.parse(JSON.stringify(t)));
+  if(S.tombstones?.txs)delete S.tombstones.txs[t.id]}
+ _wfDeleted=null;lastDeleted=null;
+ let toast=$("toast");if(toast)toast.style.display="none";render()};
+
+/* list header matches the active filter */
+const _viewListWf=viewList;
+viewList=function(){_viewListWf();
+ let q=window._q||"";
+ let list=S.txs.filter(t=>!q||JSON.stringify(t).includes(q));
+ let s=sums(list);
+ let div=document.createElement("div");div.className="card";div.id="listFilterSummary";
+ div.innerHTML=`<b>${q?"စစ်ထားတဲ့":"စာရင်း"} ${list.length} ခု</b> · ဝင်ငွေ <span class="pos">+${fmt(s.i)}</span> · အသုံးစရိတ် <span class="neg">−${fmt(s.e)}</span> · အသားတင် <b>${fmt(s.net)}</b>`;
+ let app=$("app"),input=app?.querySelector("input");
+ if(input)input.after(div);else app?.prepend(div)};
+
+/* home forecast card (credit due counted once) */
+const _viewHomeWf=viewHome;
+viewHome=function(){_viewHomeWf();
+ let f=wfForecast(S,yangonToday());
+ let div=document.createElement("div");div.className="card";div.id="forecastCard";
+ div.innerHTML=`<b>🔮 ရက် ၃၀ ခန့်မှန်း</b>
+ <p>လက်ရှိ ငွေသား/အိတ် လက်ကျန် ${fmt(f.startCash)}<br>
+ အနာဂတ်စာရင်း ${fmt(f.futureNet)} · ပုံမှန်စာရင်း ${fmt(f.recurringNet)} · အကြွေး ${fmt(f.debtNet)}${f.creditDue?`<br>Credit card ပေးရန် ${fmt(f.creditDue)} (တစ်ခါပဲ နှုတ်ထားပါတယ်)`:""}<br>
+ <b class="${f.negative?"neg":"pos"}">${f.end} မှာ ခန့်မှန်း ${fmt(f.endCash)}${f.negative?" 🚨 အနှုတ်ဖြစ်နိုင်ပါတယ်":""}</b></p>`;
+ $("app")?.appendChild(div)};
+
+/* wallet delete: other wallets' balances unchanged */
+const _openWalletWf=openWallet;
+openWallet=function(id){_openWalletWf(id);
+ let body=$("sheetBody");if(!body||$("wfDelWallet"))return;
+ let b=document.createElement("button");b.className="btn2";b.id="wfDelWallet";
+ b.textContent="🗑️ ဒီငွေအိတ် ဖျက်ရန်";
+ b.onclick=()=>{let key=jd(id);let w=S.wallets.find(x=>x.id===key);if(!w)return;
+  if(S.wallets.length<=1)return alert("နောက်ဆုံး ငွေအိတ်ကို ဖျက်လို့ မရပါ။");
+  if(!confirm(w.name+" အိတ်ကို ဖျက်မှာ သေချာလား?\nတခြားအိတ်တွေရဲ့ လက်ကျန် မပြောင်းပါ။ ဒီအိတ်နဲ့ ဆိုင်တဲ့ စာရင်းတွေ စာရင်းထဲမှာ ကျန်နေပါမယ်။"))return;
+  S.tombstones=S.tombstones||{};S.tombstones.wallets=S.tombstones.wallets||{};
+  S.tombstones.wallets[key]=Date.now();
+  S.wallets=S.wallets.filter(x=>x.id!==key);
+  if(S.lastWallet===key)S.lastWallet=S.wallets[0].id;
+  closeSheet();render()};
+ body.appendChild(b)};
+
+/* change history (local only, not synced) */
+function wfHistory(){try{return JSON.parse(localStorage.getItem("ngweChangeHistory")||"[]")}catch(e){return[]}}
+let _wfBaseline=JSON.stringify({txs:S.txs,debts:S.debts,wallets:S.wallets,goals:S.goals||S.savingsGoals||[]});
+const _saveWf=save;
+save=function(){let r=_saveWf();
+ try{let cur=JSON.stringify({txs:S.txs,debts:S.debts,wallets:S.wallets,goals:S.goals||S.savingsGoals||[]});
+  if(cur!==_wfBaseline){
+   let before=JSON.parse(_wfBaseline),notes=[];
+   for(const coll of["txs","debts","wallets","goals"]){
+    let b=new Map((before[coll]||[]).map(x=>[String(x.id),JSON.stringify(x)]));
+    let a=new Map((JSON.parse(cur)[coll]||[]).map(x=>[String(x.id),JSON.stringify(x)]));
+    for(const[id,v]of a)if(!b.has(id))notes.push(coll+" အသစ် "+id);
+    else if(b.get(id)!==v)notes.push(coll+" ပြင် "+id);
+    for(const id of b.keys())if(!a.has(id))notes.push(coll+" ဖျက် "+id)}
+   if(notes.length){
+    let h=wfHistory();h.unshift({at:Date.now(),notes:notes.slice(0,10)});
+    localStorage.setItem("ngweChangeHistory",JSON.stringify(h.slice(0,50)))}
+   _wfBaseline=cur}}catch(e){}
+ return r};
+const _viewSetWf=viewSet;
+viewSet=function(){_viewSetWf();
+ let h=wfHistory();if(!h.length)return;
+ let div=document.createElement("div");div.className="card";div.id="changeHistoryCard";
+ div.innerHTML="<b>🕘 ပြောင်းလဲမှု မှတ်တမ်း</b>"+h.slice(0,10).map(x=>
+  `<p class="mut">${yangon(x.at)} — ${esc(x.notes.join(", "))}</p>`).join("");
+ $("app")?.appendChild(div)};
+
+/* export privacy: hidden notes never leave in a plain JSON export */
+window.exportData=function(){
+ let{keys,activeKey,pin,hiddenNotes,hidden_notes,...safe}=S;
+ if((hiddenNotes?.length||hidden_notes?.length)&&
+  !confirm("ဖွက်မှတ်စုတွေကို ဒီ backup မှာ မထည့်ပါ (လုံခြုံရေးအတွက်)။ ဆက်ထုတ်မလား?"))return;
+ let a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(safe,null,2)],{type:"application/json"}));
+ a.download="ngwe-sayin-backup.json";a.click();
+ alert("Backup ထုတ်ပြီးပြီ — API key/PIN/ဖွက်မှတ်စု မပါပါ။")};
+
+/* recovery screen instead of a black/blank page */
+function wfRecovery(msg){
+ let app=$("app");if(!app||app.children.length)return;
+ app.innerHTML=`<div class="card"><h2>⚠️ ပြန်ဖွင့်ရန် လိုပါတယ်</h2>
+ <p>${esc(msg||"App စဖွင့်ချိန် အမှားဖြစ်သွားပါတယ်။")}</p>
+ <button class="btn" onclick="location.reload()">ပြန်ဖွင့်ရန်</button>
+ <div style="height:10px"></div>
+ <button class="btn2" onclick="if(confirm('ဒီစက် local အခြေအနေပဲ ရှင်းပြီး ပြန်ဖွင့်မလား? Cloud data မပျက်ပါ။')){localStorage.removeItem('ngweSyncSession');location.reload()}">Local အခြေအနေ ရှင်းပြီး ပြန်ဖွင့်ရန်</button></div>`}
+window.addEventListener("error",e=>wfRecovery(e.message));
+setTimeout(()=>wfRecovery("ကြာနေပါတယ် — internet စစ်ပြီး ပြန်ဖွင့်ကြည့်ပါ။"),15000);
+
+save();render();
+</script>
+
 </body></html>
